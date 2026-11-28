@@ -169,83 +169,109 @@ export const LaporBarang: React.FC<LaporBarangProps> = ({
       ]
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#14261B] font-['Plus_Jakarta_Sans',sans-serif] flex flex-col items-center">
-      <div className="w-full max-w-md bg-[#F8FAFC] min-h-screen flex flex-col relative shadow-[0_0_50px_rgba(0,0,0,0.06)] px-4 py-4 gap-4">
-        <LaporHeader
-          isFound={isFound}
-          onBack={currentStep > 1 ? () => setCurrentStep((prev) => prev - 1) : onBack}
-          onClose={onBack}
-        />
+    <div className="min-h-screen bg-[#F8FAFC] text-[#14261B] font-['Plus_Jakarta_Sans',sans-serif] flex flex-col">
+      <div className="w-full max-w-md sm:max-w-xl lg:max-w-4xl mx-auto min-h-screen flex flex-col px-4 sm:px-6 lg:px-8 py-4 lg:py-8 gap-4 lg:gap-5">
         <OfflineStatusBanner />
 
-        <LaporStepper steps={steps} currentStep={currentStep} />
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start flex-1">
+          {/* Kolom Kiri Desktop: Header + Stepper + Panduan Singkat */}
+          <div className="lg:col-span-4 lg:sticky lg:top-6 flex flex-col gap-4">
+            <LaporHeader
+              isFound={isFound}
+              onBack={currentStep > 1 ? () => setCurrentStep((prev) => prev - 1) : onBack}
+              onClose={onBack}
+            />
 
-        {submitError && (
-          <div
-            role="alert"
-            className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-[#B3261E]"
-          >
-            {submitError}
+            <LaporStepper steps={steps} currentStep={currentStep} />
+
+            <aside
+              aria-label="Panduan Pengisian Laporan"
+              className="hidden lg:flex flex-col gap-2.5 p-4 rounded-2xl bg-white border border-slate-200/90 text-left shadow-[0_2px_8px_rgba(20,38,27,0.03)]"
+            >
+              <h3 className="text-xs font-bold text-[#14261B]">
+                {isFound ? 'Tips Pelaporan Penemu' : 'Tips Pelaporan Kehilangan'}
+              </h3>
+              <p className="text-xs text-[#44574B] leading-relaxed">
+                {isFound
+                  ? 'Foto temuan otomatis dapat disamarkan sesuai UU PDP No. 27/2022. Disarankan menitipkan barang ke Pos Satpam FST terdekat.'
+                  : 'Cantumkan ciri khusus yang hanya Anda ketahui sebagai pemilik asli agar verifikasi klaim di Pos Satpam berjalan akurat.'}
+              </p>
+              <span className="text-xs font-semibold text-[#155E38]">
+                Tersimpan otomatis lokal jika koneksi terputus
+              </span>
+            </aside>
           </div>
-        )}
 
-        <form onSubmit={handleSubmit} className="flex-1 flex flex-col justify-between gap-4">
-          {currentStep === 1 && (
-            <WizardStep1
-              isFound={isFound}
-              photoUrl={photoUrl}
-              onPhotoChange={setPhotoUrl}
-              photoFile={photoFile}
-              onPhotoFileChange={setPhotoFile}
-              hasRefPhoto={hasRefPhoto}
-              onHasRefPhotoChange={setHasRefPhoto}
-              isPrivacyBlur={isPrivacyBlur}
-              onPrivacyBlurToggle={setIsPrivacyBlur}
-              timeLost={timeLost}
-              onTimeLostChange={setTimeLost}
-              gedung={gedung}
-              onGedungChange={setGedung}
-              lantai={lantai}
-              onLantaiChange={setLantai}
-              ruangan={ruangan}
-              onRuanganChange={setRuangan}
-              onQrCheckpointChange={setQrCheckpointCode}
-              onNext={() => setCurrentStep(2)}
-            />
-          )}
+          {/* Kolom Kanan Desktop: Kartu Form Wizard */}
+          <div className="lg:col-span-8 flex flex-col gap-4 lg:bg-white lg:rounded-2xl lg:border lg:border-slate-200 lg:p-6 lg:shadow-[0_2px_10px_rgba(20,38,27,0.03)]">
+            {submitError && (
+              <div
+                role="alert"
+                className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-[#B3261E]"
+              >
+                {submitError}
+              </div>
+            )}
 
-          {currentStep === 2 && (
-            <WizardStep2
-              isFound={isFound}
-              category={category}
-              onCategoryChange={setCategory}
-              title={title}
-              onTitleChange={setTitle}
-              description={description}
-              onDescriptionChange={setDescription}
-              onPrev={() => setCurrentStep(1)}
-              onNext={() => setCurrentStep(3)}
-            />
-          )}
+            <form onSubmit={handleSubmit} className="flex-1 flex flex-col justify-between gap-4">
+              {currentStep === 1 && (
+                <WizardStep1
+                  isFound={isFound}
+                  photoUrl={photoUrl}
+                  onPhotoChange={setPhotoUrl}
+                  photoFile={photoFile}
+                  onPhotoFileChange={setPhotoFile}
+                  hasRefPhoto={hasRefPhoto}
+                  onHasRefPhotoChange={setHasRefPhoto}
+                  isPrivacyBlur={isPrivacyBlur}
+                  onPrivacyBlurToggle={setIsPrivacyBlur}
+                  timeLost={timeLost}
+                  onTimeLostChange={setTimeLost}
+                  gedung={gedung}
+                  onGedungChange={setGedung}
+                  lantai={lantai}
+                  onLantaiChange={setLantai}
+                  ruangan={ruangan}
+                  onRuanganChange={setRuangan}
+                  onQrCheckpointChange={setQrCheckpointCode}
+                  onNext={() => setCurrentStep(2)}
+                />
+              )}
 
-          {currentStep === 3 && (
-            <WizardStep3
-              isFound={isFound}
-              custodyStatus={custodyStatus}
-              onCustodyChange={setCustodyStatus}
-              posSatpam={posSatpam}
-              onPosSatpamChange={setPosSatpam}
-              secretFeature={secretFeature}
-              onSecretFeatureChange={setSecretFeature}
-              contactPhone={contactPhone}
-              onContactPhoneChange={setContactPhone}
-              isSubmitting={isSubmitting}
-              isSuccess={isSuccess}
-              isOfflineSaved={isOfflineSaved}
-              onPrev={() => setCurrentStep(2)}
-            />
-          )}
-        </form>
+              {currentStep === 2 && (
+                <WizardStep2
+                  isFound={isFound}
+                  category={category}
+                  onCategoryChange={setCategory}
+                  title={title}
+                  onTitleChange={setTitle}
+                  description={description}
+                  onDescriptionChange={setDescription}
+                  onPrev={() => setCurrentStep(1)}
+                  onNext={() => setCurrentStep(3)}
+                />
+              )}
+
+              {currentStep === 3 && (
+                <WizardStep3
+                  isFound={isFound}
+                  custodyStatus={custodyStatus}
+                  onCustodyChange={setCustodyStatus}
+                  posSatpam={posSatpam}
+                  onPosSatpamChange={setPosSatpam}
+                  secretFeature={secretFeature}
+                  onSecretFeatureChange={setSecretFeature}
+                  contactPhone={contactPhone}
+                  onContactPhoneChange={setContactPhone}
+                  isSubmitting={isSubmitting}
+                  isSuccess={isSuccess}
+                  isOfflineSaved={isOfflineSaved}
+                  onPrev={() => setCurrentStep(2)}
+                />
+              )}
+            </form>
+          </div>
+        </div>
       </div>
     </div>
   )

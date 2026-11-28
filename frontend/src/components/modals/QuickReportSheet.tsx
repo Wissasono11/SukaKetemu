@@ -1,5 +1,6 @@
 import React from 'react'
 import { X, FileSearch, Camera } from 'lucide-react'
+import { useDialogA11y } from '../../hooks/useDialogA11y'
 
 interface QuickReportSheetProps {
   isOpen: boolean
@@ -12,15 +13,21 @@ export const QuickReportSheet: React.FC<QuickReportSheetProps> = ({
   onClose,
   onSelectType,
 }) => {
+  const { containerRef, handleBackdropMouseDown } = useDialogA11y(isOpen, onClose)
   if (!isOpen) return null
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end justify-center p-0 sm:p-4 animate-in fade-in duration-150"
+      onMouseDown={handleBackdropMouseDown}
+      className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150"
       role="dialog"
       aria-modal="true"
+      aria-label="Pilih Jenis Laporan"
     >
-      <div className="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-100 flex flex-col gap-4 animate-in slide-in-from-bottom-8 duration-200">
+      <div
+        ref={containerRef}
+        className="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-100 flex flex-col gap-4 animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200"
+      >
         <div className="flex items-center justify-between pb-2 border-b border-slate-100">
           <div className="flex flex-col text-left">
             <h4 className="text-base font-bold text-[#14261B]">Pilih Jenis Laporan</h4>

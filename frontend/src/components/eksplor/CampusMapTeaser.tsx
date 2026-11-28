@@ -173,7 +173,7 @@ export const CampusMapTeaser: React.FC<CampusMapTeaserProps> = ({
       actionBtn.textContent = `Lihat ${cp.itemsCount} Barang di Sini`
       actionBtn.onclick = () => {
         onSelectPos(cp.id)
-        document.getElementById(`pos-card-${cp.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        document.getElementById(`pos-card-${cp.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
       }
 
       popupNode.append(titleEl, floorEl, actionBtn)
@@ -183,7 +183,19 @@ export const CampusMapTeaser: React.FC<CampusMapTeaserProps> = ({
       markersRef.current[cp.id] = marker
     })
 
+    const containerEl = mapContainerRef.current
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            map.invalidateSize({ animate: false })
+          })
+        : null
+    if (resizeObserver && containerEl) {
+      resizeObserver.observe(containerEl)
+    }
+
     return () => {
+      resizeObserver?.disconnect()
       map.remove()
       mapInstanceRef.current = null
       markersRef.current = {}
@@ -256,7 +268,7 @@ export const CampusMapTeaser: React.FC<CampusMapTeaserProps> = ({
       </div>
 
       {/* Real GIS Leaflet Viewport */}
-      <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+      <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] lg:aspect-auto lg:h-[440px] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
         <div ref={mapContainerRef} className="w-full h-full z-10" />
         {isMapLoading && <MapSkeleton />}
 
@@ -283,7 +295,7 @@ export const CampusMapTeaser: React.FC<CampusMapTeaserProps> = ({
 
           <button
             type="button"
-            onClick={() => document.getElementById(`pos-card-${selectedPos.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+            onClick={() => document.getElementById(`pos-card-${selectedPos.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })}
             className="px-3 py-1.5 rounded-lg bg-[#155E38] text-white text-xs font-bold hover:bg-[#0F4A2C] transition-colors whitespace-nowrap shadow-2xs"
           >
             Lihat Barang ({selectedPos.itemsCount})

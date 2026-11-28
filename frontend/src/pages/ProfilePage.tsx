@@ -117,25 +117,35 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const cancelTargetTicket = claimTickets.find((t) => t.id === cancelTargetId)
 
   return (
-    <main className="flex-1 px-4 pt-4 pb-24 flex flex-col gap-4 text-left">
-      {/* 1. Header Mahasiswa & SSO */}
-      <ProfileHeader />
+    <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 lg:pt-6 pb-28 lg:pb-10 flex flex-col gap-4 text-left">
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start">
+        {/* Kolom Kiri Desktop: Ringkasan Aktivitas & Bantuan (Profil & Logout ada di Footer Sidebar) */}
+        <div className="lg:col-span-4 lg:sticky lg:top-24 flex flex-col gap-4">
+          <div className="lg:hidden">
+            <ProfileHeader />
+          </div>
 
-      {/* 2. Ringkasan Aktivitas (1 Baris Terpadu) */}
-      <ProfileStats
-        reportCount={activeReportsCount}
-        activeTicketCount={activeTickets.length}
-        completedCount={completedCount}
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
-      />
+          <ProfileStats
+            reportCount={activeReportsCount}
+            activeTicketCount={activeTickets.length}
+            completedCount={completedCount}
+            activeTab={activeTab}
+            onSelectTab={setActiveTab}
+          />
 
-      {/* 3. Tab Navigasi */}
-      <div
-        role="tablist"
-        aria-label="Daftar Aktivitas Profil"
-        className="flex border-b border-slate-200 gap-6 px-1 text-xs"
-      >
+          <div className="hidden lg:block">
+            <ProfileHelpCard />
+          </div>
+        </div>
+
+        {/* Kolom Kanan Desktop: Tab Laporan Saya vs Tiket Klaim */}
+        <div className="lg:col-span-8 flex flex-col gap-4">
+          {/* Tab Navigasi */}
+          <div
+            role="tablist"
+            aria-label="Daftar Aktivitas Profil"
+            className="flex border-b border-slate-200 gap-6 px-1 text-xs"
+          >
         <button
           type="button"
           role="tab"
@@ -316,8 +326,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         </section>
       )}
 
-      {/* 6. Informasi Bantuan Pos Satpam */}
-      <ProfileHelpCard />
+      {/* 6. Informasi Bantuan Pos Satpam (Mobile/Tablet) */}
+      <div className="lg:hidden">
+        <ProfileHelpCard />
+      </div>
+        </div>
+      </div>
 
       {/* Dialog Konfirmasi Pembatalan Tiket */}
       {cancelTargetTicket && (

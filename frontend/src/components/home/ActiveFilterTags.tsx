@@ -28,7 +28,7 @@ export const ActiveFilterTags: React.FC<ActiveFilterTagsProps> = ({
   return (
     <div className="flex flex-wrap items-center gap-1.5 px-0.5 animate-in fade-in duration-150">
       {searchQuery.trim() && (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-[#14261B] text-[11px] font-medium border border-slate-200">
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-[#14261B] text-xs font-medium border border-slate-200">
           "{searchQuery}"
           <button
             type="button"
@@ -36,13 +36,13 @@ export const ActiveFilterTags: React.FC<ActiveFilterTagsProps> = ({
             className="text-slate-400 hover:text-slate-700 ml-0.5"
             aria-label="Hapus filter kata kunci"
           >
-            <X className="w-3 h-3" />
+            <X className="w-3.5 h-3.5" />
           </button>
         </span>
       )}
 
       {posLabel && (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E4F1E8] text-[#0F4A2C] text-[11px] font-semibold border border-[#155E38]/20">
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E4F1E8] text-[#0F4A2C] text-xs font-semibold border border-[#155E38]/20">
           Pos: {posLabel}
           <button
             type="button"
@@ -50,13 +50,13 @@ export const ActiveFilterTags: React.FC<ActiveFilterTagsProps> = ({
             className="hover:text-red-700 ml-0.5"
             aria-label="Hapus filter pos"
           >
-            <X className="w-3 h-3" />
+            <X className="w-3.5 h-3.5" />
           </button>
         </span>
       )}
 
       {custodyLabel && (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E4F1E8] text-[#0F4A2C] text-[11px] font-semibold border border-[#155E38]/20">
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E4F1E8] text-[#0F4A2C] text-xs font-semibold border border-[#155E38]/20">
           {custodyLabel}
           <button
             type="button"
@@ -64,13 +64,13 @@ export const ActiveFilterTags: React.FC<ActiveFilterTagsProps> = ({
             className="hover:text-red-700 ml-0.5"
             aria-label="Hapus filter status fisik"
           >
-            <X className="w-3 h-3" />
+            <X className="w-3.5 h-3.5" />
           </button>
         </span>
       )}
 
       {dateLabel && (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E4F1E8] text-[#0F4A2C] text-[11px] font-semibold border border-[#155E38]/20">
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E4F1E8] text-[#0F4A2C] text-xs font-semibold border border-[#155E38]/20">
           Waktu: {dateLabel}
           <button
             type="button"
@@ -78,7 +78,7 @@ export const ActiveFilterTags: React.FC<ActiveFilterTagsProps> = ({
             className="hover:text-red-700 ml-0.5"
             aria-label="Hapus filter waktu"
           >
-            <X className="w-3 h-3" />
+            <X className="w-3.5 h-3.5" />
           </button>
         </span>
       )}

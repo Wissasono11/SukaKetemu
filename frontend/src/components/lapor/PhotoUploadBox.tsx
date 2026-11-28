@@ -67,6 +67,7 @@ export const PhotoUploadBox: React.FC<PhotoUploadBoxProps> = ({
   onPrivacyBlurToggle,
 }) => {
   const [isCompressing, setIsCompressing] = useState(false)
+  const [isDragging, setIsDragging] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [compressionInfo, setCompressionInfo] = useState<{
     original: string
@@ -129,6 +130,27 @@ export const PhotoUploadBox: React.FC<PhotoUploadBoxProps> = ({
     e.target.value = ''
   }
 
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    setIsDragging(false)
+    const file = e.dataTransfer.files?.[0]
+    if (file) void handleProcessFile(file)
+  }
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+    const items = e.clipboardData?.items
+    if (!items) return
+    for (const item of items) {
+      if (item.type.startsWith('image/')) {
+        const file = item.getAsFile()
+        if (file) {
+          void handleProcessFile(file)
+          break
+        }
+      }
+    }
+  }
+
   const handleSamplePhoto = () => {
     rawFileRef.current = null
     setUploadError(null)
@@ -150,7 +172,10 @@ export const PhotoUploadBox: React.FC<PhotoUploadBoxProps> = ({
   const hasPhotoDisplay = Boolean(photoUrl) && (isFound || hasRefPhoto)
 
   return (
-    <div className="flex flex-col gap-2.5 p-3.5 rounded-2xl bg-white border border-slate-100 shadow-[0_2px_8px_rgba(20,38,27,0.03)]">
+    <div
+      onPaste={handlePaste}
+      className="flex flex-col gap-2.5 p-3.5 rounded-2xl bg-white border border-slate-100 shadow-[0_2px_8px_rgba(20,38,27,0.03)]"
+    >
       {/* Hidden File Inputs */}
       <input
         ref={cameraInputRef}
@@ -235,12 +260,12 @@ export const PhotoUploadBox: React.FC<PhotoUploadBoxProps> = ({
           )}
 
           {/* Action Buttons */}
-          <div className="grid grid-cols-2 gap-2 mt-0.5">
+          <div className="grid grid-cols-2 lg:grid-cols-1 gap-2 mt-0.5">
             <button
               type="button"
               onClick={() => cameraInputRef.current?.click()}
               disabled={isCompressing}
-              className="py-2.5 px-3 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-2xs disabled:opacity-50"
+              className="lg:hidden py-2.5 px-3 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-2xs disabled:opacity-50"
             >
               <Camera className="w-3.5 h-3.5" />
               <span>Buka Kamera</span>
@@ -253,7 +278,7 @@ export const PhotoUploadBox: React.FC<PhotoUploadBoxProps> = ({
               className="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#14261B] text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all disabled:opacity-50"
             >
               <Upload className="w-3.5 h-3.5 text-slate-600" />
-              <span>Pilih Galeri</span>
+              <span>Ganti Foto dari Perangkat</span>
             </button>
           </div>
 
@@ -287,7 +312,8 @@ export const PhotoUploadBox: React.FC<PhotoUploadBoxProps> = ({
         </div>
       ) : (
         <div className="flex flex-col gap-2">
-          <div className="grid grid-cols-2 gap-2">
+          {/* Mobile (< lg): Kamera + Galeri */}
+          <div className="grid grid-cols-2 gap-2 lg:hidden">
             <button
               type="button"
               onClick={() => cameraInputRef.current?.click()}
@@ -307,10 +333,44 @@ export const PhotoUploadBox: React.FC<PhotoUploadBoxProps> = ({
             </button>
           </div>
 
+          {/* Desktop (>= lg): Dropzone + Paste Support */}
+          <div
+            onDragOver={(e) => {
+              e.preventDefault()
+              setIsDragging(true)
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+            className={`hidden lg:flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border-2 border-dashed transition-colors text-center ${
+              isDragging
+                ? 'border-[#155E38] bg-[#E4F1E8]/50'
+                : 'border-slate-200 bg-slate-50/70 hover:border-[#155E38]/50'
+            }`}
+          >
+            <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-[#155E38] shadow-2xs">
+              <Upload className="w-5 h-5" />
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <span className="text-xs font-bold text-[#14261B]">
+                Tarik &amp; letakkan foto di sini, atau tempel (Ctrl+V)
+              </span>
+              <span className="text-xs text-[#44574B]">
+                Format JPG, PNG, atau WebP &bull; Maksimal 10 MB
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => galleryInputRef.current?.click()}
+              className="mt-1 px-4 py-2 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] text-white text-xs font-bold transition-colors"
+            >
+              Pilih File Foto
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={handleSamplePhoto}
-            className="text-[10px] text-center text-slate-400 hover:text-[#155E38] underline py-0.5"
+            className="text-xs text-center text-slate-500 hover:text-[#155E38] underline py-0.5"
           >
             Atau gunakan foto sampel demo
           </button>

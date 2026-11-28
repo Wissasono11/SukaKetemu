@@ -162,14 +162,14 @@ export const CocokAiPage: React.FC<CocokAiPageProps> = ({
         : 'Mencocokkan laporan hilang Anda dengan temuan kampus'
 
   return (
-    <main className="flex-1 px-4 pt-4 pb-28 flex flex-col gap-3.5 text-left">
-      {/* Header Ringkas Radar AI */}
-      <header className="flex items-start justify-between gap-3">
+    <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 lg:pt-6 pb-28 lg:pb-10 flex flex-col gap-4 text-left">
+      {/* Header Ringkas Radar AI: Mobile tampilkan judul, Desktop tampilkan status dinamis + Muat Ulang */}
+      <header className="flex items-center justify-between gap-3">
         <div className="flex flex-col min-w-0">
-          <h2 className="text-base font-extrabold text-[#14261B]">
+          <h2 className="text-base font-extrabold text-[#14261B] lg:hidden">
             Radar Kecocokan
           </h2>
-          <p className="text-xs text-[#44574B] mt-0.5">{headerSubtitle}</p>
+          <p className="text-xs font-medium text-[#44574B] mt-0.5 lg:mt-0">{headerSubtitle}</p>
         </div>
 
         <button
@@ -193,7 +193,7 @@ export const CocokAiPage: React.FC<CocokAiPageProps> = ({
         <div
           role="tablist"
           aria-label="Laporan Barang Hilang Aktif"
-          className="flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar"
+          className="flex items-center gap-2 overflow-x-auto lg:overflow-visible lg:flex-wrap pb-0.5 no-scrollbar"
         >
           {lostReports.map((rep) => {
             const isSelected = selectedReport?.id === rep.id
@@ -314,20 +314,28 @@ export const CocokAiPage: React.FC<CocokAiPageProps> = ({
           )}
         </section>
       ) : currentHero ? (
-        <div ref={heroSectionRef} className="scroll-mt-16 flex flex-col gap-4">
-          <AiMatchHeroCard
-            item={currentHero}
-            onClaim={onRequestClaim}
-            onReject={handleRejectWithUndo}
-          />
+        <div
+          ref={heroSectionRef}
+          className="scroll-mt-20 flex flex-col gap-4 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start"
+        >
+          <div className={reportMatches.length > 1 ? 'lg:col-span-7' : 'lg:col-span-8'}>
+            <AiMatchHeroCard
+              item={currentHero}
+              onClaim={onRequestClaim}
+              onReject={handleRejectWithUndo}
+            />
+          </div>
 
           {reportMatches.length > 1 && (
-            <section aria-label="Daftar Semua Kandidat" className="flex flex-col gap-2">
+            <section
+              aria-label="Daftar Semua Kandidat"
+              className="lg:col-span-5 lg:sticky lg:top-24 flex flex-col gap-2"
+            >
               <div className="flex items-baseline justify-between px-0.5">
                 <h3 className="text-xs font-bold text-[#14261B]">
                   Semua Kandidat ({reportMatches.length})
                 </h3>
-                <span className="text-[11px] text-[#44574B]">
+                <span className="text-xs text-[#44574B]">
                   Urut kecocokan tertinggi
                 </span>
               </div>

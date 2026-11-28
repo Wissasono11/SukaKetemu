@@ -30,13 +30,13 @@ export const ItemCard: React.FC<ItemCardProps> = ({ item, priority = false, onCl
           onClick?.()
         }
       }}
-      className="flex flex-col bg-white rounded-2xl overflow-hidden border border-slate-100 shadow-[0_2px_8px_rgba(20,38,27,0.04)] hover:shadow-md hover:border-[#155E38]/30 transition-all group cursor-pointer active:scale-[0.99] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
+      className="h-full flex flex-col bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-[0_2px_8px_rgba(20,38,27,0.04)] hover:shadow-md hover:border-[#155E38]/30 transition-all group cursor-pointer active:scale-[0.99] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
     >
       <div className="relative w-full aspect-[4/3] bg-slate-100 overflow-hidden">
         {imgError ? (
           <div className="w-full h-full flex flex-col items-center justify-center bg-slate-100 text-slate-400 p-2 text-center">
             <Shapes className="w-8 h-8 opacity-30 mb-1" />
-            <span className="text-[10px] text-slate-400 font-medium">Foto Barang</span>
+            <span className="text-xs text-slate-400 font-medium">Foto Barang</span>
           </div>
         ) : (
           <img
@@ -58,7 +58,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({ item, priority = false, onCl
             className: 'w-3 h-3 text-[#44574B]',
             'aria-hidden': true,
           })}
-          <span className="text-[10px] font-medium text-[#14261B]">
+          <span className="text-xs font-medium text-[#14261B]">
             {item.categoryLabel}
           </span>
         </div>
@@ -66,7 +66,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({ item, priority = false, onCl
         {item.isPrivacySensitive && (
           <div className="absolute inset-0 bg-[#14261B]/40 backdrop-blur-[2px] flex flex-col items-center justify-center p-2 text-center">
             <EyeOff className="w-4 h-4 text-white drop-shadow-sm mb-1" />
-            <span className="text-[9px] font-bold text-white bg-black/60 px-2 py-0.5 rounded-full tracking-wide">
+            <span className="text-xs font-bold text-white bg-black/60 px-2.5 py-0.5 rounded-full tracking-wide">
               {item.privacyReason || 'Privasi UU PDP'}
             </span>
           </div>
@@ -76,7 +76,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({ item, priority = false, onCl
       <div className="p-3 flex flex-col flex-1 justify-between gap-2">
         <div className="flex flex-col gap-1">
           <div
-            className={`inline-flex items-center gap-1 w-fit px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+            className={`inline-flex items-center gap-1 w-fit px-2 py-0.5 rounded-md text-xs font-bold ${
               isPosSatpam
                 ? 'bg-[#E4F1E8] text-[#0F4A2C]'
                 : 'bg-[#FEF3C7] text-[#92400E]'
@@ -90,13 +90,13 @@ export const ItemCard: React.FC<ItemCardProps> = ({ item, priority = false, onCl
             <span>{isPosSatpam ? 'Pos Satpam' : 'Dibawa Penemu'}</span>
           </div>
 
-          <h4 className="text-xs font-bold text-[#14261B] line-clamp-1 mt-0.5 group-hover:text-[#155E38] transition-colors">
+          <h4 className="text-sm font-bold text-[#14261B] line-clamp-1 mt-0.5 group-hover:text-[#155E38] transition-colors">
             {item.title}
           </h4>
         </div>
 
-        <div className="flex items-center gap-1 text-[#44574B] text-[11px]">
-          <MapPin className="w-3 h-3 text-[#155E38] flex-shrink-0" />
+        <div className="flex items-center gap-1 text-[#44574B] text-xs">
+          <MapPin className="w-3.5 h-3.5 text-[#155E38] flex-shrink-0" />
           <span className="truncate">{item.locationDetail}</span>
         </div>
       </div>

@@ -29,7 +29,7 @@ export const CategoryChips: React.FC<CategoryChipsProps> = ({
         </h3>
       </div>
 
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 pt-0.5 no-scrollbar -mx-4 px-4 scroll-smooth">
+      <div className="flex items-center gap-1.5 overflow-x-auto lg:overflow-visible lg:flex-wrap pb-1.5 lg:pb-0 pt-0.5 no-scrollbar -mx-4 px-4 lg:mx-0 lg:px-0 scroll-smooth">
         {CATEGORIES.map((cat) => {
           const isActive = selectedCategory === cat.id
           const count = categoryCounts[cat.id] || 0
@@ -40,7 +40,7 @@ export const CategoryChips: React.FC<CategoryChipsProps> = ({
               key={cat.id}
               type="button"
               onClick={() => onSelectCategory(cat.id)}
-              className={`flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all active:scale-95 focus:outline-none ${
+              className={`flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] ${
                 isActive
                   ? 'bg-[#155E38] text-white shadow-sm ring-1 ring-[#155E38]'
                   : 'bg-white text-[#44574B] border border-slate-200/80 hover:bg-slate-50'
@@ -50,7 +50,7 @@ export const CategoryChips: React.FC<CategoryChipsProps> = ({
               <span>{cat.label}</span>
               {count > 0 && (
                 <span
-                  className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none ${
+                  className={`text-xs font-bold px-1.5 py-0.5 rounded-full leading-none ${
                     isActive
                       ? 'bg-white/20 text-white'
                       : 'bg-slate-100 text-[#44574B]'

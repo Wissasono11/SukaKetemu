@@ -32,8 +32,8 @@ export const BottomNav: React.FC<BottomNavProps> = ({
     ) : null
 
   return (
-    <div className="fixed bottom-0 inset-x-0 z-50 pb-safe">
-      <div className="max-w-md mx-auto bg-white border-t border-slate-200">
+    <div className="fixed bottom-0 inset-x-0 z-50 pb-safe lg:hidden">
+      <div className="max-w-md sm:max-w-lg mx-auto bg-white border-t border-slate-200">
         <nav
           aria-label="Navigasi Bawah"
           className="flex items-center justify-between px-2 py-1"

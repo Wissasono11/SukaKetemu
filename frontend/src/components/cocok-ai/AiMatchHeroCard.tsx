@@ -416,7 +416,7 @@ export const AiMatchHeroCard: React.FC<AiMatchHeroCardProps> = ({
           if (!isInsideContent) setPreviewPhoto(null)
         }}
         aria-label={previewPhoto ? previewPhoto.caption : 'Pratinjau foto'}
-        className="m-auto w-[min(92vw,420px)] rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-xs"
+        className="m-auto w-[min(92vw,680px)] rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-xs"
       >
         {previewPhoto && (
           <div className="flex flex-col text-left">

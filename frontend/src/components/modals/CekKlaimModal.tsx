@@ -7,6 +7,7 @@ import { ClaimTicketCard } from './claim/ClaimTicketCard'
 import { ClaimHistoryCard } from './claim/ClaimHistoryCard'
 import { ClaimTicketSkeleton } from './claim/ClaimTicketSkeleton'
 import { ClaimHistorySkeleton } from './claim/ClaimHistorySkeleton'
+import { useDialogA11y } from '../../hooks/useDialogA11y'
 
 interface CekKlaimModalProps {
   isOpen: boolean
@@ -43,6 +44,7 @@ const CekKlaimModalContent: React.FC<CekKlaimModalProps> = ({
   const [isCancelling, setIsCancelling] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const tabTimerRef = useRef<number | null>(null)
+  const { containerRef, handleBackdropMouseDown } = useDialogA11y(true, onClose)
 
   useEffect(() => {
     const timer = window.setTimeout(() => setIsLoading(false), 350)
@@ -109,11 +111,16 @@ const CekKlaimModalContent: React.FC<CekKlaimModalProps> = ({
 
   return (
     <div
+      onMouseDown={handleBackdropMouseDown}
       className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
+      aria-label="Tiket & Status Klaim"
     >
-      <div className="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full max-h-[92vh] overflow-y-auto p-5 shadow-2xl border border-slate-100 flex flex-col gap-4 animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200 text-left">
+      <div
+        ref={containerRef}
+        className="bg-white rounded-t-3xl sm:rounded-2xl max-w-md sm:max-w-lg md:max-w-xl w-full max-h-[92vh] overflow-y-auto overscroll-contain p-5 shadow-2xl border border-slate-100 flex flex-col gap-4 animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200 text-left"
+      >
         {/* Header Modal */}
         <div className="flex items-center justify-between pb-2 border-b border-slate-100">
           <div className="flex items-center gap-2.5">

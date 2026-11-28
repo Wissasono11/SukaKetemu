@@ -9,6 +9,7 @@ import {
   Loader2,
 } from 'lucide-react'
 import { NotificationSkeleton } from './NotificationSkeleton'
+import { useDialogA11y } from '../../hooks/useDialogA11y'
 
 export interface AppNotification {
   id: string
@@ -27,6 +28,7 @@ interface NotificationDrawerProps {
   notifications: AppNotification[]
   onMarkAllAsRead: () => void
   onSelectNotification: (item: AppNotification) => void
+  anchorRef?: React.RefObject<HTMLButtonElement | null>
 }
 
 export const NotificationDrawer: React.FC<NotificationDrawerProps> = (props) => {
@@ -39,14 +41,37 @@ const NotificationDrawerContent: React.FC<NotificationDrawerProps> = ({
   notifications,
   onMarkAllAsRead,
   onSelectNotification,
+  anchorRef,
 }) => {
   const [isMarking, setIsMarking] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
+  const [popoverPos, setPopoverPos] = useState<{ top: number; right: number } | null>(null)
+  const { containerRef, handleBackdropMouseDown } = useDialogA11y(true, onClose)
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setIsLoading(false), 250)
+    const timer = window.setTimeout(() => setIsLoading(false), 200)
     return () => window.clearTimeout(timer)
   }, [])
+
+  useEffect(() => {
+    const updateAnchorPosition = () => {
+      if (typeof window === 'undefined') return
+      const isDesktop = window.matchMedia('(min-width: 1024px)').matches
+      if (!isDesktop || !anchorRef?.current) {
+        setPopoverPos(null)
+        return
+      }
+      const rect = anchorRef.current.getBoundingClientRect()
+      setPopoverPos({
+        top: Math.round(rect.bottom + 8),
+        right: Math.max(16, Math.round(window.innerWidth - rect.right)),
+      })
+    }
+
+    updateAnchorPosition()
+    window.addEventListener('resize', updateAnchorPosition)
+    return () => window.removeEventListener('resize', updateAnchorPosition)
+  }, [anchorRef])
 
   const unreadCount = notifications.filter((n) => !n.isRead).length
 
@@ -55,7 +80,7 @@ const NotificationDrawerContent: React.FC<NotificationDrawerProps> = ({
     setTimeout(() => {
       setIsMarking(false)
       onMarkAllAsRead()
-    }, 350)
+    }, 300)
   }
 
   const renderIcon = (type: AppNotification['type']) => {
@@ -83,17 +108,31 @@ const NotificationDrawerContent: React.FC<NotificationDrawerProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex justify-end animate-in fade-in duration-200"
+      onMouseDown={handleBackdropMouseDown}
+      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs lg:bg-transparent lg:backdrop-blur-none flex justify-end animate-in fade-in duration-150"
       role="dialog"
       aria-modal="true"
+      aria-label="Notifikasi"
     >
-      <div className="bg-white w-full max-w-sm h-full flex flex-col shadow-2xl animate-in slide-in-from-right duration-250 text-left">
-        {/* Header Drawer */}
-        <div className="flex items-center justify-between p-4 border-b border-slate-100 flex-shrink-0">
+      <div
+        ref={containerRef}
+        style={
+          popoverPos
+            ? {
+                position: 'fixed',
+                top: `${popoverPos.top}px`,
+                right: `${popoverPos.right}px`,
+              }
+            : undefined
+        }
+        className="bg-white w-full max-w-sm sm:max-w-md lg:w-[390px] h-full lg:h-auto lg:max-h-[min(78vh,520px)] lg:rounded-2xl lg:border lg:border-slate-200 flex flex-col shadow-2xl lg:shadow-[0_16px_44px_rgba(20,38,27,0.16)] animate-in slide-in-from-right lg:slide-in-from-right-0 lg:slide-in-from-top-2 lg:zoom-in-95 duration-200 text-left overflow-hidden"
+      >
+        {/* Header Drawer / Popover */}
+        <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-100 flex-shrink-0 bg-white">
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-bold text-[#14261B]">Notifikasi</h3>
             {unreadCount > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-[#155E38] text-white text-[10px] font-bold">
+              <span className="px-2 py-0.5 rounded-full bg-[#155E38] text-white text-xs font-bold leading-none">
                 {unreadCount} Baru
               </span>
             )}
@@ -127,11 +166,11 @@ const NotificationDrawerContent: React.FC<NotificationDrawerProps> = ({
         </div>
 
         {/* List Notifikasi */}
-        <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-2.5">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-3.5 flex flex-col gap-2.5">
           {isLoading ? (
             <NotificationSkeleton count={4} />
           ) : notifications.length === 0 ? (
-            <div className="py-20 flex flex-col items-center justify-center text-center p-4">
+            <div className="py-14 flex flex-col items-center justify-center text-center p-4">
               <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
                 <Bell className="w-6 h-6" />
               </div>
@@ -153,10 +192,10 @@ const NotificationDrawerContent: React.FC<NotificationDrawerProps> = ({
                     onSelectNotification(item)
                   }
                 }}
-                className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col gap-2 text-left active:scale-[0.99] ${
+                className={`p-3 rounded-xl border transition-all cursor-pointer flex flex-col gap-1.5 text-left active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] ${
                   item.isRead
-                    ? 'bg-white border-slate-200/70 hover:bg-slate-50'
-                    : 'bg-[#E4F1E8]/30 border-[#155E38]/20 hover:bg-[#E4F1E8]/50'
+                    ? 'bg-white border-slate-200/80 hover:bg-slate-50'
+                    : 'bg-[#E4F1E8]/35 border-[#155E38]/20 hover:bg-[#E4F1E8]/55'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -166,7 +205,7 @@ const NotificationDrawerContent: React.FC<NotificationDrawerProps> = ({
                       <span className="text-xs font-bold text-[#14261B] truncate">
                         {item.title}
                       </span>
-                      <span className="text-[10px] text-[#44574B]">
+                      <span className="text-xs text-[#44574B]">
                         {item.timeAgo}
                       </span>
                     </div>
@@ -177,12 +216,12 @@ const NotificationDrawerContent: React.FC<NotificationDrawerProps> = ({
                   )}
                 </div>
 
-                <p className="text-[11px] text-[#44574B] leading-relaxed pl-10">
+                <p className="text-xs text-[#44574B] leading-relaxed pl-10">
                   {item.message}
                 </p>
 
                 {item.actionLabel && (
-                  <div className="pl-10 pt-1 flex items-center gap-1 text-[11px] font-bold text-[#155E38]">
+                  <div className="pl-10 pt-0.5 flex items-center gap-1 text-xs font-bold text-[#155E38]">
                     <span>{item.actionLabel}</span>
                     <ChevronRight className="w-3.5 h-3.5" />
                   </div>

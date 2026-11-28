@@ -21,6 +21,7 @@ import {
 } from '../../data/mockItems'
 import { DEFAULT_FILTER_CRITERIA } from '../../types/lostFound'
 import { getCategoryIcon } from '../../utils/categoryIcons'
+import { useDialogA11y } from '../../hooks/useDialogA11y'
 
 interface FilterModalProps {
   isOpen: boolean
@@ -58,6 +59,7 @@ const FilterModalContent: React.FC<FilterModalProps> = ({
   searchQuery = '',
 }) => {
   const [temp, setTemp] = useState<FilterCriteria>(currentCriteria)
+  const { containerRef, handleBackdropMouseDown } = useDialogA11y(true, onClose)
 
   const activeCount = [temp.category, temp.posId, temp.custody, temp.dateRange].filter(
     (v) => v !== 'all'
@@ -85,11 +87,16 @@ const FilterModalContent: React.FC<FilterModalProps> = ({
 
   return (
     <div
+      onMouseDown={handleBackdropMouseDown}
       className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
+      aria-label="Filter Pencarian"
     >
-      <div className="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full max-h-[90vh] overflow-hidden flex flex-col shadow-2xl border border-slate-100 animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200 text-left overscroll-contain">
+      <div
+        ref={containerRef}
+        className="bg-white rounded-t-3xl sm:rounded-2xl max-w-md sm:max-w-lg md:max-w-xl w-full max-h-[90vh] overflow-hidden flex flex-col shadow-2xl border border-slate-100 animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200 text-left overscroll-contain"
+      >
         {/* Header Modal */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 flex-shrink-0">
           <div className="flex items-center gap-2">
@@ -166,7 +173,7 @@ const FilterModalContent: React.FC<FilterModalProps> = ({
               <span className="text-[10px] text-[#44574B]">Kampus UIN</span>
             </div>
 
-            <div className="flex flex-col gap-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               {storageOptions.map((opt) => {
                 const isSelected = temp.posId === opt.id
                 const OptIcon = opt.icon

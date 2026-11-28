@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import type { LostFoundItem, ClaimTicket } from '../../../types/lostFound'
 import { submitClaimChallenge } from '../../../services/claimService'
+import { useDialogA11y } from '../../../hooks/useDialogA11y'
 
 interface ChallengeResponseModalProps {
   isOpen: boolean
@@ -28,6 +29,7 @@ export const ChallengeResponseModal: React.FC<ChallengeResponseModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const { containerRef, handleBackdropMouseDown } = useDialogA11y(Boolean(isOpen && item), onClose)
 
   if (!isOpen || !item) return null
 
@@ -86,11 +88,16 @@ export const ChallengeResponseModal: React.FC<ChallengeResponseModalProps> = ({
 
   return (
     <div
+      onMouseDown={handleBackdropMouseDown}
       className="fixed inset-0 z-60 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4 text-left"
       role="dialog"
       aria-modal="true"
+      aria-label="Verifikasi Kepemilikan"
     >
-      <div className="bg-white rounded-t-2xl sm:rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto overscroll-contain p-5 border border-slate-200 flex flex-col gap-4 text-left">
+      <div
+        ref={containerRef}
+        className="bg-white rounded-t-2xl sm:rounded-2xl max-w-md sm:max-w-lg w-full max-h-[90vh] overflow-y-auto overscroll-contain p-5 border border-slate-200 flex flex-col gap-4 text-left"
+      >
         {/* Header Modal Bersih & Natural */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div>
