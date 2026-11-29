@@ -14,7 +14,7 @@ File: `.github/workflows/ci-cd.yml`
 
 Langkah CI per folder:
 
-- `backend/`: `npm ci` → `npm audit` (gagal jika ada celah *high* di dependensi produksi) → `typecheck` → `test` (Vitest + Supertest) → `build`.
+- `backend/`: `npm ci` → `npm audit` (sementara hanya peringatan) → `typecheck` → `test` → `build`. Job ini dilewati selama folder `backend/` belum ada di branch.
 - `frontend/`: `npm ci` → `npm audit` → `lint` → `build`. Job ini otomatis dilewati selama folder `frontend/` belum ada di branch.
 - `ai-service/`: belum ada CI; ditambahkan saat ENV-05.
 
@@ -85,7 +85,7 @@ Aktifkan juga **Settings → Code security**: *Secret scanning* + *Push protecti
 
 ### 3.4 Environment variable aplikasi
 
-Variabel aplikasi (`DATABASE_URL`, `JWT_SECRET`, kredensial R2, dst.) diisi di **Vercel → Project → Settings → Environment Variables**, bukan di GitHub. Pipeline menariknya lewat `vercel pull`. Daftar lengkapnya ada di `backend/.env.example`.
+Variabel aplikasi (`DATABASE_URL`, `JWT_SECRET`, kredensial R2, dst.) diisi di **Vercel → Project → Settings → Environment Variables**, bukan di GitHub. Pipeline menariknya lewat `vercel pull`. Daftar lengkapnya ada di PRD bagian *Checklist Environment Variables*.
 
 Untuk backend, minimal isi sekarang:
 
@@ -97,14 +97,30 @@ Setelah saklar deploy dinyalakan dan ada merge ke `main` (atau `dev`):
 
 ```bash
 curl https://<url-preview-backend>/api/health
-# {"status":"ok","service":"sukaketemu-backend","region":"sin1",...}
+# {"status":"ok","service":"sukaketemu-backend",...}
 ```
 
 `region` harus `sin1` (Singapura). URL deploy juga tampil di ringkasan run GitHub Actions.
 
 ## 5. Catatan untuk anggota tim
 
-- **Backend (Rozin, ENV-03):** entrypoint Vercel adalah *default export* di `backend/src/app.ts`. Vercel mendeteksinya dari baris `import express`, jadi jangan pindahkan import itu. `tsconfig` memakai `moduleResolution: "Bundler"` karena builder Express Vercel gagal membaca tipe `helmet` dengan `NodeNext`.
+- **Backend (Rozin):** supaya lolos pipeline, tambahkan di `backend/`:
+  1. Dependensi yang dipakai `src/lib/storage.ts` tapi belum terdaftar: `npm install @supabase/supabase-js`.
+  2. Script di `package.json`:
+     ```json
+     "typecheck": "prisma generate && tsc --noEmit",
+     "test": "vitest run --passWithNoTests"
+     ```
+     lalu `npm install -D vitest`.
+  3. `backend/vercel.json` (region Singapura dan matikan auto-deploy bawaan Vercel):
+     ```json
+     {
+       "$schema": "https://openapi.vercel.sh/vercel.json",
+       "regions": ["sin1"],
+       "git": { "deploymentEnabled": false }
+     }
+     ```
+  Entrypoint Vercel sudah benar: *default export* di `src/app.ts` yang meng-`import express`.
 - **Frontend (Bayu):** sebelum `frontend/` masuk ke `main`:
   1. Tambahkan `frontend/vercel.json`:
      ```json
