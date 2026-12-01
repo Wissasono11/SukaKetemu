@@ -1,18 +1,16 @@
 import React from 'react'
-import { MapPin, X, ArrowRight } from 'lucide-react'
+import { MapPin, X } from 'lucide-react'
 
 interface DiscoveryBannerProps {
   onDismiss?: () => void
-  onOpenEksplor?: () => void
 }
 
 export const DiscoveryBanner: React.FC<DiscoveryBannerProps> = ({
   onDismiss,
-  onOpenEksplor,
 }) => {
   return (
-    <section className="w-full h-full">
-      <div className="relative h-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#0F4A2C] via-[#155E38] to-[#0A331E] p-3.5 sm:p-4 text-white shadow-[0_4px_16px_rgba(15,74,44,0.14)] flex flex-col justify-between gap-2.5">
+    <section className="w-full lg:hidden">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0F4A2C] via-[#155E38] to-[#0A331E] p-3.5 sm:p-4 text-white shadow-[0_4px_16px_rgba(15,74,44,0.14)] flex flex-col justify-between gap-2.5">
         <div className="relative z-10 flex items-start justify-between gap-3">
           <div className="flex flex-col gap-1 flex-1 text-left">
             <div className="inline-flex items-center gap-1.5 w-fit px-2.5 py-0.5 rounded-full bg-[#C59B27]/25 border border-[#C59B27]/30 backdrop-blur-sm">
@@ -40,19 +38,6 @@ export const DiscoveryBanner: React.FC<DiscoveryBannerProps> = ({
             </button>
           )}
         </div>
-
-        {onOpenEksplor && (
-          <div className="relative z-10 flex items-center">
-            <button
-              type="button"
-              onClick={onOpenEksplor}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FFDF98] hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-md"
-            >
-              <span>Lihat Peta Pos Satpam</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        )}
 
         <div className="absolute -right-6 -bottom-6 w-28 h-28 rounded-full bg-[#C59B27]/10 pointer-events-none blur-2xl" />
       </div>

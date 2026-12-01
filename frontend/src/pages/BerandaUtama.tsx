@@ -24,7 +24,7 @@ import type { AppNotification } from '../components/modals/NotificationDrawer'
 import { AiMatchSkeleton } from '../components/cocok-ai/AiMatchSkeleton'
 
 const SIDEBAR_STORAGE_KEY = 'sukaketemu_sidebar_collapsed'
-const BANNER_DISMISSED_KEY = 'sukaketemu_discovery_banner_dismissed'
+const BANNER_DISMISSED_KEY = 'sukaketemu_mobile_discovery_banner_dismissed'
 const VALID_TABS: TabId[] = ['beranda', 'eksplor', 'cocok-ai', 'profil']
 
 function readTabFromUrl(): TabId {
@@ -225,18 +225,13 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
                 activeFilterCount={activeCount}
               />
 
-              {/* Row 2: Plan A Split Top Deck (QuickActions Card Mandiri + DiscoveryBanner sejajar) */}
-              <div className="flex flex-col gap-4 lg:grid lg:grid-cols-12 lg:gap-4 lg:items-stretch">
-                <div className={showDiscoveryBanner ? 'lg:col-span-8' : 'lg:col-span-12'}>
-                  <QuickActions onActionClick={(title) => actionHandlers[title]?.()} />
-                </div>
+              {/* Row 2: QuickActions (Desktop full width, Mobile diikuti DiscoveryBanner yang bisa ditutup) */}
+              <div className="flex flex-col gap-4">
+                <QuickActions onActionClick={(title) => actionHandlers[title]?.()} />
 
                 {showDiscoveryBanner && (
-                  <div className="lg:col-span-4">
-                    <DiscoveryBanner
-                      onDismiss={handleDismissBanner}
-                      onOpenEksplor={() => handleTabChange('eksplor')}
-                    />
+                  <div className="lg:hidden">
+                    <DiscoveryBanner onDismiss={handleDismissBanner} />
                   </div>
                 )}
               </div>
