@@ -20,7 +20,7 @@ export default defineConfig(({ isPreview }) => ({
     ...(!isPreview && !hasLocalCert ? [basicSsl()] : []),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'pwa-192x192.png', 'pwa-512x512.png'],
+      includeAssets: ['favicon.svg', 'sukaketemu.svg', 'pwa-192x192.png', 'pwa-512x512.png'],
       manifest: {
         name: 'SukaKetemu: Barang Hilang UIN Suka',
         short_name: 'SukaKetemu',

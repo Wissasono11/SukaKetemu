@@ -16,6 +16,7 @@ import {
 import type { TabId } from '../home/BottomNav'
 import { clearUserLocalData } from '../../services/userDataService'
 import { useDialogA11y } from '../../hooks/useDialogA11y'
+import { SukaKetemuLogo } from '../common/SukaKetemuLogo'
 
 interface DesktopSidebarProps {
   activeTab: TabId
@@ -95,10 +96,12 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <div
-                className="w-10 h-10 rounded-xl bg-[#155E38] text-white font-extrabold text-sm flex items-center justify-center shrink-0 shadow-xs"
-                aria-hidden="true"
+                className="w-10 h-10 rounded-xl bg-[#E4F1E8]/70 border border-[#155E38]/15 flex items-center justify-center shrink-0 p-1 shadow-2xs"
               >
-                SK
+                <SukaKetemuLogo
+                  decorative={!isCollapsed}
+                  className="w-full h-full"
+                />
               </div>
               {!isCollapsed && (
                 <div className="flex flex-col min-w-0 text-left">
