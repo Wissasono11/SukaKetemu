@@ -90,27 +90,27 @@ export const LocationPickerBox: React.FC<LocationPickerBoxProps> = ({
           <button
             type="button"
             onClick={() => setShowQrScanner(true)}
-            className="text-[11px] font-bold text-[#155E38] flex items-center gap-1 hover:underline"
+            className="min-h-[44px] px-2 inline-flex items-center gap-1 rounded-lg text-[11px] font-bold text-[#155E38] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
           >
-            <Scan className="w-3.5 h-3.5" />
+            <Scan className="w-3.5 h-3.5" aria-hidden="true" />
             Scan QR Checkpoint
           </button>
         )}
       </div>
 
-      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
+      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
         <div className="flex flex-col">
           <span className="text-[10px] font-bold text-[#1B7A43] uppercase tracking-wider">
             Titik Kampus
           </span>
           <span className="text-xs font-bold text-[#14261B] mt-0.5">
-            Gedung {gedung} — {lantai}, {ruangan}
+            Gedung {gedung}, {lantai}, {ruangan}
           </span>
         </div>
         <button
           type="button"
           onClick={() => setShowLocationPicker(!showLocationPicker)}
-          className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-[#155E38] hover:bg-slate-50"
+          className="min-h-[44px] px-3 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-[#155E38] hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
         >
           {showLocationPicker ? 'Tutup' : 'Ubah'}
         </button>

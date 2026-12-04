@@ -81,21 +81,21 @@ const FilterModalContent: React.FC<FilterModalProps> = ({
   ]
 
   const segmentBtnClass = (active: boolean) =>
-    `py-2 rounded-lg text-xs font-semibold transition-all ${
+    `min-h-[44px] py-2 rounded-lg text-xs font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] ${
       active ? 'bg-white text-[#0F4A2C] shadow-xs font-bold' : 'text-[#44574B] hover:text-[#14261B]'
     }`
 
   return (
     <div
       onMouseDown={handleBackdropMouseDown}
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-label="Filter Pencarian"
     >
       <div
         ref={containerRef}
-        className="bg-white rounded-t-3xl sm:rounded-2xl max-w-md sm:max-w-lg md:max-w-xl w-full max-h-[90vh] overflow-hidden flex flex-col shadow-2xl border border-slate-100 animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200 text-left overscroll-contain"
+        className="bg-white rounded-t-3xl sm:rounded-2xl max-w-md sm:max-w-lg md:max-w-xl w-full max-h-[90vh] overflow-hidden flex flex-col shadow-lg border border-slate-100 animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200 text-left overscroll-contain"
       >
         {/* Header Modal */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 flex-shrink-0">
@@ -121,9 +121,9 @@ const FilterModalContent: React.FC<FilterModalProps> = ({
               <button
                 type="button"
                 onClick={() => setTemp(DEFAULT_FILTER_CRITERIA)}
-                className="text-xs font-semibold text-[#155E38] hover:text-[#0F4A2C] px-2 py-1 rounded-md transition-colors flex items-center gap-1"
+                className="min-h-[44px] text-xs font-semibold text-[#155E38] hover:text-[#0F4A2C] px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
               >
-                <RotateCcw className="w-3 h-3" />
+                <RotateCcw className="w-3 h-3" aria-hidden="true" />
                 Reset
               </button>
             )}
@@ -131,9 +131,9 @@ const FilterModalContent: React.FC<FilterModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Tutup filter"
-              className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition-colors"
+              className="min-w-[44px] min-h-[44px] -mr-2 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-[#44574B] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -152,7 +152,7 @@ const FilterModalContent: React.FC<FilterModalProps> = ({
                     key={cat.id}
                     type="button"
                     onClick={() => setTemp((prev) => ({ ...prev, category: cat.id }))}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border transition-all text-left ${
+                    className={`min-h-[44px] flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border transition-all text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] ${
                       isSelected
                         ? 'bg-[#155E38] text-white border-[#155E38] shadow-xs'
                         : 'bg-white text-[#44574B] border-slate-200 hover:bg-slate-50'

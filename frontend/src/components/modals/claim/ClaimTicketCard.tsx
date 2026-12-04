@@ -91,7 +91,7 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
               #{ticket.ticketNumber}
             </span>
             <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#0F4A2C] bg-[#E4F1E8] px-2.5 py-0.5 rounded-full border border-[#155E38]/20">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#155E38] animate-pulse" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#155E38]" aria-hidden="true" />
               {ticket.statusLabel}
             </span>
           </div>
@@ -100,6 +100,8 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
             <img
               src={ticket.itemImageUrl}
               alt={ticket.itemTitle}
+              width={56}
+              height={56}
               className="w-14 h-14 rounded-xl object-cover border border-slate-200 flex-shrink-0"
             />
             <div className="flex flex-col">
@@ -135,7 +137,7 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
                 level="M"
               />
             </div>
-            <span className="text-[9px] text-slate-400 font-mono mt-1">
+            <span className="text-[9px] text-slate-600 font-mono mt-1">
               SCANNER RESMI POS SATPAM
             </span>
           </div>
@@ -152,7 +154,7 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
                     secondsLeft === 0
                       ? 'bg-rose-100 text-rose-700'
                       : secondsLeft < 60
-                      ? 'bg-amber-100 text-amber-800 animate-pulse'
+                      ? 'bg-amber-100 text-amber-800'
                       : 'bg-[#E4F1E8] text-[#155E38]'
                   }`}
                   title="Waktu aktif OTP di server Redis"
@@ -167,7 +169,7 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
               <button
                 type="button"
                 onClick={() => handleCopyOtp(currentOtp)}
-                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 active:scale-95 transition-all min-h-[38px]"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 active:scale-95 transition-all min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
                 aria-label={`Salin kode OTP 6-digit ${currentOtp}`}
                 title="Klik untuk menyalin kode"
               >
@@ -178,7 +180,7 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
                   {copiedOtp ? (
                     <Check className="w-3.5 h-3.5 text-[#155E38]" aria-hidden="true" />
                   ) : (
-                    <Copy className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                    <Copy className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
                   )}
                 </span>
               </button>
@@ -190,14 +192,14 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
                   disabled={isRefreshing}
                   title="Perbarui OTP Dinamis via Redis"
                   aria-label="Perbarui OTP Dinamis"
-                  className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 flex items-center justify-center text-slate-600 hover:text-[#155E38] active:scale-95 transition-all disabled:opacity-50"
+                  className="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 flex items-center justify-center text-slate-600 hover:text-[#155E38] active:scale-95 transition-all disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-[#155E38]' : ''}`} />
+                  <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-[#155E38]' : ''}`} aria-hidden="true" />
                 </button>
               )}
             </div>
 
-            <span className="text-[9px] text-slate-400">
+            <span className="text-[9px] text-[#44574B]">
               *OTP 6-digit dinamis (TTL 5 mnt via Redis) untuk verifikasi satpam
             </span>
           </div>
@@ -233,10 +235,10 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
               <span
                 className={`text-xs font-bold ${
                   step.isCurrent
-                    ? 'text-[#C59B27]'
+                    ? 'text-[#92400E]'
                     : step.isDone
                     ? 'text-[#0F4A2C]'
-                    : 'text-slate-400'
+                    : 'text-slate-600'
                 }`}
               >
                 {step.title}
@@ -264,7 +266,7 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
         <button
           type="button"
           onClick={() => onRequestCancel(ticket.id)}
-          className="py-2 text-[11px] font-semibold text-slate-500 hover:text-[#B3261E] transition-colors"
+          className="min-h-[44px] py-2 rounded-xl text-[11px] font-semibold text-[#44574B] hover:text-[#B3261E] hover:bg-red-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B3261E]"
         >
           Batalkan Pengajuan Klaim Ini
         </button>

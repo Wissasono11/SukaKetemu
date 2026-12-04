@@ -209,13 +209,15 @@ export const PhotoUploadBox: React.FC<PhotoUploadBoxProps> = ({
             <img
               src={photoUrl}
               alt="Foto barang"
+              width={400}
+              height={192}
               className={`w-full h-full object-cover transition-all ${isFound && isPrivacyBlur ? 'blur-md scale-105' : ''}`}
             />
 
             {/* Compressing Spinner Overlay */}
             {isCompressing && (
-              <div className="absolute inset-0 bg-black/60 backdrop-blur-xs flex flex-col items-center justify-center p-3 text-center text-white z-20">
-                <Loader2 className="w-8 h-8 animate-spin text-[#22C55E] mb-2" />
+              <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center p-3 text-center text-white z-20">
+                <Loader2 className="w-8 h-8 animate-spin text-[#22C55E] mb-2" aria-hidden="true" />
                 <span className="text-xs font-bold">Mengompresi Foto...</span>
                 <span className="text-[10px] text-white/80 mt-0.5">WebWorker aktif &bull; Maks 1,5 MB</span>
               </div>
@@ -223,9 +225,9 @@ export const PhotoUploadBox: React.FC<PhotoUploadBoxProps> = ({
 
             {/* Privacy Overlay (Found only) */}
             {!isCompressing && isFound && isPrivacyBlur && (
-              <div className="absolute inset-0 bg-black/45 backdrop-blur-xs flex flex-col items-center justify-center p-3 text-center text-white">
+              <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center p-3 text-center text-white">
                 <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center mb-1.5 border border-white/20">
-                  <EyeOff className="w-4 h-4 text-white" />
+                  <EyeOff className="w-4 h-4 text-white" aria-hidden="true" />
                 </div>
                 <span className="text-xs font-bold leading-tight">Foto Barang Disamarkan</span>
                 <span className="text-[10px] text-white/90 mt-0.5">Disamarkan di beranda publik (UU PDP)</span>
@@ -237,7 +239,7 @@ export const PhotoUploadBox: React.FC<PhotoUploadBoxProps> = ({
               <button
                 type="button"
                 onClick={handleRemovePhoto}
-                className="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-white/90 text-[#B3261E] text-[10px] font-bold shadow-xs hover:bg-white"
+                className="absolute top-2 right-2 min-w-[44px] min-h-[44px] px-3 py-1 rounded-lg bg-white/95 text-[#B3261E] text-xs font-bold shadow-xs hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B3261E]"
               >
                 Hapus Foto
               </button>
@@ -298,13 +300,13 @@ export const PhotoUploadBox: React.FC<PhotoUploadBoxProps> = ({
                 </span>
               </label>
             ) : (
-              <span className="text-[10px] text-slate-400">Format: JPG atau PNG &le; 1,5 MB</span>
+              <span className="text-[10px] text-[#44574B]">Format: JPG atau PNG &le; 1,5 MB</span>
             )}
 
             <button
               type="button"
               onClick={handleSamplePhoto}
-              className="text-[10px] text-slate-400 hover:text-[#155E38] underline"
+              className="min-h-[44px] px-2 text-xs text-[#44574B] hover:text-[#155E38] underline rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
             >
               Gunakan Contoh Demo
             </button>
@@ -370,7 +372,7 @@ export const PhotoUploadBox: React.FC<PhotoUploadBoxProps> = ({
           <button
             type="button"
             onClick={handleSamplePhoto}
-            className="text-xs text-center text-slate-500 hover:text-[#155E38] underline py-0.5"
+            className="min-h-[44px] text-xs text-center text-[#44574B] hover:text-[#155E38] underline py-2 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
           >
             Atau gunakan foto sampel demo
           </button>

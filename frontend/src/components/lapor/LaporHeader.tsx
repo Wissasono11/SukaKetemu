@@ -15,27 +15,27 @@ export const LaporHeader: React.FC<LaporHeaderProps> = ({ isFound, onBack, onClo
           type="button"
           onClick={onBack}
           aria-label="Kembali"
-          className="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-[#14261B] active:scale-95 transition-all"
+          className="w-11 h-11 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-[#14261B] active:scale-95 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
         >
-          <ArrowLeft className="w-5 h-5 text-[#14261B]" />
+          <ArrowLeft className="w-5 h-5 text-[#14261B]" aria-hidden="true" />
         </button>
 
         <div className="flex flex-col items-center text-center">
           <span className="text-[10px] font-bold text-[#155E38] uppercase">
             {isFound ? 'Mode Penemu' : 'Mode Pelapor'}
           </span>
-          <h2 className="text-base font-bold text-[#14261B]">
+          <h1 className="text-base font-bold text-[#14261B]">
             {isFound ? 'Lapor Barang Temuan' : 'Lapor Barang Hilang'}
-          </h2>
+          </h1>
         </div>
 
         <button
           type="button"
           onClick={onClose}
           aria-label="Tutup"
-          className="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-[#44574B] active:scale-95 transition-all"
+          className="w-11 h-11 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-[#44574B] active:scale-95 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
         >
-          <X className="w-5 h-5" />
+          <X className="w-5 h-5" aria-hidden="true" />
         </button>
       </div>
 

@@ -44,7 +44,11 @@ const CekKlaimModalContent: React.FC<CekKlaimModalProps> = ({
   const [isCancelling, setIsCancelling] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const tabTimerRef = useRef<number | null>(null)
-  const { containerRef, handleBackdropMouseDown } = useDialogA11y(true, onClose)
+  const { containerRef, handleBackdropMouseDown } = useDialogA11y(!cancelModalTicketId, onClose)
+  const { containerRef: cancelRef, handleBackdropMouseDown: handleCancelBackdrop } = useDialogA11y(
+    Boolean(cancelModalTicketId),
+    () => setCancelModalTicketId(null)
+  )
 
   useEffect(() => {
     const timer = window.setTimeout(() => setIsLoading(false), 350)
@@ -100,7 +104,7 @@ const CekKlaimModalContent: React.FC<CekKlaimModalProps> = ({
   )
 
   const tabBtnClass = (tab: 'aktif' | 'riwayat') =>
-    `flex-1 py-1.5 rounded-lg flex items-center justify-center gap-1.5 transition-all ${
+    `flex-1 min-h-[44px] py-2 rounded-lg flex items-center justify-center gap-1.5 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] ${
       activeTab === tab ? 'bg-white text-[#155E38] shadow-xs font-bold' : 'text-[#44574B] hover:text-[#14261B]'
     }`
 
@@ -112,14 +116,14 @@ const CekKlaimModalContent: React.FC<CekKlaimModalProps> = ({
   return (
     <div
       onMouseDown={handleBackdropMouseDown}
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-label="Tiket & Status Klaim"
     >
       <div
         ref={containerRef}
-        className="bg-white rounded-t-3xl sm:rounded-2xl max-w-md sm:max-w-lg md:max-w-xl w-full max-h-[92vh] overflow-y-auto overscroll-contain p-5 shadow-2xl border border-slate-100 flex flex-col gap-4 animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200 text-left"
+        className="bg-white rounded-t-3xl sm:rounded-2xl max-w-md sm:max-w-lg md:max-w-xl w-full max-h-[92vh] overflow-y-auto overscroll-contain p-5 shadow-lg border border-slate-100 flex flex-col gap-4 animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200 text-left"
       >
         {/* Header Modal */}
         <div className="flex items-center justify-between pb-2 border-b border-slate-100">
@@ -137,9 +141,9 @@ const CekKlaimModalContent: React.FC<CekKlaimModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Tutup Modal Klaim"
-            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition-colors"
+            className="min-w-[44px] min-h-[44px] -mr-2 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-[#44574B] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -166,7 +170,7 @@ const CekKlaimModalContent: React.FC<CekKlaimModalProps> = ({
         ) : activeTab === 'aktif' ? (
           activeTickets.length === 0 ? (
             renderEmptyState(
-              <FileCheck className="w-8 h-8 text-slate-400 mb-2" />,
+              <FileCheck className="w-8 h-8 text-slate-600 mb-2" aria-hidden="true" />,
               'Tidak Ada Klaim Aktif',
               'Anda belum mengajukan klaim barang. Jika menemukan barang Anda di feed, klik kartu dan pilih "Klaim Barang Ini".'
             )
@@ -185,7 +189,7 @@ const CekKlaimModalContent: React.FC<CekKlaimModalProps> = ({
           )
         ) : historyTickets.length === 0 ? (
           renderEmptyState(
-            <CheckCircle2 className="w-8 h-8 text-slate-400 mb-2" />,
+            <CheckCircle2 className="w-8 h-8 text-slate-600 mb-2" aria-hidden="true" />,
             'Belum Ada Riwayat Klaim',
             'Barang yang sudah berhasil Anda ambil akan tercatat rapi di sini.'
           )
@@ -199,9 +203,20 @@ const CekKlaimModalContent: React.FC<CekKlaimModalProps> = ({
 
         {/* Modal Konfirmasi Batal */}
         {cancelModalTicketId && (
-          <div className="fixed inset-0 z-60 bg-black/50 flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl p-5 max-w-xs w-full flex flex-col gap-3 shadow-xl">
-              <h4 className="text-sm font-bold text-[#14261B]">Batalkan Pengajuan Klaim?</h4>
+          <div
+            onMouseDown={handleCancelBackdrop}
+            className="fixed inset-0 z-60 bg-black/50 flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cek-klaim-cancel-title"
+          >
+            <div
+              ref={cancelRef}
+              className="bg-white rounded-2xl p-5 max-w-xs w-full flex flex-col gap-3 shadow-lg"
+            >
+              <h4 id="cek-klaim-cancel-title" className="text-sm font-bold text-[#14261B]">
+                Batalkan Pengajuan Klaim?
+              </h4>
               <p className="text-xs text-[#44574B] leading-relaxed">
                 Tiket QR dan kode OTP akan dinonaktifkan. Anda harus mengajukan ulang jika ingin mengklaim kembali.
               </p>
@@ -210,11 +225,11 @@ const CekKlaimModalContent: React.FC<CekKlaimModalProps> = ({
                   type="button"
                   disabled={isCancelling}
                   onClick={() => handleCancelClaim(cancelModalTicketId)}
-                  className="flex-1 py-2 rounded-xl bg-[#B3261E] text-white text-xs font-bold hover:bg-[#8C1D18] disabled:opacity-75 flex items-center justify-center gap-1.5"
+                  className="flex-1 min-h-[44px] py-2 rounded-xl bg-[#B3261E] text-white text-xs font-bold hover:bg-[#8C1D18] disabled:opacity-75 flex items-center justify-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B3261E] focus-visible:ring-offset-2"
                 >
                   {isCancelling ? (
                     <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                       <span>Membatalkan...</span>
                     </>
                   ) : (
@@ -225,7 +240,7 @@ const CekKlaimModalContent: React.FC<CekKlaimModalProps> = ({
                   type="button"
                   disabled={isCancelling}
                   onClick={() => setCancelModalTicketId(null)}
-                  className="py-2 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  className="min-h-[44px] py-2 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-[#44574B] hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
                 >
                   Kembali
                 </button>

@@ -163,14 +163,14 @@ export const LocationQrScanner: React.FC<LocationQrScannerProps> = ({
   return (
     <div
       onMouseDown={handleBackdropMouseDown}
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Scan QR Lokasi"
     >
       <div
         ref={containerRef}
-        className="w-full max-w-md sm:max-w-lg bg-white rounded-t-3xl sm:rounded-2xl p-5 max-h-[92vh] overflow-y-auto overscroll-contain flex flex-col gap-4 text-left shadow-2xl border border-slate-100"
+        className="w-full max-w-md sm:max-w-lg bg-white rounded-t-3xl sm:rounded-2xl p-5 max-h-[92vh] overflow-y-auto overscroll-contain flex flex-col gap-4 text-left shadow-lg border border-slate-100"
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -190,10 +190,10 @@ export const LocationQrScanner: React.FC<LocationQrScannerProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors"
+            className="min-w-[44px] min-h-[44px] -mr-2 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-[#44574B] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
             aria-label="Tutup scanner"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -248,7 +248,7 @@ export const LocationQrScanner: React.FC<LocationQrScannerProps> = ({
               />
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] text-white text-xs font-bold transition-colors"
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] text-white text-xs font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] focus-visible:ring-offset-1"
               >
                 Pakai
               </button>
@@ -261,7 +261,7 @@ export const LocationQrScanner: React.FC<LocationQrScannerProps> = ({
                 key={loc.id}
                 type="button"
                 onClick={() => onScanSuccess(loc)}
-                className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#E4F1E8] text-xs font-medium text-[#44574B] hover:text-[#0F4A2C] transition-colors"
+                className="min-h-[44px] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-[#E4F1E8] text-xs font-medium text-[#44574B] hover:text-[#0F4A2C] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
               >
                 {loc.id} &bull; {loc.ruangan}
               </button>

@@ -40,7 +40,7 @@ export const CategoryChips: React.FC<CategoryChipsProps> = ({
               key={cat.id}
               type="button"
               onClick={() => onSelectCategory(cat.id)}
-              className={`flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] ${
+              className={`flex-shrink-0 min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-all active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] ${
                 isActive
                   ? 'bg-[#155E38] text-white shadow-sm ring-1 ring-[#155E38]'
                   : 'bg-white text-[#44574B] border border-slate-200/80 hover:bg-slate-50'

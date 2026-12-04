@@ -22,9 +22,9 @@ export const OfflineStatusBanner: React.FC = () => {
       <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
       <div className="flex items-center gap-2">
         {!isOnline ? (
-          <WifiOff className="w-4 h-4 text-[#D97706] flex-shrink-0 animate-pulse" />
+          <WifiOff className="w-4 h-4 text-[#D97706] flex-shrink-0" aria-hidden="true" />
         ) : (
-          <Wifi className="w-4 h-4 text-[#155E38] flex-shrink-0" />
+          <Wifi className="w-4 h-4 text-[#155E38] flex-shrink-0" aria-hidden="true" />
         )}
         <div className="flex flex-col text-left">
           <span className="font-bold leading-tight">
@@ -45,7 +45,7 @@ export const OfflineStatusBanner: React.FC = () => {
           type="button"
           disabled={isSyncing}
           onClick={triggerSync}
-          className="px-3 py-1.5 rounded-lg bg-[#155E38] text-white text-xs font-bold hover:bg-[#0F4A2C] active:scale-95 transition-all flex items-center gap-1.5 flex-shrink-0 disabled:opacity-50"
+          className="min-h-[44px] px-3.5 py-2 rounded-lg bg-[#155E38] text-white text-xs font-bold hover:bg-[#0F4A2C] active:scale-95 transition-all flex items-center gap-1.5 flex-shrink-0 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
           <span>{isSyncing ? 'Sinkron...' : 'Kirim'}</span>

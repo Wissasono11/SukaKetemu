@@ -109,7 +109,7 @@ const NotificationDrawerContent: React.FC<NotificationDrawerProps> = ({
   return (
     <div
       onMouseDown={handleBackdropMouseDown}
-      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs lg:bg-transparent lg:backdrop-blur-none flex justify-end animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 bg-black/50 lg:bg-transparent flex justify-end animate-in fade-in duration-150"
       role="dialog"
       aria-modal="true"
       aria-label="Notifikasi"
@@ -125,7 +125,7 @@ const NotificationDrawerContent: React.FC<NotificationDrawerProps> = ({
               }
             : undefined
         }
-        className="bg-white w-full max-w-sm sm:max-w-md lg:w-[390px] h-full lg:h-auto lg:max-h-[min(78vh,520px)] lg:rounded-2xl lg:border lg:border-slate-200 flex flex-col shadow-2xl lg:shadow-[0_16px_44px_rgba(20,38,27,0.16)] animate-in slide-in-from-right lg:slide-in-from-right-0 lg:slide-in-from-top-2 lg:zoom-in-95 duration-200 text-left overflow-hidden"
+        className="bg-white w-full max-w-sm sm:max-w-md lg:w-[390px] h-full lg:h-auto lg:max-h-[min(78vh,520px)] lg:rounded-2xl lg:border lg:border-slate-200 flex flex-col shadow-lg animate-in slide-in-from-right lg:slide-in-from-right-0 lg:slide-in-from-top-2 lg:zoom-in-95 duration-200 text-left overflow-hidden"
       >
         {/* Header Drawer / Popover */}
         <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-100 flex-shrink-0 bg-white">
@@ -144,12 +144,12 @@ const NotificationDrawerContent: React.FC<NotificationDrawerProps> = ({
                 type="button"
                 disabled={isMarking}
                 onClick={handleMarkAll}
-                className="text-xs font-semibold text-[#155E38] hover:text-[#0F4A2C] px-2 py-1 rounded-md transition-colors flex items-center gap-1 disabled:opacity-60"
+                className="min-h-[44px] text-xs font-semibold text-[#155E38] hover:text-[#0F4A2C] px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1 disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
               >
                 {isMarking ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                 ) : (
-                  <CheckCheck className="w-3.5 h-3.5" />
+                  <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
                 )}
                 <span>{isMarking ? 'Menandai...' : 'Tandai Dibaca'}</span>
               </button>
@@ -158,9 +158,9 @@ const NotificationDrawerContent: React.FC<NotificationDrawerProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Tutup notifikasi"
-              className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition-colors"
+              className="min-w-[44px] min-h-[44px] -mr-2 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-[#44574B] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -171,8 +171,8 @@ const NotificationDrawerContent: React.FC<NotificationDrawerProps> = ({
             <NotificationSkeleton count={4} />
           ) : notifications.length === 0 ? (
             <div className="py-14 flex flex-col items-center justify-center text-center p-4">
-              <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
-                <Bell className="w-6 h-6" />
+              <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center mb-3">
+                <Bell className="w-6 h-6" aria-hidden="true" />
               </div>
               <p className="text-sm font-bold text-[#14261B]">Belum Ada Notifikasi</p>
               <p className="text-xs text-[#44574B] mt-1 max-w-xs">
@@ -181,18 +181,11 @@ const NotificationDrawerContent: React.FC<NotificationDrawerProps> = ({
             </div>
           ) : (
             notifications.map((item) => (
-              <div
+              <button
                 key={item.id}
+                type="button"
                 onClick={() => onSelectNotification(item)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    onSelectNotification(item)
-                  }
-                }}
-                className={`p-3 rounded-xl border transition-all cursor-pointer flex flex-col gap-1.5 text-left active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] ${
+                className={`w-full p-3 rounded-xl border transition-all flex flex-col gap-1.5 text-left active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] ${
                   item.isRead
                     ? 'bg-white border-slate-200/80 hover:bg-slate-50'
                     : 'bg-[#E4F1E8]/35 border-[#155E38]/20 hover:bg-[#E4F1E8]/55'
@@ -223,10 +216,10 @@ const NotificationDrawerContent: React.FC<NotificationDrawerProps> = ({
                 {item.actionLabel && (
                   <div className="pl-10 pt-0.5 flex items-center gap-1 text-xs font-bold text-[#155E38]">
                     <span>{item.actionLabel}</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
+                    <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </div>
                 )}
-              </div>
+              </button>
             ))
           )}
         </div>

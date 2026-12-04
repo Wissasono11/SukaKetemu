@@ -252,7 +252,7 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
                     <button
                       type="button"
                       onClick={handleResetFilters}
-                      className="text-xs font-bold text-[#155E38] hover:text-[#0F4A2C] transition-colors"
+                      className="min-h-[44px] px-2 inline-flex items-center rounded-lg text-xs font-bold text-[#155E38] hover:text-[#0F4A2C] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
                     >
                       Reset Filter
                     </button>
@@ -285,8 +285,8 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
                   </div>
                 ) : filteredItems.length === 0 ? (
                   <div className="w-full py-12 flex flex-col items-center justify-center text-center bg-white rounded-2xl border border-dashed border-slate-200 p-6">
-                    <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mb-3">
-                      <Search className="w-6 h-6" />
+                    <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 mb-3">
+                      <Search className="w-6 h-6" aria-hidden="true" />
                     </div>
                     <p className="text-sm font-semibold text-[#14261B]">Tidak ada barang ditemukan</p>
                     <p className="text-xs text-[#44574B] mt-1 max-w-xs">
@@ -295,7 +295,7 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
                     <button
                       type="button"
                       onClick={handleResetFilters}
-                      className="mt-4 px-4 py-1.5 rounded-full bg-[#155E38] text-white text-xs font-medium hover:bg-[#0F4A2C]"
+                      className="mt-4 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#155E38] text-white text-xs font-semibold hover:bg-[#0F4A2C] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] focus-visible:ring-offset-2"
                     >
                       Reset Filter
                     </button>

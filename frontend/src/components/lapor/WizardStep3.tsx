@@ -144,7 +144,7 @@ export const WizardStep3: React.FC<WizardStep3Props> = ({
               Bukti Kepemilikan (Privat)
             </span>
             <span className="text-[10px] font-bold text-[#5A4300] bg-[#FFDF98] px-2 py-0.5 rounded-full">
-              Zero-Knowledge
+              Privat
             </span>
           </div>
 
@@ -224,7 +224,7 @@ export const WizardStep3: React.FC<WizardStep3Props> = ({
           type="button"
           onClick={onPrev}
           disabled={isSubmitting}
-          className="w-full py-2.5 text-xs font-bold text-slate-500 hover:text-slate-800 transition-colors"
+          className="w-full min-h-[44px] py-2.5 rounded-xl text-xs font-bold text-[#44574B] hover:text-[#14261B] hover:bg-slate-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
         >
           Kembali ke Langkah Sebelumnya
         </button>

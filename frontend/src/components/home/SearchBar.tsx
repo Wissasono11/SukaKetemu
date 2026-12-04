@@ -33,9 +33,9 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             type="button"
             onClick={() => onChange('')}
             aria-label="Hapus pencarian"
-            className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 mr-1"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-slate-600 hover:text-[#14261B] mr-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         )}
         <button
@@ -46,7 +46,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               ? `Filter lanjutan (${activeFilterCount} filter aktif)`
               : 'Filter berdasarkan kategori, pos satpam, atau tanggal'
           }
-          className="relative flex items-center justify-center gap-1.5 h-9 px-2.5 lg:px-3.5 rounded-xl bg-[#155E38] text-white hover:bg-[#0F4A2C] active:scale-95 transition-all shadow-sm flex-shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] focus-visible:ring-offset-1"
+          className="relative flex items-center justify-center gap-1.5 min-h-[44px] px-3 lg:px-3.5 rounded-xl bg-[#155E38] text-white hover:bg-[#0F4A2C] active:scale-95 transition-all shadow-sm flex-shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] focus-visible:ring-offset-1"
         >
           <SlidersHorizontal className="w-4 h-4 text-white" aria-hidden="true" />
           <span className="hidden lg:inline text-xs font-bold">Filter</span>

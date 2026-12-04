@@ -56,9 +56,9 @@ export const SopGuideCard: React.FC = () => {
         <span className="text-slate-500">Kendala serah terima fisik?</span>
         <a
           href="tel:+62274512474"
-          className="font-bold text-[#155E38] hover:text-[#0F4A2C] transition-colors inline-flex items-center gap-1"
+          className="min-h-[44px] px-2 font-bold text-[#155E38] hover:text-[#0F4A2C] transition-colors inline-flex items-center gap-1 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
         >
-          <Phone className="w-3 h-3 text-[#155E38]" />
+          <Phone className="w-3 h-3 text-[#155E38]" aria-hidden="true" />
           <span>Hubungi Hotline Satpam FST</span>
         </a>
       </div>

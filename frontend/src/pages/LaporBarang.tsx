@@ -170,7 +170,7 @@ export const LaporBarang: React.FC<LaporBarangProps> = ({
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#14261B] font-['Plus_Jakarta_Sans',sans-serif] flex flex-col">
-      <div className="w-full max-w-md sm:max-w-xl lg:max-w-4xl mx-auto min-h-screen flex flex-col px-4 sm:px-6 lg:px-8 py-4 lg:py-8 gap-4 lg:gap-5">
+      <main className="w-full max-w-md sm:max-w-xl lg:max-w-4xl mx-auto min-h-screen flex flex-col px-4 sm:px-6 lg:px-8 py-4 lg:py-8 gap-4 lg:gap-5">
         <OfflineStatusBanner />
 
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start flex-1">
@@ -188,9 +188,9 @@ export const LaporBarang: React.FC<LaporBarangProps> = ({
               aria-label="Panduan Pengisian Laporan"
               className="hidden lg:flex flex-col gap-2.5 p-4 rounded-2xl bg-white border border-slate-200/90 text-left shadow-[0_2px_8px_rgba(20,38,27,0.03)]"
             >
-              <h3 className="text-xs font-bold text-[#14261B]">
+              <h2 className="text-xs font-bold text-[#14261B]">
                 {isFound ? 'Tips Pelaporan Penemu' : 'Tips Pelaporan Kehilangan'}
-              </h3>
+              </h2>
               <p className="text-xs text-[#44574B] leading-relaxed">
                 {isFound
                   ? 'Foto temuan otomatis dapat disamarkan sesuai UU PDP No. 27/2022. Disarankan menitipkan barang ke Pos Satpam FST terdekat.'
@@ -272,7 +272,7 @@ export const LaporBarang: React.FC<LaporBarangProps> = ({
             </form>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   )
 }

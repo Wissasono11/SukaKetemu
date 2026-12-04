@@ -81,7 +81,7 @@ export const MyReportCard: React.FC<MyReportCardProps> = ({
               <button
                 type="button"
                 onClick={onOpenAiMatch}
-                className="min-h-[36px] px-2.5 py-1 rounded-lg bg-[#E4F1E8] hover:bg-[#D4E8DC] text-xs font-bold text-[#0F4A2C] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
+                className="min-h-[44px] px-3 py-1.5 rounded-lg bg-[#E4F1E8] hover:bg-[#D4E8DC] text-xs font-bold text-[#0F4A2C] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
               >
                 Tinjau Kecocokan
               </button>
@@ -99,7 +99,7 @@ export const MyReportCard: React.FC<MyReportCardProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigateToPos(item.posName!)}
-                className="min-h-[36px] px-2 py-1 rounded-lg text-xs font-semibold text-[#155E38] hover:bg-slate-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
+                className="min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold text-[#155E38] hover:bg-slate-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
               >
                 Lokasi Pos
               </button>

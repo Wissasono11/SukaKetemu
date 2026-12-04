@@ -74,14 +74,14 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
   return (
     <div
       onMouseDown={handleBackdropMouseDown}
-      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-label={`Detail ${item.title}`}
     >
       <div
         ref={containerRef}
-        className="bg-white rounded-t-3xl sm:rounded-2xl max-w-md sm:max-w-xl md:max-w-2xl w-full max-h-[90vh] overflow-y-auto overscroll-contain p-5 md:p-6 shadow-2xl border border-slate-100 flex flex-col gap-4 animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200"
+        className="bg-white rounded-t-3xl sm:rounded-2xl max-w-md sm:max-w-xl md:max-w-2xl w-full max-h-[90vh] overflow-y-auto overscroll-contain p-5 md:p-6 shadow-lg border border-slate-100 flex flex-col gap-4 animate-in slide-in-from-bottom-8 sm:zoom-in-95 duration-200"
       >
         {/* Header Modal */}
         <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
@@ -109,9 +109,9 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Tutup Detail"
-            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
+            className="min-w-[44px] min-h-[44px] -mr-2 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-[#44574B] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -127,6 +127,8 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
             <img
               src={item.imageUrl}
               alt={item.imageAlt}
+              width={400}
+              height={300}
               onLoad={() => setLoadedItemId(item.id)}
               onError={() => setLoadedItemId(item.id)}
               className={`w-full h-full object-cover transition-opacity duration-300 ${
@@ -134,7 +136,7 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
               } ${item.isPrivacySensitive ? 'blur-lg scale-110' : ''}`}
             />
             {item.isPrivacySensitive && (
-              <div className="absolute inset-0 bg-black/40 backdrop-blur-xs flex flex-col items-center justify-center p-4 text-center">
+              <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center p-4 text-center">
                 <EyeOff className="w-7 h-7 text-white mb-2" />
                 <span className="text-xs font-bold text-white bg-black/70 px-3 py-1 rounded-full mb-1">
                   Disamarkan Sesuai UU PDP No. 27/2022
@@ -209,7 +211,7 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="mt-2 w-full py-2.5 rounded-xl bg-[#155E38] text-white text-xs font-bold hover:bg-[#0F4A2C]"
+                  className="mt-2 w-full min-h-[44px] py-2.5 rounded-xl bg-[#155E38] text-white text-xs font-bold hover:bg-[#0F4A2C] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] focus-visible:ring-offset-2"
                 >
                   Selesai &amp; Kembali
                 </button>
@@ -220,17 +222,17 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
                   type="button"
                   onClick={handleClaim}
                   disabled={isSubmitting}
-                  className="w-full py-3.5 px-4 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] active:scale-[0.99] disabled:opacity-80 disabled:cursor-not-allowed text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all"
+                  className="w-full min-h-[44px] py-3 px-4 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] active:scale-[0.99] disabled:opacity-80 disabled:cursor-not-allowed text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] focus-visible:ring-offset-2"
                 >
                   {isSubmitting ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin text-white" />
+                      <Loader2 className="w-4 h-4 animate-spin text-white" aria-hidden="true" />
                       <span>Menerbitkan Tiket Klaim...</span>
                     </>
                   ) : (
                     <>
                       <span>Klaim Barang Ini</span>
-                      <ArrowRight className="w-4 h-4" />
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
                     </>
                   )}
                 </button>
@@ -240,9 +242,9 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
                     type="button"
                     onClick={handleShare}
                     aria-label={copied ? 'Tautan item telah disalin ke clipboard' : 'Bagikan info tautan item'}
-                    className="flex-1 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-[#44574B] flex items-center justify-center gap-1.5 transition-colors min-h-[38px]"
+                    className="flex-1 min-h-[44px] py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-[#44574B] flex items-center justify-center gap-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
                   >
-                    <Share2 className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                    <Share2 className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
                     <span role="status" aria-live="polite">
                       {copied ? 'Tautan Disalin!' : 'Bagikan Info'}
                     </span>
@@ -251,7 +253,7 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-[#14261B] transition-colors"
+                    className="flex-1 min-h-[44px] py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-[#14261B] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
                   >
                     Tutup
                   </button>

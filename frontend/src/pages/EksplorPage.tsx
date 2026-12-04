@@ -81,9 +81,9 @@ export const EksplorPage: React.FC<EksplorPageProps> = ({
 
           <a
             href="tel:+62274512474"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#155E38] bg-[#E4F1E8] px-3 py-1.5 rounded-full hover:bg-[#D4E8DC] transition-colors shrink-0"
+            className="min-h-[44px] inline-flex items-center gap-1.5 text-xs font-bold text-[#155E38] bg-[#E4F1E8] px-3.5 py-2 rounded-full hover:bg-[#D4E8DC] transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
           >
-            <Phone className="w-3.5 h-3.5 text-[#155E38]" />
+            <Phone className="w-3.5 h-3.5 text-[#155E38]" aria-hidden="true" />
             <span>Hotline Satpam</span>
           </a>
         </div>
@@ -113,10 +113,10 @@ export const EksplorPage: React.FC<EksplorPageProps> = ({
           {/* Checkpoint Cards List */}
           <section className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold text-[#14261B] flex items-center gap-1.5">
-                <Shield className="w-3.5 h-3.5 text-[#155E38]" />
+              <h2 className="text-xs font-bold text-[#14261B] flex items-center gap-1.5">
+                <Shield className="w-3.5 h-3.5 text-[#155E38]" aria-hidden="true" />
                 Daftar Pos Jaga Aktif ({POS_SATPAM_LIST.length})
-              </h3>
+              </h2>
               <span className="text-xs text-slate-500 font-medium">
                 Total {totalHeldItems} barang diamankan
               </span>
@@ -125,6 +125,13 @@ export const EksplorPage: React.FC<EksplorPageProps> = ({
             <div className="flex flex-col gap-3.5">
               {isLoading ? (
                 <PosSatpamCardSkeleton count={3} />
+              ) : POS_SATPAM_LIST.length === 0 ? (
+                <div className="p-6 rounded-2xl bg-white border border-slate-200 text-center flex flex-col items-center gap-2">
+                  <p className="text-xs font-bold text-[#14261B]">Belum Ada Pos Jaga Terdaftar</p>
+                  <p className="text-xs text-[#44574B]">
+                    Daftar pos satpam kampus belum tersedia saat ini. Hubungi hotline keamanan jika mendesak.
+                  </p>
+                </div>
               ) : (
                 POS_SATPAM_LIST.map((pos) => {
                   const stored = getStoredItemsForPos(pos.id)

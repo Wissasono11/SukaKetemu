@@ -27,6 +27,8 @@ export const ClaimHistoryCard: React.FC<ClaimHistoryCardProps> = ({ ticket }) =>
         <img
           src={ticket.itemImageUrl}
           alt={ticket.itemTitle}
+          width={48}
+          height={48}
           className="w-12 h-12 rounded-xl object-cover border border-slate-200 flex-shrink-0"
         />
         <div className="flex flex-col">
@@ -36,7 +38,7 @@ export const ClaimHistoryCard: React.FC<ClaimHistoryCardProps> = ({ ticket }) =>
           <span className="text-[11px] text-[#44574B]">
             {ticket.posLocation}
           </span>
-          <span className="text-[10px] text-slate-400 mt-0.5">
+          <span className="text-[10px] text-[#44574B] mt-0.5">
             {ticket.createdAt}
           </span>
         </div>

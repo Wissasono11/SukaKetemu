@@ -19,7 +19,7 @@ export const ProfileHelpCard: React.FC = () => {
       <div className="pt-1.5 border-t border-slate-200/80 flex items-center justify-between">
         <a
           href="tel:0274512474"
-          className="min-h-[36px] inline-flex items-center gap-1.5 text-xs font-bold text-[#155E38] hover:underline rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
+          className="min-h-[44px] px-1 inline-flex items-center gap-1.5 text-xs font-bold text-[#155E38] hover:underline rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
         >
           <Phone className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Hotline Satpam (0274) 512474</span>
