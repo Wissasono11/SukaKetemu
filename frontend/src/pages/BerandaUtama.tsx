@@ -24,8 +24,11 @@ import type { AppNotification } from '../components/modals/NotificationDrawer'
 import { AiMatchSkeleton } from '../components/cocok-ai/AiMatchSkeleton'
 
 const SIDEBAR_STORAGE_KEY = 'sukaketemu_sidebar_collapsed'
-const BANNER_DISMISSED_KEY = 'sukaketemu_mobile_discovery_banner_dismissed'
+const BANNER_DISMISSED_KEY = 'sukaketemu:mobile_discovery_banner_dismissed'
 const VALID_TABS: TabId[] = ['beranda', 'eksplor', 'cocok-ai', 'profil']
+
+const findPosIdByName = (posName: string) =>
+  POS_SATPAM_LIST.find((p) => p.name === posName || posName.includes(p.name) || p.name.includes(posName))?.id ?? null
 
 function readTabFromUrl(): TabId {
   if (typeof window === 'undefined') return 'beranda'
@@ -109,7 +112,7 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
   const [aiMatches, setAiMatches] = useState<AiMatchItem[]>(INITIAL_AI_MATCHES)
   const [showDiscoveryBanner, setShowDiscoveryBanner] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true
-    return window.localStorage.getItem(BANNER_DISMISSED_KEY) !== 'true'
+    return window.sessionStorage.getItem(BANNER_DISMISSED_KEY) !== 'true'
   })
   const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS)
   const [claimTickets, setClaimTickets] = useState<ClaimTicket[]>(INITIAL_CLAIM_TICKETS)
@@ -145,7 +148,7 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
 
   const handleDismissBanner = () => {
     setShowDiscoveryBanner(false)
-    window.localStorage.setItem(BANNER_DISMISSED_KEY, 'true')
+    window.sessionStorage.setItem(BANNER_DISMISSED_KEY, 'true')
   }
 
   useEffect(() => {
@@ -364,8 +367,7 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
                 onNavigateToLapor={onNavigateToLapor}
                 onOpenAiMatch={() => handleTabChange('cocok-ai')}
                 onNavigateToPos={(posName) => {
-                  const matched = POS_SATPAM_LIST.find((p) => p.name === posName || posName.includes(p.name) || p.name.includes(posName))
-                  setSelectedPosForMap(matched ? matched.id : null)
+                  setSelectedPosForMap(findPosIdByName(posName))
                   handleTabChange('eksplor')
                 }}
               />
@@ -379,20 +381,27 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
             aiMatchCount={unresolvedAiMatchCount}
           />
 
-        {/* Quick Report Bottom Sheet */}
-        {modal === 'quickReport' && (
-          <Suspense fallback={null}>
+        {/* Modal Detail Barang Temuan (non-lazy) */}
+        <ItemDetailModal
+          item={selectedItem}
+          onClose={() => setSelectedItem(null)}
+          onRequestChallengeClaim={(item) => {
+            setSelectedItem(null)
+            setPendingClaimMatchId(null)
+            setChallengeItem(item)
+          }}
+        />
+
+        <Suspense fallback={null}>
+          {modal === 'quickReport' && (
             <QuickReportSheet
               isOpen={true}
               onClose={() => setModal(null)}
               onSelectType={(type) => onNavigateToLapor?.(type)}
             />
-          </Suspense>
-        )}
+          )}
 
-        {/* Drawer / Popover Notifikasi */}
-        {modal === 'notification' && (
-          <Suspense fallback={null}>
+          {modal === 'notification' && (
             <NotificationDrawer
               isOpen={true}
               onClose={() => setModal(null)}
@@ -409,23 +418,9 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
                 }
               }}
             />
-          </Suspense>
-        )}
+          )}
 
-        {/* Modal Detail Barang Temuan */}
-        <ItemDetailModal
-          item={selectedItem}
-          onClose={() => setSelectedItem(null)}
-          onRequestChallengeClaim={(item) => {
-            setSelectedItem(null)
-            setPendingClaimMatchId(null)
-            setChallengeItem(item)
-          }}
-        />
-
-        {/* Modal Interaktif Challenge-Response Verifikasi Klaim */}
-        {challengeItem && (
-          <Suspense fallback={null}>
+          {challengeItem && (
             <ChallengeResponseModal
               isOpen={true}
               item={challengeItem}
@@ -451,43 +446,32 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
                 })
               }}
             />
-          </Suspense>
-        )}
+          )}
 
-        {/* Modal Scanner QR Pos Satpam */}
-        {modal === 'scanQr' && (
-          <Suspense fallback={null}>
+          {modal === 'scanQr' && (
             <ScanQrModal
               isOpen={true}
               onClose={() => setModal(null)}
               onTitipBarang={() => onNavigateToLapor?.('found')}
               onFilterByPos={handleFilterByPosName}
             />
-          </Suspense>
-        )}
+          )}
 
-        {/* Modal Cek Tiket & Status Klaim */}
-        {modal === 'cekKlaim' && (
-          <Suspense fallback={null}>
+          {modal === 'cekKlaim' && (
             <CekKlaimModal
               isOpen={true}
               onClose={() => setModal(null)}
               onNavigateToPos={(posName) => {
-                // Find pos ID and navigate straight to Eksplor campus map
-                const matched = POS_SATPAM_LIST.find((p) => p.name === posName || posName.includes(p.name) || p.name.includes(posName))
-                setSelectedPosForMap(matched ? matched.id : null)
+                setSelectedPosForMap(findPosIdByName(posName))
                 handleTabChange('eksplor')
                 setModal(null)
               }}
               tickets={claimTickets}
               onTicketsChange={handleTicketsChange}
             />
-          </Suspense>
-        )}
+          )}
 
-        {/* Modal Filter Lanjutan */}
-        {modal === 'filter' && (
-          <Suspense fallback={null}>
+          {modal === 'filter' && (
             <FilterModal
               isOpen={true}
               onClose={() => setModal(null)}
@@ -496,8 +480,8 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
               onReset={() => setFilterCriteria(DEFAULT_FILTER_CRITERIA)}
               searchQuery={searchQuery}
             />
-          </Suspense>
-        )}
+          )}
+        </Suspense>
         </div>
       </div>
     </div>
