@@ -1,5 +1,6 @@
 import React from 'react'
 import { Bell } from 'lucide-react'
+import { PORTAL_PROFILE_PLACEHOLDER } from '../../config/portal'
 import type { TabId } from './BottomNav'
 
 interface HomeHeaderProps {
@@ -43,19 +44,22 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 py-3 transition-all text-left">
       <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
-        {/* Mobile (< lg): Profil Simple Inisial BW + Sapaan */}
+        {/* Mobile (< lg): Profil Simple Inisial + Sapaan */}
         <div className="flex items-center gap-3 text-left lg:hidden">
-          <div className="w-10 h-10 rounded-full bg-[#E4F1E8] border border-[#C59B27]/50 text-[#0F4A2C] font-bold text-xs tracking-wider flex items-center justify-center flex-shrink-0 shadow-2xs">
-            BW
+          <div
+            aria-hidden="true"
+            className="w-10 h-10 rounded-full bg-[#E4F1E8] border border-[#C59B27]/50 text-[#0F4A2C] font-bold text-xs tracking-wider flex items-center justify-center flex-shrink-0 shadow-2xs"
+          >
+            {PORTAL_PROFILE_PLACEHOLDER.initials}
           </div>
 
           <div className="flex flex-col text-left">
-            <span className="text-xs font-medium text-slate-500 leading-tight">
+            <span className="text-xs font-medium text-[#44574B] leading-tight">
               Assalamu&apos;alaikum,
             </span>
-            <span className="text-sm font-bold text-[#14261B] tracking-tight mt-0.5 leading-tight">
-              Bayu Wicaksono
-            </span>
+            <h1 className="text-sm font-bold text-[#14261B] tracking-tight mt-0.5 leading-tight">
+              {PORTAL_PROFILE_PLACEHOLDER.name}
+            </h1>
           </div>
         </div>
 
@@ -82,7 +86,7 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
                 : 'Notifikasi Kampus'
             }
             onClick={onNotificationClick}
-            className={`relative min-w-[40px] h-10 px-2 lg:px-3 flex items-center justify-center gap-2 rounded-xl lg:border transition-all active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] flex-shrink-0 ${
+            className={`relative min-w-[44px] min-h-[44px] px-2 lg:px-3 flex items-center justify-center gap-2 rounded-xl lg:border transition-all active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] flex-shrink-0 ${
               isNotificationOpen
                 ? 'bg-[#E4F1E8] text-[#0F4A2C] lg:border-[#155E38]/30'
                 : 'lg:border-slate-200 lg:bg-white text-[#44574B] hover:bg-slate-100 lg:hover:bg-slate-50 hover:text-[#14261B]'

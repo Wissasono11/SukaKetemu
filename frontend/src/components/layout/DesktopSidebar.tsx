@@ -1,5 +1,4 @@
 import React, { useState } from 'react'
-import { sileo } from 'sileo'
 import {
   Home,
   Compass,
@@ -9,12 +8,12 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   ChevronUp,
-  LogOut,
+  ArrowLeft,
   ShieldCheck,
   X,
 } from 'lucide-react'
 import type { TabId } from '../home/BottomNav'
-import { clearUserLocalData } from '../../services/userDataService'
+import { MYSUKA_DASHBOARD_URL, PORTAL_PROFILE_PLACEHOLDER } from '../../config/portal'
 import { useDialogA11y } from '../../hooks/useDialogA11y'
 import { SukaKetemuLogo } from '../common/SukaKetemuLogo'
 
@@ -58,25 +57,10 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   onToggleCollapse,
 }) => {
   const [isAccountOpen, setIsAccountOpen] = useState(false)
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
   const { containerRef: accountRef, handleBackdropMouseDown: handleAccountBackdrop } = useDialogA11y(
-    isAccountOpen && !showLogoutConfirm,
+    isAccountOpen,
     () => setIsAccountOpen(false)
   )
-  const { containerRef: logoutRef, handleBackdropMouseDown: handleLogoutBackdrop } = useDialogA11y(
-    showLogoutConfirm,
-    () => setShowLogoutConfirm(false)
-  )
-
-  const handleConfirmLogout = async () => {
-    setShowLogoutConfirm(false)
-    setIsAccountOpen(false)
-    await clearUserLocalData().catch(() => undefined)
-    sileo.info({
-      title: 'Sesi SSO SIA diakhiri',
-      description: 'Data tiket dan antrean lokal di perangkat ini telah dibersihkan.',
-    })
-  }
 
   return (
     <>
@@ -105,14 +89,9 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
               </div>
               {!isCollapsed && (
                 <div className="flex flex-col min-w-0 text-left">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-sm font-extrabold text-[#14261B] tracking-tight truncate">
-                      SukaKetemu
-                    </span>
-                    <span className="text-xs font-bold bg-[#E4F1E8] text-[#0F4A2C] px-1.5 py-0.5 rounded-md leading-none">
-                      PWA
-                    </span>
-                  </div>
+                  <span className="text-sm font-extrabold text-[#14261B] tracking-tight truncate">
+                    SukaKetemu
+                  </span>
                   <span className="text-xs text-[#44574B] truncate">
                     FST UIN Suka
                   </span>
@@ -126,7 +105,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
               aria-expanded={!isCollapsed}
               aria-label={isCollapsed ? 'Buka sidebar navigasi' : 'Tutup sidebar menjadi ikon'}
               title={isCollapsed ? 'Buka sidebar' : 'Tutup sidebar'}
-              className="group relative w-9 h-9 rounded-lg border border-slate-200/80 bg-slate-50/70 hover:bg-[#E4F1E8] hover:border-[#155E38]/30 text-[#44574B] hover:text-[#155E38] flex items-center justify-center transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
+              className="group relative w-11 h-11 rounded-lg border border-slate-200/80 bg-slate-50/70 hover:bg-[#E4F1E8] hover:border-[#155E38]/30 text-[#44574B] hover:text-[#155E38] flex items-center justify-center transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
             >
               {isCollapsed ? (
                 <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
@@ -220,30 +199,30 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
           </nav>
         </div>
 
-        {/* Bottom Section: Dedicated User Profile & Logout Trigger */}
+        {/* Bottom Section: Dedicated User Profile & Portal Return */}
         <div className="p-3 border-t border-slate-100">
           <button
             type="button"
             onClick={() => setIsAccountOpen(true)}
             aria-haspopup="dialog"
             aria-expanded={isAccountOpen}
-            aria-label="Profil Akun Bayu Wicaksono & Pengaturan Sesi"
-            title={isCollapsed ? 'Profil Akun — Bayu Wicaksono' : undefined}
+            aria-label={`Profil Akun ${PORTAL_PROFILE_PLACEHOLDER.name} dan Navigasi My-SUKA`}
+            title={isCollapsed ? `Profil Akun (${PORTAL_PROFILE_PLACEHOLDER.name})` : undefined}
             className={`group relative flex items-center rounded-xl hover:bg-slate-50 transition-colors min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] ${
               isCollapsed ? 'justify-center w-11 h-11 mx-auto p-0' : 'justify-between gap-2.5 w-full p-2 text-left'
             }`}
           >
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-9 h-9 rounded-full bg-[#E4F1E8] border border-[#C59B27]/60 text-[#0F4A2C] font-bold text-xs tracking-wider flex items-center justify-center shrink-0">
-                BW
+                {PORTAL_PROFILE_PLACEHOLDER.initials}
               </div>
               {!isCollapsed && (
                 <div className="flex flex-col min-w-0">
                   <span className="text-xs font-bold text-[#14261B] truncate">
-                    Bayu Wicaksono
+                    {PORTAL_PROFILE_PLACEHOLDER.name}
                   </span>
                   <span className="text-xs text-[#155E38] font-medium truncate">
-                    SSO SIA Aktif
+                    {PORTAL_PROFILE_PLACEHOLDER.statusLabel}
                   </span>
                 </div>
               )}
@@ -251,115 +230,75 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
             {!isCollapsed && (
               <ChevronUp className="w-4 h-4 text-[#44574B] shrink-0" aria-hidden="true" />
             )}
-            <CollapsedTooltip label="Profil Akun — Bayu Wicaksono" isCollapsed={isCollapsed} />
+            <CollapsedTooltip label={`Profil Akun (${PORTAL_PROFILE_PLACEHOLDER.name})`} isCollapsed={isCollapsed} />
           </button>
         </div>
       </aside>
 
-      {/* Dialog Profil Akun User (Khusus Identitas & Logout) */}
+      {/* Dialog Profil Akun User (Identitas & Kembali ke My-SUKA) */}
       {isAccountOpen && (
         <div
           onMouseDown={handleAccountBackdrop}
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 animate-in fade-in duration-150"
           role="dialog"
           aria-modal="true"
           aria-labelledby="desktop-account-title"
         >
           <div
             ref={accountRef}
-            className="bg-white rounded-2xl max-w-sm w-full p-5 border border-slate-200 shadow-2xl flex flex-col gap-4 text-left animate-in zoom-in-95 duration-150"
+            className="bg-white rounded-xl max-w-sm w-full p-5 border border-slate-200 shadow-lg flex flex-col gap-4 text-left animate-in zoom-in-95 duration-150"
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h2 id="desktop-account-title" className="text-sm font-bold text-[#14261B]">
-                Profil Akun Civitas
+                Profil Akun Portal
               </h2>
               <button
                 type="button"
                 onClick={() => setIsAccountOpen(false)}
                 aria-label="Tutup Profil Akun"
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition-colors"
+                className="min-w-[44px] min-h-[44px] -mr-2 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-[#44574B] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
             <div className="flex items-center gap-3.5">
               <div className="w-12 h-12 rounded-xl bg-[#155E38] text-white font-bold text-sm flex items-center justify-center shrink-0">
-                BW
+                {PORTAL_PROFILE_PLACEHOLDER.initials}
               </div>
               <div className="flex flex-col min-w-0">
                 <span className="text-sm font-extrabold text-[#14261B] truncate">
-                  Bayu Wicaksono
+                  {PORTAL_PROFILE_PLACEHOLDER.name}
                 </span>
-                <span className="text-xs text-[#44574B] tabular-nums">
-                  NIM 23106050012
+                <span className="text-xs text-[#44574B] tabular-nums truncate">
+                  {PORTAL_PROFILE_PLACEHOLDER.identifier}
                 </span>
                 <span className="text-xs text-[#44574B] truncate">
-                  Teknik Informatika, UIN Sunan Kalijaga
+                  {PORTAL_PROFILE_PLACEHOLDER.affiliation}
                 </span>
               </div>
             </div>
 
             <div className="p-3 rounded-xl bg-[#E4F1E8]/60 border border-[#155E38]/20 flex items-center gap-2.5 text-xs text-[#0F4A2C]">
               <ShieldCheck className="w-4 h-4 text-[#155E38] shrink-0" aria-hidden="true" />
-              <span className="font-semibold">Sesi SSO SIA Kampus Aktif</span>
+              <span className="font-semibold">{PORTAL_PROFILE_PLACEHOLDER.statusLabel}</span>
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setIsAccountOpen(false)}
-                className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-[#14261B] transition-colors"
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-[#14261B] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
               >
                 Tutup
               </button>
-              <button
-                type="button"
-                onClick={() => setShowLogoutConfirm(true)}
-                className="min-h-[40px] px-4 py-2 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-xs font-bold text-[#B3261E] inline-flex items-center gap-1.5 transition-colors"
+              <a
+                href={MYSUKA_DASHBOARD_URL}
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] text-xs font-bold text-white inline-flex items-center gap-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] focus-visible:ring-offset-2"
               >
-                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Keluar Akun</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Dialog Konfirmasi Logout */}
-      {showLogoutConfirm && (
-        <div
-          onMouseDown={handleLogoutBackdrop}
-          className="fixed inset-0 z-60 bg-black/50 flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="desktop-logout-title"
-        >
-          <div
-            ref={logoutRef}
-            className="bg-white rounded-2xl max-w-sm w-full p-5 border border-slate-200 flex flex-col gap-3 text-left shadow-xl"
-          >
-            <h3 id="desktop-logout-title" className="text-sm font-bold text-[#14261B]">
-              Keluar dari Akun SSO?
-            </h3>
-            <p className="text-xs text-[#44574B] leading-relaxed">
-              Sesi SSO SIA Anda akan ditutup dan cache tiket, laporan lokal, serta antrean perangkat akan dibersihkan.
-            </p>
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setShowLogoutConfirm(false)}
-                className="min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold text-[#44574B] hover:bg-slate-100 transition-colors"
-              >
-                Tetap Masuk
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmLogout}
-                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#B3261E] hover:bg-[#8C1D18] text-white text-xs font-bold transition-colors"
-              >
-                Ya, Keluar Akun
-              </button>
+                <ArrowLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Kembali ke My-SUKA</span>
+              </a>
             </div>
           </div>
         </div>
