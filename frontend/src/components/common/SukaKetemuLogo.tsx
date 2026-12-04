@@ -11,7 +11,7 @@ export const SukaKetemuLogo: React.FC<SukaKetemuLogoProps> = ({
 }) => {
   return (
     <img
-      src="/sukaketemu.svg"
+      src={`${import.meta.env.BASE_URL}sukaketemu.svg`}
       alt={decorative ? '' : 'Logo SukaKetemu'}
       aria-hidden={decorative ? true : undefined}
       width={94}

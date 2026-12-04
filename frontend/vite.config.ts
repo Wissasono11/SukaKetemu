@@ -14,6 +14,7 @@ const hasLocalCert = Boolean(keyPath && certPath && fs.existsSync(keyPath) && fs
 
 // https://vite.dev/config/
 export default defineConfig(({ isPreview }) => ({
+  base: '/sukaketemu/',
   plugins: [
     react(),
     tailwindcss(),
@@ -29,21 +30,21 @@ export default defineConfig(({ isPreview }) => ({
         background_color: '#F8FAFC',
         display: 'standalone',
         orientation: 'portrait',
-        scope: '/',
-        start_url: '/',
+        scope: '/sukaketemu/',
+        start_url: '/sukaketemu/dashboard',
         icons: [
           {
-            src: '/pwa-192x192.png',
+            src: '/sukaketemu/pwa-192x192.png',
             sizes: '192x192',
             type: 'image/png',
           },
           {
-            src: '/pwa-512x512.png',
+            src: '/sukaketemu/pwa-512x512.png',
             sizes: '512x512',
             type: 'image/png',
           },
           {
-            src: '/maskable-icon-512x512.png',
+            src: '/sukaketemu/maskable-icon-512x512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',
@@ -52,9 +53,10 @@ export default defineConfig(({ isPreview }) => ({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        navigateFallbackDenylist: [/^\/sukaketemu\/sso-callback/, /^\/sukaketemu\/api\/sso/],
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.pathname === '/api/reports',
+            urlPattern: ({ url }) => url.pathname === '/sukaketemu/api/reports',
             method: 'POST',
             handler: 'NetworkOnly',
             options: {
@@ -70,20 +72,20 @@ export default defineConfig(({ isPreview }) => ({
             urlPattern: ({ url, request }) => {
               if (request.method !== 'GET') return false
               if (request.headers.has('authorization')) return false
-              if (!url.pathname.startsWith('/api')) return false
+              if (!url.pathname.startsWith('/sukaketemu/api')) return false
               const sensitivePrefixes = [
-                '/api/auth',
-                '/api/claims',
-                '/api/users',
-                '/api/my-reports',
-                '/api/otp',
-                '/api/admin',
+                '/sukaketemu/api/auth',
+                '/sukaketemu/api/claims',
+                '/sukaketemu/api/users',
+                '/sukaketemu/api/my-reports',
+                '/sukaketemu/api/otp',
+                '/sukaketemu/api/admin',
               ]
               return !sensitivePrefixes.some((prefix) => url.pathname.startsWith(prefix))
             },
             handler: 'NetworkFirst',
             options: {
-              cacheName: 'api-cache',
+              cacheName: 'sukaketemu-api-cache',
               expiration: {
                 maxEntries: 50,
                 maxAgeSeconds: 60 * 60 * 24,
@@ -95,7 +97,7 @@ export default defineConfig(({ isPreview }) => ({
             urlPattern: ({ request }) => request.destination === 'image',
             handler: 'StaleWhileRevalidate',
             options: {
-              cacheName: 'images-cache',
+              cacheName: 'sukaketemu-images-cache',
               expiration: {
                 maxEntries: 60,
                 maxAgeSeconds: 30 * 24 * 60 * 60,
