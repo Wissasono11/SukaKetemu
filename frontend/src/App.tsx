@@ -1,93 +1,124 @@
-import { useState, useEffect, lazy, Suspense } from 'react'
+import { useEffect, lazy, Suspense } from 'react'
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useNavigate,
+  useSearchParams,
+  useLocation,
+} from 'react-router-dom'
 import { Toaster } from 'sileo'
 import BerandaUtama from './pages/BerandaUtama'
+import AuthErrorPage from './pages/AuthErrorPage'
+import UnauthenticatedPage from './pages/UnauthenticatedPage'
+import { AuthProvider, useAuthSession } from './hooks/useAuthSession'
+import { IdleWarningModal } from './components/auth/IdleWarningModal'
 import type { InitialReportLocation } from './pages/LaporBarang'
 import type { ReportType } from './types/lostFound'
 
 const LaporBarang = lazy(() => import('./pages/LaporBarang'))
 
-function readPageFromUrl(): { page: 'beranda' | 'lapor'; type: ReportType } {
-  if (typeof window === 'undefined') return { page: 'beranda', type: 'lost' }
-  const params = new URLSearchParams(window.location.search)
-  const page = params.get('page') === 'lapor' ? 'lapor' : 'beranda'
-  const type: ReportType = params.get('type') === 'found' ? 'found' : 'lost'
-  return { page, type }
-}
+function DashboardRoute() {
+  const { status } = useAuthSession()
+  const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
 
-function App() {
-  const initialUrlState = readPageFromUrl()
-  const [currentPage, setCurrentPage] = useState<'beranda' | 'lapor'>(initialUrlState.page)
-  const [reportType, setReportType] = useState<ReportType>(initialUrlState.type)
-  const [initialLocation, setInitialLocation] = useState<InitialReportLocation | undefined>(undefined)
+  const isLegacyLapor = searchParams.get('page') === 'lapor'
 
   useEffect(() => {
-    const handlePopState = () => {
-      const next = readPageFromUrl()
-      setCurrentPage(next.page)
-      setReportType(next.type)
-      if (next.page === 'beranda') {
-        setInitialLocation(undefined)
-      }
+    if (isLegacyLapor) {
+      const type: ReportType = searchParams.get('type') === 'found' ? 'found' : 'lost'
+      navigate(`/lapor?type=${type}`, { replace: true })
     }
-    window.addEventListener('popstate', handlePopState)
-    return () => window.removeEventListener('popstate', handlePopState)
-  }, [])
+  }, [isLegacyLapor, searchParams, navigate])
 
   const handleNavigateToLapor = (
     type: ReportType = 'lost',
     location?: InitialReportLocation
   ) => {
-    setReportType(type)
-    setInitialLocation(location)
-    setCurrentPage('lapor')
-    const url = new URL(window.location.href)
-    url.searchParams.set('page', 'lapor')
-    url.searchParams.set('type', type)
-    window.history.pushState({}, '', url.toString())
+    navigate(`/lapor?type=${type}`, {
+      state: location ? { initialLocation: location } : undefined,
+    })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  if (isLegacyLapor || status === 'loading') {
+    return <div className="min-h-screen bg-[#F8FAFC]" aria-busy="true" />
+  }
+
+  if (status === 'unauthenticated') {
+    return <UnauthenticatedPage />
+  }
+
+  return <BerandaUtama onNavigateToLapor={handleNavigateToLapor} />
+}
+
+function LaporRoute() {
+  const { status } = useAuthSession()
+  const [searchParams] = useSearchParams()
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  if (status === 'loading') {
+    return <div className="min-h-screen bg-[#F8FAFC]" aria-busy="true" />
+  }
+
+  if (status === 'unauthenticated') {
+    return <UnauthenticatedPage />
+  }
+
+  const reportType: ReportType = searchParams.get('type') === 'found' ? 'found' : 'lost'
+  const state = location.state as { initialLocation?: InitialReportLocation } | null
+  const initialLocation = state?.initialLocation
+
   const handleBackToBeranda = () => {
-    setCurrentPage('beranda')
-    setInitialLocation(undefined)
-    const url = new URL(window.location.href)
-    url.searchParams.delete('page')
-    url.searchParams.delete('type')
-    window.history.pushState({}, '', url.toString())
+    navigate('/dashboard')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   return (
-    <>
-      <Toaster
-        position="top-center"
-        offset={{ top: 12 }}
-        options={{
-          fill: '#14261B',
-          roundness: 16,
-          duration: 3500,
-          autopilot: { expand: 50, collapse: 2900 },
-          styles: {
-            title: 'font-semibold',
-            description: 'text-slate-200 text-xs leading-relaxed',
-            button: 'font-bold',
-          },
-        }}
+    <Suspense fallback={<div className="min-h-screen bg-[#F8FAFC]" />}>
+      <LaporBarang
+        key={`${reportType}-${initialLocation?.ruangan ?? ''}-${initialLocation?.posSatpam ?? ''}`}
+        reportType={reportType}
+        initialLocation={initialLocation}
+        onBack={handleBackToBeranda}
+        onSuccess={handleBackToBeranda}
       />
-      {currentPage === 'lapor' ? (
-        <Suspense fallback={<div className="min-h-screen bg-[#F8FAFC]" />}>
-          <LaporBarang
-            key={`${reportType}-${initialLocation?.ruangan ?? ''}-${initialLocation?.posSatpam ?? ''}`}
-            reportType={reportType}
-            initialLocation={initialLocation}
-            onBack={handleBackToBeranda}
-            onSuccess={handleBackToBeranda}
-          />
-        </Suspense>
-      ) : (
-        <BerandaUtama onNavigateToLapor={handleNavigateToLapor} />
-      )}
-    </>
+    </Suspense>
+  )
+}
+
+function App() {
+  return (
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
+      <AuthProvider>
+        <Toaster
+          position="top-center"
+          offset={{ top: 12 }}
+          options={{
+            fill: '#14261B',
+            roundness: 16,
+            duration: 3500,
+            autopilot: { expand: 50, collapse: 2900 },
+            styles: {
+              title: 'font-semibold',
+              description: 'text-slate-200 text-xs leading-relaxed',
+              button: 'font-bold',
+            },
+          }}
+        />
+        <IdleWarningModal />
+        <Routes>
+          <Route path="/" element={<DashboardRoute />} />
+          <Route path="/dashboard" element={<DashboardRoute />} />
+          <Route path="/lapor" element={<LaporRoute />} />
+          <Route path="/auth-error" element={<AuthErrorPage />} />
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
   )
 }
 

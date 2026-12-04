@@ -1,6 +1,6 @@
 import React from 'react'
 import { Bell } from 'lucide-react'
-import { PORTAL_PROFILE_PLACEHOLDER } from '../../config/portal'
+import { useAuthSession } from '../../hooks/useAuthSession'
 import type { TabId } from './BottomNav'
 
 interface HomeHeaderProps {
@@ -39,6 +39,7 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
   unreadCount = 0,
   activeTab = 'beranda',
 }) => {
+  const { user } = useAuthSession()
   const desktopCopy = TAB_HEADER_COPY[activeTab]
 
   return (
@@ -50,7 +51,7 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
             aria-hidden="true"
             className="w-10 h-10 rounded-full bg-[#E4F1E8] border border-[#C59B27]/50 text-[#0F4A2C] font-bold text-xs tracking-wider flex items-center justify-center flex-shrink-0 shadow-2xs"
           >
-            {PORTAL_PROFILE_PLACEHOLDER.initials}
+            {user.initials}
           </div>
 
           <div className="flex flex-col text-left">
@@ -58,7 +59,7 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
               Assalamu&apos;alaikum,
             </span>
             <h1 className="text-sm font-bold text-[#14261B] tracking-tight mt-0.5 leading-tight">
-              {PORTAL_PROFILE_PLACEHOLDER.name}
+              {user.name}
             </h1>
           </div>
         </div>

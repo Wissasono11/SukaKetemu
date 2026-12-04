@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import type { TabId } from '../home/BottomNav'
-import { MYSUKA_DASHBOARD_URL, PORTAL_PROFILE_PLACEHOLDER } from '../../config/portal'
+import { useAuthSession } from '../../hooks/useAuthSession'
 import { useDialogA11y } from '../../hooks/useDialogA11y'
 import { SukaKetemuLogo } from '../common/SukaKetemuLogo'
 
@@ -56,6 +56,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   isCollapsed,
   onToggleCollapse,
 }) => {
+  const { user, portalDashboardUrl } = useAuthSession()
   const [isAccountOpen, setIsAccountOpen] = useState(false)
   const { containerRef: accountRef, handleBackdropMouseDown: handleAccountBackdrop } = useDialogA11y(
     isAccountOpen,
@@ -206,23 +207,23 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
             onClick={() => setIsAccountOpen(true)}
             aria-haspopup="dialog"
             aria-expanded={isAccountOpen}
-            aria-label={`Profil Akun ${PORTAL_PROFILE_PLACEHOLDER.name} dan Navigasi My-SUKA`}
-            title={isCollapsed ? `Profil Akun (${PORTAL_PROFILE_PLACEHOLDER.name})` : undefined}
+            aria-label={`Profil Akun ${user.name} dan Navigasi My-SUKA`}
+            title={isCollapsed ? `Profil Akun (${user.name})` : undefined}
             className={`group relative flex items-center rounded-xl hover:bg-slate-50 transition-colors min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] ${
               isCollapsed ? 'justify-center w-11 h-11 mx-auto p-0' : 'justify-between gap-2.5 w-full p-2 text-left'
             }`}
           >
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-9 h-9 rounded-full bg-[#E4F1E8] border border-[#C59B27]/60 text-[#0F4A2C] font-bold text-xs tracking-wider flex items-center justify-center shrink-0">
-                {PORTAL_PROFILE_PLACEHOLDER.initials}
+                {user.initials}
               </div>
               {!isCollapsed && (
                 <div className="flex flex-col min-w-0">
                   <span className="text-xs font-bold text-[#14261B] truncate">
-                    {PORTAL_PROFILE_PLACEHOLDER.name}
+                    {user.name}
                   </span>
                   <span className="text-xs text-[#155E38] font-medium truncate">
-                    {PORTAL_PROFILE_PLACEHOLDER.statusLabel}
+                    {user.statusLabel}
                   </span>
                 </div>
               )}
@@ -230,7 +231,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
             {!isCollapsed && (
               <ChevronUp className="w-4 h-4 text-[#44574B] shrink-0" aria-hidden="true" />
             )}
-            <CollapsedTooltip label={`Profil Akun (${PORTAL_PROFILE_PLACEHOLDER.name})`} isCollapsed={isCollapsed} />
+            <CollapsedTooltip label={`Profil Akun (${user.name})`} isCollapsed={isCollapsed} />
           </button>
         </div>
       </aside>
@@ -264,24 +265,24 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
 
             <div className="flex items-center gap-3.5">
               <div className="w-12 h-12 rounded-xl bg-[#155E38] text-white font-bold text-sm flex items-center justify-center shrink-0">
-                {PORTAL_PROFILE_PLACEHOLDER.initials}
+                {user.initials}
               </div>
               <div className="flex flex-col min-w-0">
                 <span className="text-sm font-extrabold text-[#14261B] truncate">
-                  {PORTAL_PROFILE_PLACEHOLDER.name}
+                  {user.name}
                 </span>
                 <span className="text-xs text-[#44574B] tabular-nums truncate">
-                  {PORTAL_PROFILE_PLACEHOLDER.identifier}
+                  {user.identifier}
                 </span>
                 <span className="text-xs text-[#44574B] truncate">
-                  {PORTAL_PROFILE_PLACEHOLDER.affiliation}
+                  {user.affiliation}
                 </span>
               </div>
             </div>
 
             <div className="p-3 rounded-xl bg-[#E4F1E8]/60 border border-[#155E38]/20 flex items-center gap-2.5 text-xs text-[#0F4A2C]">
               <ShieldCheck className="w-4 h-4 text-[#155E38] shrink-0" aria-hidden="true" />
-              <span className="font-semibold">{PORTAL_PROFILE_PLACEHOLDER.statusLabel}</span>
+              <span className="font-semibold">{user.statusLabel}</span>
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
@@ -293,7 +294,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
                 Tutup
               </button>
               <a
-                href={MYSUKA_DASHBOARD_URL}
+                href={portalDashboardUrl}
                 className="min-h-[44px] px-4 py-2 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] text-xs font-bold text-white inline-flex items-center gap-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] focus-visible:ring-offset-2"
               >
                 <ArrowLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
