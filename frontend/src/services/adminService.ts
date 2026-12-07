@@ -86,3 +86,30 @@ export async function createRoom(payload: {
   clearLocationCache()
   return res
 }
+
+export async function updateRoom(
+  id: string,
+  payload: {
+    floorId?: string
+    name?: string
+    isSecurity?: boolean
+    latitude?: number | null
+    longitude?: number | null
+  }
+): Promise<{ message: string }> {
+  const res = await apiJson<{ message: string }>(`/locations/rooms/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  clearLocationCache()
+  return res
+}
+
+export async function deleteRoom(id: string): Promise<{ message: string }> {
+  const res = await apiJson<{ message: string }>(`/locations/rooms/${id}`, {
+    method: 'DELETE',
+  })
+  clearLocationCache()
+  return res
+}

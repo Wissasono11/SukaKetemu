@@ -89,6 +89,7 @@ export const LocationMapPicker: React.FC<LocationMapPickerProps> = ({
         fillOpacity: 1,
       }).addTo(map)
     }
+    map.panTo([value.lat, value.lng], { animate: true })
   }, [value])
 
   return (

@@ -1,9 +1,15 @@
 import React, { useState, useMemo, useRef } from 'react'
 import { sileo } from 'sileo'
 import { QRCodeSVG } from 'qrcode.react'
-import { X, Printer, Copy, Download, QrCode, MapPin } from 'lucide-react'
+import { X, Printer, Copy, Download, QrCode, MapPin, Pencil, Trash2 } from 'lucide-react'
 import type { HierarchyBuilding } from '../../services/locationService'
-import { createBuilding, createFloor, createRoom } from '../../services/adminService'
+import {
+  createBuilding,
+  createFloor,
+  createRoom,
+  updateRoom,
+  deleteRoom,
+} from '../../services/adminService'
 import { useDialogA11y } from '../../hooks/useDialogA11y'
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard'
 import { LocationMapPicker, type MapCoordinates } from './LocationMapPicker'
@@ -22,6 +28,84 @@ interface SelectedStickerRoom {
   isSecurity: boolean
   qrCodeToken: string
 }
+
+interface DeleteRoomTarget {
+  id: string
+  name: string
+  floorNumber: number
+  buildingName: string
+}
+
+interface EditRoomState {
+  id: string
+  buildingId: string
+  floorId: string
+  name: string
+  isSecurity: boolean
+  coords: MapCoordinates | null
+}
+
+const RoomCoordsSection: React.FC<{
+  isSecurity: boolean
+  onSecurityChange: (val: boolean) => void
+  coords: MapCoordinates | null
+  onCoordsChange: (coords: MapCoordinates | null) => void
+}> = ({ isSecurity, onSecurityChange, coords, onCoordsChange }) => (
+  <div className="sm:col-span-12 grid grid-cols-1 lg:grid-cols-12 gap-3 pt-1 items-stretch">
+    <div className="lg:col-span-8">
+      <LocationMapPicker value={coords} onChange={onCoordsChange} />
+    </div>
+    <div className="lg:col-span-4 flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+      <div className="flex flex-col gap-3">
+        <label className="inline-flex items-start gap-2 text-xs font-semibold text-[#14261B] cursor-pointer">
+          <input
+            type="checkbox"
+            checked={isSecurity}
+            onChange={(e) => onSecurityChange(e.target.checked)}
+            className="mt-0.5 w-4 h-4 accent-[#155E38] rounded shrink-0"
+          />
+          <span>Tandai titik ini sebagai Pos Satpam (tujuan penitipan barang)</span>
+        </label>
+
+        <div className="border-t border-slate-200 pt-2.5 flex flex-col gap-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#14261B]">
+            <MapPin className="w-3.5 h-3.5 text-[#155E38]" aria-hidden="true" />
+            Titik Koordinat (Klik Peta)
+          </span>
+          <div className="grid grid-cols-2 lg:grid-cols-1 gap-2">
+            <div className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5">
+              <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                Latitude
+              </span>
+              <span className="text-xs font-mono font-semibold text-[#14261B] tabular-nums">
+                {coords ? coords.lat.toFixed(6) : 'Belum dipilih'}
+              </span>
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5">
+              <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                Longitude
+              </span>
+              <span className="text-xs font-mono font-semibold text-[#14261B] tabular-nums">
+                {coords ? coords.lng.toFixed(6) : 'Belum dipilih'}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {coords && (
+        <button
+          type="button"
+          onClick={() => onCoordsChange(null)}
+          className="inline-flex items-center justify-center gap-1 min-h-[36px] rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold text-[#B3261E] hover:bg-red-50"
+        >
+          <X className="w-3.5 h-3.5" aria-hidden="true" />
+          Reset Titik
+        </button>
+      )}
+    </div>
+  </div>
+)
 
 export const LocationsManagerPanel: React.FC<LocationsManagerPanelProps> = ({
   buildings,
@@ -43,6 +127,10 @@ export const LocationsManagerPanel: React.FC<LocationsManagerPanelProps> = ({
   const [roomName, setRoomName] = useState('')
   const [roomIsSecurity, setRoomIsSecurity] = useState(false)
   const [roomCoords, setRoomCoords] = useState<MapCoordinates | null>(null)
+  const [editRoom, setEditRoom] = useState<EditRoomState | null>(null)
+  const [isUpdating, setIsUpdating] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<DeleteRoomTarget | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
 
   // QR Sticker modal
   const [stickerRoom, setStickerRoom] = useState<SelectedStickerRoom | null>(null)
@@ -52,6 +140,24 @@ export const LocationsManagerPanel: React.FC<LocationsManagerPanelProps> = ({
     Boolean(stickerRoom),
     () => setStickerRoom(null)
   )
+  const {
+    containerRef: editDialogRef,
+    handleBackdropMouseDown: handleEditBackdropMouseDown,
+  } = useDialogA11y(Boolean(editRoom), () => {
+    if (!isUpdating) setEditRoom(null)
+  })
+  const {
+    containerRef: deleteDialogRef,
+    handleBackdropMouseDown: handleDeleteBackdropMouseDown,
+  } = useDialogA11y(Boolean(deleteTarget), () => {
+    if (!isDeleting) setDeleteTarget(null)
+  })
+
+  const selectedEditBuilding = useMemo(
+    () => (editRoom ? buildings.find((b) => b.id === editRoom.buildingId) : undefined),
+    [buildings, editRoom]
+  )
+  const editAvailableFloors = selectedEditBuilding?.floors ?? []
 
   const selectedRoomBuilding = useMemo(
     () => buildings.find((b) => b.id === (roomBuildingId || buildings[0]?.id)),
@@ -128,6 +234,70 @@ export const LocationsManagerPanel: React.FC<LocationsManagerPanelProps> = ({
       })
     } finally {
       setIsSaving(false)
+    }
+  }
+
+  const handleStartEditRoom = (
+    buildingId: string,
+    floorId: string,
+    room: HierarchyBuilding['floors'][number]['rooms'][number]
+  ) => {
+    setEditRoom({
+      id: room.id,
+      buildingId,
+      floorId,
+      name: room.name,
+      isSecurity: room.isSecurity,
+      coords:
+        typeof room.latitude === 'number' && typeof room.longitude === 'number'
+          ? { lat: room.latitude, lng: room.longitude }
+          : null,
+    })
+  }
+
+  const handleUpdateRoom = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editRoom || !editRoom.floorId || !editRoom.name.trim()) return
+    setIsUpdating(true)
+    try {
+      const res = await updateRoom(editRoom.id, {
+        floorId: editRoom.floorId,
+        name: editRoom.name.trim(),
+        isSecurity: editRoom.isSecurity,
+        latitude: editRoom.coords ? editRoom.coords.lat : null,
+        longitude: editRoom.coords ? editRoom.coords.lng : null,
+      })
+      setEditRoom(null)
+      sileo.success({ title: res.message })
+      await onRefresh()
+    } catch (err) {
+      sileo.error({
+        title: 'Gagal memperbarui ruangan / pos',
+        description: err instanceof Error ? err.message : 'Periksa data ruangan.',
+      })
+    } finally {
+      setIsUpdating(false)
+    }
+  }
+
+  const handleConfirmDeleteRoom = async () => {
+    if (!deleteTarget) return
+    setIsDeleting(true)
+    try {
+      const res = await deleteRoom(deleteTarget.id)
+      if (editRoom?.id === deleteTarget.id) {
+        setEditRoom(null)
+      }
+      setDeleteTarget(null)
+      sileo.success({ title: res.message })
+      await onRefresh()
+    } catch (err) {
+      sileo.error({
+        title: 'Gagal menghapus ruangan / pos',
+        description: err instanceof Error ? err.message : 'Coba lagi nanti.',
+      })
+    } finally {
+      setIsDeleting(false)
     }
   }
 
@@ -412,60 +582,12 @@ export const LocationsManagerPanel: React.FC<LocationsManagerPanelProps> = ({
                 {isSaving ? 'Menyimpan...' : 'Buat & QR'}
               </button>
             </div>
-            <div className="sm:col-span-12 grid grid-cols-1 lg:grid-cols-12 gap-3 pt-1 items-stretch">
-              <div className="lg:col-span-8">
-                <LocationMapPicker value={roomCoords} onChange={setRoomCoords} />
-              </div>
-              <div className="lg:col-span-4 flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-                <div className="flex flex-col gap-3">
-                  <label className="inline-flex items-start gap-2 text-xs font-semibold text-[#14261B] cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={roomIsSecurity}
-                      onChange={(e) => setRoomIsSecurity(e.target.checked)}
-                      className="mt-0.5 w-4 h-4 accent-[#155E38] rounded shrink-0"
-                    />
-                    <span>Tandai titik ini sebagai Pos Satpam (tujuan penitipan barang)</span>
-                  </label>
-
-                  <div className="border-t border-slate-200 pt-2.5 flex flex-col gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#14261B]">
-                      <MapPin className="w-3.5 h-3.5 text-[#155E38]" aria-hidden="true" />
-                      Titik Koordinat (Klik Peta)
-                    </span>
-                    <div className="grid grid-cols-2 lg:grid-cols-1 gap-2">
-                      <div className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5">
-                        <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                          Latitude
-                        </span>
-                        <span className="text-xs font-mono font-semibold text-[#14261B] tabular-nums">
-                          {roomCoords ? roomCoords.lat.toFixed(6) : 'Belum dipilih'}
-                        </span>
-                      </div>
-                      <div className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5">
-                        <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                          Longitude
-                        </span>
-                        <span className="text-xs font-mono font-semibold text-[#14261B] tabular-nums">
-                          {roomCoords ? roomCoords.lng.toFixed(6) : 'Belum dipilih'}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {roomCoords && (
-                  <button
-                    type="button"
-                    onClick={() => setRoomCoords(null)}
-                    className="inline-flex items-center justify-center gap-1 min-h-[36px] rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold text-[#B3261E] hover:bg-red-50"
-                  >
-                    <X className="w-3.5 h-3.5" aria-hidden="true" />
-                    Reset Titik
-                  </button>
-                )}
-              </div>
-            </div>
+            <RoomCoordsSection
+              isSecurity={roomIsSecurity}
+              onSecurityChange={setRoomIsSecurity}
+              coords={roomCoords}
+              onCoordsChange={setRoomCoords}
+            />
           </form>
         )}
       </div>
@@ -527,23 +649,50 @@ export const LocationsManagerPanel: React.FC<LocationsManagerPanelProps> = ({
                                 </span>
                               </div>
 
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setStickerRoom({
-                                    buildingCode: building.code,
-                                    buildingName: building.name,
-                                    floorNumber: floor.number,
-                                    roomName: room.name,
-                                    isSecurity: room.isSecurity,
-                                    qrCodeToken: room.qrCodeToken,
-                                  })
-                                }
-                                className="self-start sm:self-auto min-h-[44px] px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#14261B] inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
-                              >
-                                <QrCode className="w-3.5 h-3.5 text-[#155E38]" aria-hidden="true" />
-                                <span>Stiker QR</span>
-                              </button>
+                              <div className="flex flex-wrap items-center gap-1.5 self-start sm:self-auto">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setStickerRoom({
+                                      buildingCode: building.code,
+                                      buildingName: building.name,
+                                      floorNumber: floor.number,
+                                      roomName: room.name,
+                                      isSecurity: room.isSecurity,
+                                      qrCodeToken: room.qrCodeToken,
+                                    })
+                                  }
+                                  className="min-h-[44px] px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#14261B] inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
+                                >
+                                  <QrCode className="w-3.5 h-3.5 text-[#155E38]" aria-hidden="true" />
+                                  <span>Stiker QR</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleStartEditRoom(building.id, floor.id, room)}
+                                  aria-label={`Edit ${room.name}`}
+                                  className="min-h-[44px] px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#14261B] inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
+                                >
+                                  <Pencil className="w-3.5 h-3.5 text-[#155E38]" aria-hidden="true" />
+                                  <span>Edit</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setDeleteTarget({
+                                      id: room.id,
+                                      name: room.name,
+                                      floorNumber: floor.number,
+                                      buildingName: building.name,
+                                    })
+                                  }
+                                  aria-label={`Hapus ${room.name}`}
+                                  className="min-h-[44px] px-3 py-1.5 rounded-xl border border-red-200 hover:bg-red-50 text-xs font-semibold text-[#B3261E] inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B3261E]"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span>Hapus</span>
+                                </button>
+                              </div>
                             </li>
                           ))}
                         </ul>
@@ -554,6 +703,195 @@ export const LocationsManagerPanel: React.FC<LocationsManagerPanelProps> = ({
               )}
             </section>
           ))}
+        </div>
+      )}
+
+      {/* Modal Edit Ruangan / Pos */}
+      {editRoom && (
+        <div
+          onMouseDown={handleEditBackdropMouseDown}
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-room-title"
+        >
+          <form
+            ref={editDialogRef as React.RefObject<HTMLFormElement>}
+            onSubmit={handleUpdateRoom}
+            className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-5 border border-slate-200 shadow-lg flex flex-col gap-4 text-left"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h2 id="edit-room-title" className="text-sm font-bold text-[#14261B]">
+                Edit Ruangan / Pos Satpam
+              </h2>
+              <button
+                type="button"
+                disabled={isUpdating}
+                onClick={() => setEditRoom(null)}
+                aria-label="Tutup Modal Edit"
+                className="min-w-[44px] min-h-[44px] -mr-2 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-[#44574B] disabled:opacity-50"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <div className="sm:col-span-5 flex flex-col gap-1">
+                <label htmlFor="edit-rm-bld" className="text-xs font-bold text-[#14261B]">
+                  Gedung
+                </label>
+                <select
+                  id="edit-rm-bld"
+                  value={editRoom.buildingId}
+                  onChange={(e) => {
+                    const nextBuildingId = e.target.value
+                    const nextFloors =
+                      buildings.find((b) => b.id === nextBuildingId)?.floors ?? []
+                    setEditRoom((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            buildingId: nextBuildingId,
+                            floorId: nextFloors[0]?.id ?? '',
+                          }
+                        : null
+                    )
+                  }}
+                  className="min-h-[44px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-[#14261B]"
+                >
+                  {buildings.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.code} — {b.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="sm:col-span-3 flex flex-col gap-1">
+                <label htmlFor="edit-rm-flr" className="text-xs font-bold text-[#14261B]">
+                  Lantai
+                </label>
+                <select
+                  id="edit-rm-flr"
+                  value={editRoom.floorId}
+                  onChange={(e) =>
+                    setEditRoom((prev) => (prev ? { ...prev, floorId: e.target.value } : null))
+                  }
+                  disabled={editAvailableFloors.length === 0}
+                  className="min-h-[44px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-[#14261B]"
+                >
+                  {editAvailableFloors.length === 0 ? (
+                    <option value="">Belum ada lantai</option>
+                  ) : (
+                    editAvailableFloors.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        Lantai {f.number}
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+              <div className="sm:col-span-4 flex flex-col gap-1">
+                <label htmlFor="edit-rm-name" className="text-xs font-bold text-[#14261B]">
+                  Nama Ruangan / Pos Satpam
+                </label>
+                <input
+                  id="edit-rm-name"
+                  required
+                  minLength={2}
+                  maxLength={120}
+                  value={editRoom.name}
+                  onChange={(e) =>
+                    setEditRoom((prev) => (prev ? { ...prev, name: e.target.value } : null))
+                  }
+                  className="min-h-[44px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-[#14261B]"
+                />
+              </div>
+
+              <RoomCoordsSection
+                isSecurity={editRoom.isSecurity}
+                onSecurityChange={(val) =>
+                  setEditRoom((prev) => (prev ? { ...prev, isSecurity: val } : null))
+                }
+                coords={editRoom.coords}
+                onCoordsChange={(coords) =>
+                  setEditRoom((prev) => (prev ? { ...prev, coords } : null))
+                }
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                disabled={isUpdating}
+                onClick={() => setEditRoom(null)}
+                className="min-h-[44px] px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#14261B] disabled:opacity-50"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={isUpdating || editAvailableFloors.length === 0}
+                className="min-h-[44px] px-4 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] text-white text-xs font-bold disabled:opacity-60"
+              >
+                {isUpdating ? 'Menyimpan...' : 'Simpan Perubahan'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Modal Konfirmasi Hapus Ruangan */}
+      {deleteTarget && (
+        <div
+          onMouseDown={handleDeleteBackdropMouseDown}
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-room-title"
+        >
+          <div
+            ref={deleteDialogRef}
+            className="bg-white rounded-2xl max-w-sm w-full p-5 border border-slate-200 shadow-lg flex flex-col gap-4 text-left"
+          >
+            <div className="flex items-start justify-between gap-2 pb-2 border-b border-slate-100">
+              <h2 id="delete-room-title" className="text-sm font-bold text-[#14261B]">
+                Hapus Ruangan / Pos?
+              </h2>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setDeleteTarget(null)}
+                aria-label="Tutup Konfirmasi Hapus"
+                className="min-w-[44px] min-h-[44px] -mr-2 -mt-2 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-[#44574B] disabled:opacity-50"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+            <p className="text-xs text-[#44574B] leading-relaxed">
+              Anda yakin ingin menghapus{' '}
+              <strong className="text-[#14261B]">{deleteTarget.name}</strong> (Lantai{' '}
+              {deleteTarget.floorNumber}, {deleteTarget.buildingName})? Token QR terkait tidak akan
+              berlaku lagi.
+            </p>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setDeleteTarget(null)}
+                className="min-h-[44px] px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#14261B] disabled:opacity-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={handleConfirmDeleteRoom}
+                className="min-h-[44px] px-4 rounded-xl bg-[#B3261E] hover:bg-[#931E17] text-white text-xs font-bold disabled:opacity-60"
+              >
+                {isDeleting ? 'Menghapus...' : 'Hapus Ruangan'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

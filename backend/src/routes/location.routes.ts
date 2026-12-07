@@ -231,4 +231,91 @@ router.post(
   }
 );
 
+// 7. PATCH /locations/rooms/:id (Khusus Admin - FR-06.2)
+const updateRoomSchema = z
+  .object({
+    floorId: z.string().uuid().optional(),
+    name: z.string().min(2).max(120).trim().optional(),
+    isSecurity: z.boolean().optional(),
+    latitude: z.number().min(-90).max(90).nullable().optional(),
+    longitude: z.number().min(-180).max(180).nullable().optional(),
+  })
+  .refine((val) => (val.latitude == null) === (val.longitude == null), {
+    message: 'Latitude dan longitude harus diisi berpasangan',
+  });
+
+router.patch(
+  '/rooms/:id',
+  authenticate,
+  authorizeRoles(Role.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id || '').trim();
+      const parsed = updateRoomSchema.parse(req.body);
+
+      const existing = await prisma.room.findUnique({ where: { id } });
+      if (!existing) {
+        return res.status(404).json({ message: 'Ruangan tidak ditemukan' });
+      }
+
+      if (parsed.floorId) {
+        const floor = await prisma.floor.findUnique({ where: { id: parsed.floorId } });
+        if (!floor) {
+          return res.status(404).json({ message: 'Lantai tidak ditemukan' });
+        }
+      }
+
+      const updated = await prisma.room.update({
+        where: { id },
+        data: {
+          ...(parsed.floorId !== undefined ? { floorId: parsed.floorId } : {}),
+          ...(parsed.name !== undefined ? { name: parsed.name } : {}),
+          ...(parsed.isSecurity !== undefined ? { isSecurity: parsed.isSecurity } : {}),
+          ...(parsed.latitude !== undefined ? { latitude: parsed.latitude } : {}),
+          ...(parsed.longitude !== undefined ? { longitude: parsed.longitude } : {}),
+        },
+      });
+
+      return res.status(200).json({
+        message: 'Titik lokasi berhasil diperbarui',
+        data: updated,
+      });
+    } catch (error) {
+      return res.status(400).json({
+        message: 'Input pembaruan lokasi tidak valid',
+        error: error instanceof Error ? error.message : 'Bad Request',
+      });
+    }
+  }
+);
+
+// 8. DELETE /locations/rooms/:id (Khusus Admin - FR-06.2)
+router.delete(
+  '/rooms/:id',
+  authenticate,
+  authorizeRoles(Role.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const id = String(req.params.id || '').trim();
+      const existing = await prisma.room.findUnique({ where: { id } });
+      if (!existing) {
+        return res.status(404).json({ message: 'Ruangan tidak ditemukan' });
+      }
+
+      await prisma.room.delete({ where: { id } });
+      return res.status(200).json({ message: 'Titik lokasi berhasil dihapus' });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
+        return res.status(409).json({
+          message: 'Ruangan tidak dapat dihapus karena masih memiliki laporan terkait',
+        });
+      }
+      return res.status(500).json({
+        message: 'Gagal menghapus titik lokasi',
+        error: error instanceof Error ? error.message : 'Internal Server Error',
+      });
+    }
+  }
+);
+
 export default router;
