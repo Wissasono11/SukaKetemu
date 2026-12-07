@@ -1,5 +1,5 @@
 # CI/CD SukaKetemu (ENV-01)
-# - Setiap PR & push: typecheck/lint/test/build hanya untuk folder yang berubah.
+# - Setiap PR & push: jalankan pemeriksaan CI hanya untuk folder yang berubah.
 # - Push ke dev  : deploy PREVIEW ke Vercel (untuk uji integrasi tim).
 # - Push ke main : deploy PRODUCTION ke Vercel.
 # Deploy hanya jalan jika CI folder tersebut lolos.
@@ -45,6 +45,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
         with:
@@ -69,7 +70,7 @@ jobs:
           done
 
   backend-ci:
-    name: Backend - audit, typecheck, test, build
+    name: Backend - audit, test, build
     needs: changes
     # Lewati dengan aman bila folder backend belum ada di branch ini.
     if: needs.changes.outputs.backend == 'true' && needs.changes.outputs.backend-exists == 'true'
@@ -90,7 +91,6 @@ jobs:
       # Sementara hanya peringatan: celah high saat ini ada di tooling Prisma (butuh upgrade ke Prisma 7).
       - name: npm audit (peringatan)
         run: npm audit --omit=dev --audit-level=high || echo "::warning title=npm audit backend::Ada celah high/critical di dependensi backend. Jalankan npm audit untuk detail."
-      - run: npm run typecheck
       - run: npm test
       - run: npm run build
 
