@@ -1,3 +1,45 @@
+Layanan embedding (AI) bisa dijalankan lokal tanpa server.
+1. Ambil kode dari repo: folder ai-embed/
+2. Unduh model dari <link Drive>, ekstrak jadi folder ai-embed/model_onnx/
+   (isi: gambar_fp32.onnx, teks_fp32.onnx, tokenizer.json)
+3. Butuh Python 3.11. Di folder ai-embed:
+   conda create -n embed python=3.11 -y
+   conda activate embed
+   pip install -r requirements.txt
+4. Jalankan: uvicorn app:app --host 127.0.0.1 --port 8000
+5. Cek di browser: http://127.0.0.1:8000/docs
+
+Endpoint: POST http://127.0.0.1:8000/embed (multipart: field "text" dan/atau "image")
+Respons: JSON dengan text_embedding dan image_embedding, masing-masing 512 angka
+(sudah dinormalisasi, cocok langsung untuk pgvector, operator <=>).
+Kunci API tidak perlu untuk lokal. Nanti saat deploy, alamat dan kunci diganti
+tanpa mengubah kode backend.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 # SukaKetemu 🔍
 
 > Platform pelaporan dan penelusuran barang hilang di lingkungan kampus UIN Sunan Kalijaga Yogyakarta.
