@@ -1,6 +1,7 @@
 generator client {
   provider        = "prisma-client-js"
   previewFeatures = ["postgresqlExtensions"]
+  binaryTargets   = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
@@ -16,8 +17,7 @@ enum AuthSource {
 }
 
 enum Role {
-  OWNER
-  FINDER
+  USER
   SATPAM
   ADMIN
 }
@@ -82,7 +82,7 @@ model User {
   passwordHash   String?
 
   // Otorisasi lokal SukaKetemu (TIDAK boleh ditimpa role global My-SUKA)
-  role           Role       @default(OWNER)
+  role           Role       @default(USER)
   isActive       Boolean    @default(true)
 
   reports        Report[]   @relation("UserReports")

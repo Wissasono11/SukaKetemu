@@ -148,7 +148,7 @@ export async function ssoCallbackHandler(req: Request, res: Response) {
             email: claims.profile.email,
             nimNip: claims.profile.nim_nip ?? null,
             photoUrl: claims.profile.photo_url ?? null,
-            role: Role.OWNER, // Default role lokal pengguna utama
+            role: Role.USER, // Default role lokal pengguna utama My-SUKA
           },
         });
       } catch (createErr) {

@@ -99,7 +99,7 @@ describe('My-SUKA SSO helpers & session policy', () => {
       sid: 's1',
       userId: 'u1',
       mysukaUserId: 'sub1',
-      role: Role.OWNER,
+      role: Role.USER,
       authSource: AuthSource.mysuka,
       createdAt: now - 3600,
       lastActivityAt: now - 1801,
