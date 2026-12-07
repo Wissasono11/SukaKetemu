@@ -1,0 +1,86 @@
+import { apiJson } from './apiClient'
+import { clearLocationCache } from './locationService'
+
+export interface HotspotAnalyticsData {
+  summary: {
+    byType: { type: string; count: number }[]
+    byStatus: { status: string; count: number }[]
+    byCategory: { category: string; count: number }[]
+    byCustody: { custodyStatus: string | null; count: number }[]
+  }
+  buildingHotspots: {
+    buildingId: string
+    buildingCode: string
+    buildingName: string
+    totalReports: number
+    lostCount: number
+    foundCount: number
+    completedCount: number
+  }[]
+  roomHotspots: {
+    roomId: string
+    roomName: string
+    floorNumber: number
+    buildingName: string
+    totalReports: number
+  }[]
+}
+
+export async function fetchHotspotsAnalytics(): Promise<HotspotAnalyticsData> {
+  const res = await apiJson<{ data: HotspotAnalyticsData }>('/analytics/hotspots')
+  return res.data
+}
+
+export async function fetchPendingVectorCount(): Promise<number> {
+  const res = await apiJson<{ data: { vectorStatus?: string }[] }>('/reports?limit=100')
+  return res.data.filter((item) => item.vectorStatus === 'PENDING_VECTOR').length
+}
+
+export async function retryPendingVectors(): Promise<{ message: string }> {
+  return apiJson<{ message: string }>('/reports/retry-pending-vectors', {
+    method: 'POST',
+  })
+}
+
+export async function createBuilding(payload: {
+  code: string
+  name: string
+}): Promise<{ message: string }> {
+  const res = await apiJson<{ message: string }>('/locations/buildings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  clearLocationCache()
+  return res
+}
+
+export async function createFloor(payload: {
+  buildingId: string
+  number: number
+}): Promise<{ message: string }> {
+  const res = await apiJson<{ message: string }>('/locations/floors', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  clearLocationCache()
+  return res
+}
+
+export async function createRoom(payload: {
+  floorId: string
+  name: string
+  isSecurity: boolean
+}): Promise<{ message: string; data: { qrCodeToken: string } }> {
+  const res = await apiJson<{ message: string; data: { qrCodeToken: string } }>(
+    '/locations/rooms',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }
+  )
+  clearLocationCache()
+  return res
+}

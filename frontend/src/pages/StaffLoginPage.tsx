@@ -19,13 +19,21 @@ export const StaffLoginPage: React.FC = () => {
     setErrorMsg(null)
     setIsSubmitting(true)
     try {
-      await apiJson('/auth/local-login', {
+      const loginRes = await apiJson<{
+        user?: { role?: 'USER' | 'SATPAM' | 'ADMIN' }
+      }>('/auth/local-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.trim(), password }),
       })
       await refreshSession()
-      navigate('/dashboard', { replace: true })
+      if (loginRes.user?.role === 'ADMIN') {
+        navigate('/admin', { replace: true })
+      } else if (loginRes.user?.role === 'SATPAM') {
+        navigate('/operasional', { replace: true })
+      } else {
+        navigate('/dashboard', { replace: true })
+      }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Login operasional gagal')
     } finally {

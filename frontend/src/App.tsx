@@ -19,6 +19,7 @@ import type { InitialReportLocation } from './pages/LaporBarang'
 import type { ReportType } from './types/lostFound'
 
 const LaporBarang = lazy(() => import('./pages/LaporBarang'))
+const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'))
 
 function DashboardRoute() {
   const { status } = useAuthSession()
@@ -91,6 +92,33 @@ function LaporRoute() {
   )
 }
 
+function StaffRoute({ mode }: { mode: 'admin' | 'satpam' }) {
+  const { status, user } = useAuthSession()
+
+  if (status === 'loading') {
+    return <div className="min-h-screen bg-[#F8FAFC]" aria-busy="true" />
+  }
+
+  if (status === 'unauthenticated') {
+    return <UnauthenticatedPage />
+  }
+
+  const allowed =
+    mode === 'admin'
+      ? user.role === 'ADMIN'
+      : user.role === 'SATPAM' || user.role === 'ADMIN'
+
+  if (!allowed) {
+    return <Navigate to="/dashboard" replace />
+  }
+
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#F8FAFC]" />}>
+      <AdminDashboardPage mode={mode} />
+    </Suspense>
+  )
+}
+
 function App() {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
@@ -115,6 +143,8 @@ function App() {
           <Route path="/" element={<DashboardRoute />} />
           <Route path="/dashboard" element={<DashboardRoute />} />
           <Route path="/lapor" element={<LaporRoute />} />
+          <Route path="/admin" element={<StaffRoute mode="admin" />} />
+          <Route path="/operasional" element={<StaffRoute mode="satpam" />} />
           <Route path="/staff-login" element={<StaffLoginPage />} />
           <Route path="/auth-error" element={<AuthErrorPage />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />

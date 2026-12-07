@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   Home,
   Compass,
@@ -18,16 +19,27 @@ import { useAuthSession } from '../../hooks/useAuthSession'
 import { useDialogA11y } from '../../hooks/useDialogA11y'
 import { SukaKetemuLogo } from '../common/SukaKetemuLogo'
 
-interface DesktopSidebarProps {
-  activeTab: TabId
-  onTabChange: (tab: TabId) => void
+export interface SidebarNavItem<T extends string = string> {
+  id: T
+  label: string
+  icon: React.ElementType
+}
+
+interface DesktopSidebarProps<T extends string = TabId> {
+  activeTab: T
+  onTabChange: (tab: T) => void
   onPlusClick: () => void
   aiMatchCount?: number
   isCollapsed: boolean
   onToggleCollapse: () => void
+  navItems?: SidebarNavItem<T>[]
+  primaryActionLabel?: string
+  primaryActionIcon?: React.ElementType
+  showStaffShortcut?: boolean
+  subtitle?: string
 }
 
-const NAV_ITEMS: { id: TabId; label: string; icon: React.ElementType }[] = [
+const DEFAULT_NAV_ITEMS: SidebarNavItem<TabId>[] = [
   { id: 'beranda', label: 'Beranda', icon: Home },
   { id: 'eksplor', label: 'Eksplor Pos', icon: Compass },
   { id: 'cocok-ai', label: 'Radar AI', icon: Radar },
@@ -49,17 +61,24 @@ const CollapsedTooltip: React.FC<{ label: string; isCollapsed: boolean }> = ({
   )
 }
 
-export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
+export function DesktopSidebar<T extends string = TabId>({
   activeTab,
   onTabChange,
   onPlusClick,
   aiMatchCount = 0,
   isCollapsed,
   onToggleCollapse,
-}) => {
+  navItems,
+  primaryActionLabel = 'Buat Laporan',
+  primaryActionIcon: PrimaryIcon = Plus,
+  showStaffShortcut = true,
+  subtitle = 'FST UIN Suka',
+}: DesktopSidebarProps<T>) {
+  const items = (navItems ?? DEFAULT_NAV_ITEMS) as SidebarNavItem<T>[]
+  const navigate = useNavigate()
   const { user, authSource, portalDashboardUrl, logoutLocal } = useAuthSession()
-  const isStaffLocal =
-    authSource === 'local' && (user.role === 'SATPAM' || user.role === 'ADMIN')
+  const isStaff = user.role === 'SATPAM' || user.role === 'ADMIN'
+  const isStaffLocal = authSource === 'local' && isStaff
   const [isAccountOpen, setIsAccountOpen] = useState(false)
   const { containerRef: accountRef, handleBackdropMouseDown: handleAccountBackdrop } = useDialogA11y(
     isAccountOpen,
@@ -97,7 +116,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
                     SukaKetemu
                   </span>
                   <span className="text-xs text-[#44574B] truncate">
-                    FST UIN Suka
+                    {subtitle}
                   </span>
                 </div>
               )}
@@ -125,15 +144,15 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
             <button
               type="button"
               onClick={onPlusClick}
-              aria-label="Buat Laporan Baru"
-              title={isCollapsed ? 'Buat Laporan Baru' : undefined}
+              aria-label={primaryActionLabel}
+              title={isCollapsed ? primaryActionLabel : undefined}
               className={`group relative flex items-center justify-center gap-2 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] active:scale-[0.98] text-white font-bold text-sm shadow-sm transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] focus-visible:ring-offset-2 ${
                 isCollapsed ? 'w-11 h-11 p-0' : 'w-full py-2.5 px-3.5'
               }`}
             >
-              <Plus className="w-4 h-4 stroke-[2.5] shrink-0" aria-hidden="true" />
-              {!isCollapsed && <span>Buat Laporan</span>}
-              <CollapsedTooltip label="Buat Laporan" isCollapsed={isCollapsed} />
+              <PrimaryIcon className="w-4 h-4 stroke-[2.5] shrink-0" aria-hidden="true" />
+              {!isCollapsed && <span>{primaryActionLabel}</span>}
+              <CollapsedTooltip label={primaryActionLabel} isCollapsed={isCollapsed} />
             </button>
           </div>
 
@@ -145,7 +164,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
               </span>
             )}
 
-            {NAV_ITEMS.map((item) => {
+            {items.map((item) => {
               const Icon = item.icon
               const isActive = activeTab === item.id
               const showBadge = item.id === 'cocok-ai' && aiMatchCount > 0
@@ -200,6 +219,37 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
                 </button>
               )
             })}
+
+            {showStaffShortcut && isStaff && (
+              <button
+                type="button"
+                onClick={() => navigate(user.role === 'ADMIN' ? '/admin' : '/operasional')}
+                aria-label={user.role === 'ADMIN' ? 'Dasbor Admin' : 'Operasional Pos'}
+                title={
+                  isCollapsed
+                    ? user.role === 'ADMIN'
+                      ? 'Dasbor Admin'
+                      : 'Operasional Pos'
+                    : undefined
+                }
+                className={`group relative flex items-center rounded-xl transition-colors min-h-[44px] text-[#44574B] hover:bg-slate-50 hover:text-[#14261B] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] ${
+                  isCollapsed ? 'justify-center px-0 w-11 h-11 mx-auto' : 'justify-between px-3 py-2.5 w-full'
+                }`}
+              >
+                <span className={`flex items-center ${isCollapsed ? '' : 'gap-3 min-w-0'}`}>
+                  <ShieldCheck className="w-5 h-5 text-[#155E38] shrink-0" aria-hidden="true" />
+                  {!isCollapsed && (
+                    <span className="text-sm truncate">
+                      {user.role === 'ADMIN' ? 'Dasbor Admin' : 'Operasional Pos'}
+                    </span>
+                  )}
+                </span>
+                <CollapsedTooltip
+                  label={user.role === 'ADMIN' ? 'Dasbor Admin' : 'Operasional Pos'}
+                  isCollapsed={isCollapsed}
+                />
+              </button>
+            )}
           </nav>
         </div>
 

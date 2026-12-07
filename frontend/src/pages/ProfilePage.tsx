@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
+import { Link } from 'react-router-dom'
 import { sileo } from 'sileo'
 import { Plus, AlertTriangle } from 'lucide-react'
 import { ProfileHeader } from '../components/profile/ProfileHeader'
@@ -186,9 +187,17 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               onSubmit={handleStaffHandover}
               className="p-4 rounded-xl bg-[#E4F1E8]/60 border border-[#155E38]/25 flex flex-col gap-2.5"
             >
-              <h3 className="text-xs font-bold text-[#0F4A2C]">
-                Validasi Serah Terima Petugas Pos (QR &amp; OTP)
-              </h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-bold text-[#0F4A2C]">
+                  Validasi Serah Terima Petugas Pos (QR &amp; OTP)
+                </h3>
+                <Link
+                  to={user.role === 'ADMIN' ? '/admin' : '/operasional'}
+                  className="text-xs font-bold text-[#155E38] hover:text-[#0F4A2C] hover:underline"
+                >
+                  {user.role === 'ADMIN' ? 'Buka Dasbor Admin' : 'Buka Mode Kamera & Hotspot'}
+                </Link>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <input
                   type="text"

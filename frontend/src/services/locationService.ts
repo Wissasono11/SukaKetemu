@@ -9,7 +9,7 @@ export interface LocationOption extends CampusLocation {
   isSecurity?: boolean
 }
 
-interface HierarchyBuilding {
+export interface HierarchyBuilding {
   id: string
   code: string
   name: string
@@ -48,6 +48,16 @@ interface QrLookupResponse {
 
 let cachedLocations: LocationOption[] | null = null
 let cachedPosts: PosSatpamInfo[] | null = null
+
+export function clearLocationCache(): void {
+  cachedLocations = null
+  cachedPosts = null
+}
+
+export async function fetchLocationsHierarchyTree(): Promise<HierarchyBuilding[]> {
+  const res = await apiJson<{ data: HierarchyBuilding[] }>('/locations/hierarchy')
+  return res.data
+}
 
 export async function fetchLocationsHierarchy(): Promise<LocationOption[]> {
   if (cachedLocations) return cachedLocations
