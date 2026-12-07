@@ -10,6 +10,11 @@ datasource db {
   extensions = [vector]
 }
 
+enum AuthSource {
+  mysuka
+  local
+}
+
 enum Role {
   OWNER
   FINDER
@@ -61,19 +66,31 @@ enum ClaimStatus {
 // ==========================================
 
 model User {
-  id             String   @id @default(uuid())
-  ssoId          String   @unique
+  id             String     @id @default(uuid())
+  // Pemetaan stabil ke claim `sub` (UUID users.id My-SUKA). Nullable untuk akun lokal operasional.
+  mysukaUserId   String?    @unique @db.Uuid
+  authSource     AuthSource @default(local)
+
+  // Snapshot profil minimal dari My-SUKA untuk UI dashboard
+  nimNip         String?
   name           String
-  email          String   @unique
-  phone          String?  // Kontak terproteksi (hanya dibuka setelah klaim lolos)
-  role           Role     @default(OWNER)
+  email          String     @unique
+  photoUrl       String?
+  phone          String?
 
-  reports        Report[] @relation("UserReports")
-  claims         Claim[]  @relation("ClaimantClaims")
-  verifiedClaims Claim[]  @relation("HandoverVerifier")
+  // Khusus akun operasional lokal (SATPAM/ADMIN). WAJIB null untuk akun SSO My-SUKA!
+  passwordHash   String?
 
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  // Otorisasi lokal SukaKetemu (TIDAK boleh ditimpa role global My-SUKA)
+  role           Role       @default(OWNER)
+  isActive       Boolean    @default(true)
+
+  reports        Report[]   @relation("UserReports")
+  claims         Claim[]    @relation("ClaimantClaims")
+  verifiedClaims Claim[]    @relation("HandoverVerifier")
+
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
 }
 
 model Building {

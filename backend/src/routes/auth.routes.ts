@@ -1,161 +1,350 @@
 import { Router, Request, Response } from 'express';
-import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
 import { z } from 'zod';
+import { AuthSource, Prisma, Role } from '@prisma/client';
 import { prisma } from '../lib/prisma';
-import { Role } from '@prisma/client';
+import { redis, REDIS_KEYS } from '../lib/redis';
+import {
+  exchangeAuthorizationCode,
+  generatePkceTransaction,
+  SsoError,
+  verifyBackchannelLogoutJwt,
+  verifyHandoffJwt,
+} from '../lib/mysuka-sso';
+import {
+  ABSOLUTE_LIFETIME_SEC,
+  createLocalSession,
+  IDLE_TIMEOUT_SEC,
+  IDLE_WARNING_SEC,
+  LocalSession,
+  revokeSessionBySid,
+  revokeSsoSessionsBySub,
+  SESSION_COOKIE_PATH,
+} from '../lib/session';
+import { authenticate, AuthRequest, rateLimit } from '../middlewares/auth.middleware';
 
 const router = Router();
+const TX_COOKIE = process.env.SSO_TX_COOKIE_NAME || 'skt_sso_tx';
+const SID_COOKIE = process.env.SESSION_COOKIE_NAME || 'skt_sid';
 
-// Daftar akun dummy bawaan untuk memudahkan pengujian lintas peran (FR-01.2)
-const DUMMY_ACCOUNTS: Record<Role, { ssoId: string; name: string; email: string; phone: string }> = {
-  OWNER: {
-    ssoId: '23106050001',
-    name: 'Ozin (Dummy Owner)',
-    email: '23106050001@student.uin-suka.ac.id',
-    phone: '081234567801',
-  },
-  FINDER: {
-    ssoId: '23106050084',
-    name: 'Rozin (Dummy Finder)',
-    email: '23106050084@student.uin-suka.ac.id',
-    phone: '081234567802',
-  },
-  SATPAM: {
-    ssoId: 'SATPAM-01',
-    name: 'Bapak Budi (Dummy Pos FST)',
-    email: 'pos.fst@uin-suka.ac.id',
-    phone: '081234567803',
-  },
-  ADMIN: {
-    ssoId: 'NIP-ADMIN-01',
-    name: 'Admin Fasilitas FST',
-    email: 'admin.fst@uin-suka.ac.id',
-    phone: '081234567804',
-  },
-};
-
-const mockLoginSchema = z.object({
-  role: z.enum(['OWNER', 'FINDER', 'SATPAM', 'ADMIN']).default('OWNER'),
-  // Opsional jika ingin mengetes dengan data kustom selain preset di atas
-  ssoId: z.string().optional(),
-  name: z.string().optional(),
-  email: z.string().email().optional(),
-});
-
-// Endpoint sementara selama akses Superapp SSO Broker belum tersedia
-if (process.env.AUTH_MODE === 'mock') {
-  router.post('/mock-login', async (req: Request, res: Response) => {
-    try {
-      const parsed = mockLoginSchema.parse(req.body);
-      const role = parsed.role as Role;
-      const preset = DUMMY_ACCOUNTS[role];
-
-      const userData = {
-        ssoId: parsed.ssoId || preset.ssoId,
-        name: parsed.name || preset.name,
-        email: parsed.email || preset.email,
-        phone: preset.phone,
-        role,
-      };
-
-      // Upsert ke tabel User Supabase agar relasi foreign key (Report & Claim) tetap valid
-      const user = await prisma.user.upsert({
-        where: { ssoId: userData.ssoId },
-        update: {
-          name: userData.name,
-          email: userData.email,
-          role: userData.role,
-        },
-        create: userData,
-      });
-
-      // Terbitkan JWT internal dengan struktur payload yang identik dengan SSO asli
-      const accessToken = jwt.sign(
-        { userId: user.id, role: user.role },
-        process.env.JWT_SECRET!,
-        { expiresIn: '24h' }
-      );
-
-      return res.status(200).json({
-        message: `Mock login berhasil sebagai ${user.role}`,
-        accessToken,
-        user: {
-          id: user.id,
-          ssoId: user.ssoId,
-          name: user.name,
-          role: user.role,
-        },
-      });
-    } catch (error) {
-      return res.status(400).json({
-        message: 'Gagal melakukan mock login',
-        error: error instanceof Error ? error.message : 'Bad Request',
-      });
-    }
-  });
+export function sanitizeInternalReturnTo(raw: unknown): string {
+  const fallback = process.env.MYSUKA_DASHBOARD_URL || '/sukaketemu/dashboard';
+  if (typeof raw !== 'string') return fallback;
+  if (
+    raw.startsWith('/sukaketemu/') &&
+    !raw.startsWith('//') &&
+    !raw.includes('://') &&
+    !raw.includes('\\')
+  ) {
+    return raw;
+  }
+  return fallback;
 }
 
-// Endpoint SSO asli tetap dipertahankan untuk integrasi dengan Radinka
-router.post('/sso-callback', async (req: Request, res: Response) => {
-  // ... kode verifikasi SUPERAPP_JWT_PUBLIC_KEY sebelumnya
+// 1. Memulai alur Authorization Code + PKCE (S256)
+router.get(
+  '/sso/login',
+  rateLimit({ bucket: 'sso_login', max: 30, windowSec: 60 }),
+  async (req: Request, res: Response) => {
+    const { state, codeVerifier, codeChallenge, txBinding } = generatePkceTransaction();
+    const returnTo = sanitizeInternalReturnTo(req.query.return_to);
+
+    await redis.set(
+      REDIS_KEYS.ssoTx(state),
+      { codeVerifier, txBinding, returnTo },
+      { ex: 300 } // Transaksi PKCE valid 5 menit
+    );
+
+    res.cookie(TX_COOKIE, txBinding, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: SESSION_COOKIE_PATH,
+      maxAge: 300 * 1000,
+    });
+
+    const issuer = process.env.MYSUKA_ISSUER || 'https://mysuka.web.id';
+    const launchUrl = new URL('/api/sso/launch', issuer);
+    launchUrl.searchParams.set('app', process.env.MYSUKA_CLIENT_ID || 'sukaketemu');
+    launchUrl.searchParams.set('state', state);
+    launchUrl.searchParams.set('code_challenge', codeChallenge);
+    launchUrl.searchParams.set('code_challenge_method', 'S256');
+
+    return res.redirect(launchUrl.toString());
+  }
+);
+
+// 2. Callback Handler: pasang di /sukaketemu/sso-callback
+export async function ssoCallbackHandler(req: Request, res: Response) {
+  try {
+    const code = typeof req.query.code === 'string' ? req.query.code : '';
+    const state = typeof req.query.state === 'string' ? req.query.state : '';
+    const txCookie = req.cookies?.[TX_COOKIE];
+
+    if (!code || !state || !txCookie) {
+      return res.status(400).json({
+        error: 'invalid_request',
+        error_description: 'Parameter autentikasi SSO tidak lengkap.',
+      });
+    }
+
+    // Ambil dan langsung hapus transaksi state (sekali pakai)
+    const txKey = REDIS_KEYS.ssoTx(state);
+    const tx = await redis.get<{
+      codeVerifier: string;
+      txBinding: string;
+      returnTo: string;
+    }>(txKey);
+    await redis.del(txKey);
+    res.clearCookie(TX_COOKIE, { path: SESSION_COOKIE_PATH });
+
+    if (!tx || tx.txBinding !== txCookie) {
+      return res.status(400).json({
+        error: 'invalid_grant',
+        error_description: 'State SSO tidak valid atau kedaluwarsa.',
+      });
+    }
+
+    // Tukar code server-to-server & verifikasi Handoff JWT RS256
+    const handoffJwt = await exchangeAuthorizationCode(code, tx.codeVerifier);
+    const claims = await verifyHandoffJwt(handoffJwt);
+
+    // JIT Provisioning dalam transaksi DB berbasis `sub` (tahan login bersamaan)
+    const user = await prisma.$transaction(async (db) => {
+      const existingBySub = await db.user.findUnique({
+        where: { mysukaUserId: claims.sub },
+      });
+
+      if (existingBySub) {
+        return db.user.update({
+          where: { id: existingBySub.id },
+          data: {
+            name: claims.profile.name,
+            email: claims.profile.email,
+            nimNip: claims.profile.nim_nip ?? existingBySub.nimNip,
+            photoUrl: claims.profile.photo_url ?? existingBySub.photoUrl,
+          },
+        });
+      }
+
+      // Cegah auto-link liar jika email sudah dipakai akun lokal tanpa rekonsiliasi admin
+      const emailConflict = await db.user.findUnique({
+        where: { email: claims.profile.email },
+      });
+      if (emailConflict) {
+        throw new SsoError(
+          403,
+          'access_denied',
+          'Akun memerlukan rekonsiliasi admin sebelum ditautkan.'
+        );
+      }
+
+      try {
+        return await db.user.create({
+          data: {
+            mysukaUserId: claims.sub,
+            authSource: AuthSource.mysuka,
+            name: claims.profile.name,
+            email: claims.profile.email,
+            nimNip: claims.profile.nim_nip ?? null,
+            photoUrl: claims.profile.photo_url ?? null,
+            role: Role.OWNER, // Default role lokal pengguna utama
+          },
+        });
+      } catch (createErr) {
+        // Tangani race condition saat callback bersamaan untuk `sub` yang sama
+        if (
+          createErr instanceof Prisma.PrismaClientKnownRequestError &&
+          createErr.code === 'P2002'
+        ) {
+          const racedUser = await db.user.findUnique({
+            where: { mysukaUserId: claims.sub },
+          });
+          if (racedUser) return racedUser;
+        }
+        throw createErr;
+      }
+    });
+
+    if (!user.isActive) {
+      return res.status(403).json({
+        error: 'access_denied',
+        error_description: 'Akun lokal tidak aktif pada layanan SukaKetemu.',
+      });
+    }
+
+    // Buat sesi lokal server-side (authSource ditetapkan mutlak oleh backend)
+    await createLocalSession(res, {
+      userId: user.id,
+      mysukaUserId: user.mysukaUserId,
+      idpSid: claims.sid ?? null,
+      role: user.role,
+      authSource: AuthSource.mysuka,
+    });
+
+    // Redirect ke URL bersih (menghapus query ?code&state dari browser)
+    return res.redirect(tx.returnTo);
+  } catch (err) {
+    if (err instanceof SsoError) {
+      return res.status(err.statusCode).json({
+        error: err.errorCode,
+        error_description: err.errorDescription,
+      });
+    }
+    return res.status(400).json({
+      error: 'invalid_grant',
+      error_description: 'Authorization code is invalid or expired.',
+    });
+  }
+}
+
+// 3. Back-Channel Logout (Server-to-Server dari My-SUKA)
+router.post(
+  '/backchannel-logout',
+  rateLimit({ bucket: 'backchannel_logout', max: 60, windowSec: 60 }),
+  async (req: Request, res: Response) => {
+    try {
+      const authHeader = req.headers.authorization;
+      const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : undefined;
+      const logoutToken = req.body?.logout_token || req.body?.token || bearerToken;
+
+      if (!logoutToken || typeof logoutToken !== 'string') {
+        return res.status(400).json({
+          error: 'invalid_request',
+          error_description: 'Logout token tidak ditemukan.',
+        });
+      }
+
+      const claims = await verifyBackchannelLogoutJwt(logoutToken);
+
+      // Proses idempotent: cek jti agar event berulang tetap mengembalikan 200 OK
+      const isNewEvent = await redis.set(REDIS_KEYS.ssoJti(`logout:${claims.jti}`), '1', {
+        nx: true,
+        ex: 300,
+      });
+
+      if (isNewEvent) {
+        await revokeSsoSessionsBySub(claims.sub, claims.sid);
+      }
+
+      return res.status(200).json({ status: 'ok' });
+    } catch {
+      return res.status(400).json({
+        error: 'invalid_grant',
+        error_description: 'Logout token tidak valid.',
+      });
+    }
+  }
+);
+
+// 4. Autentikasi Lokal khusus akun operasional (SATPAM & ADMIN)
+const localLoginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(6),
 });
 
-// const ssoPayloadSchema = z.object({
-//   sub: z.string(), // NIM / NIP / ID unik dari SSO Kampus
-//   name: z.string(),
-//   email: z.string().email(),
-//   role: z.enum(['OWNER', 'FINDER', 'SATPAM', 'ADMIN']).optional(),
-// });
+router.post(
+  '/local-login',
+  rateLimit({ bucket: 'local_login', max: 15, windowSec: 900 }),
+  async (req: Request, res: Response) => {
+    try {
+      const { email, password } = localLoginSchema.parse(req.body);
+      const user = await prisma.user.findUnique({ where: { email } });
 
-// router.post('/sso-callback', async (req: Request, res: Response) => {
-//   try {
-//     const { ssoToken } = req.body;
-//     if (!ssoToken) {
-//       return res.status(400).json({ message: 'Token SSO tidak ditemukan' });
-//     }
+      // Tolak jika bukan akun operasional lokal atau passwordHash kosong (akun SSO)
+      if (
+        !user ||
+        user.authSource !== AuthSource.local ||
+        !user.passwordHash ||
+        !user.isActive ||
+        !(user.role === Role.SATPAM || user.role === Role.ADMIN)
+      ) {
+        return res.status(401).json({
+          error: 'invalid_client',
+          error_description: 'Kredensial operasional tidak valid.',
+        });
+      }
 
-//     // 1. Verifikasi Signed JWT dari Superapp Kampus
-//     const verificationKey = process.env.SUPERAPP_JWT_PUBLIC_KEY || process.env.JWT_SECRET!;
-//     const decoded = jwt.verify(ssoToken, verificationKey);
-//     const parsed = ssoPayloadSchema.parse(decoded);
+      const match = await bcrypt.compare(password, user.passwordHash);
+      if (!match) {
+        return res.status(401).json({
+          error: 'invalid_client',
+          error_description: 'Kredensial operasional tidak valid.',
+        });
+      }
 
-//     // 2. Upsert data user ke database (default role: OWNER untuk civitas umum)
-//     const user = await prisma.user.upsert({
-//       where: { ssoId: parsed.sub },
-//       update: {
-//         name: parsed.name,
-//         email: parsed.email,
-//       },
-//       create: {
-//         ssoId: parsed.sub,
-//         name: parsed.name,
-//         email: parsed.email,
-//         role: (parsed.role as Role) || Role.OWNER,
-//       },
-//     });
+      await createLocalSession(res, {
+        userId: user.id,
+        mysukaUserId: null,
+        role: user.role,
+        authSource: AuthSource.local,
+      });
 
-//     // 3. Terbitkan JWT sesi internal aplikasi SukaKetemu
-//     const accessToken = jwt.sign(
-//       { userId: user.id, role: user.role },
-//       process.env.JWT_SECRET!,
-//       { expiresIn: '24h' }
-//     );
+      return res.status(200).json({
+        message: 'Login lokal berhasil',
+        user: { id: user.id, name: user.name, role: user.role, authSource: 'local' },
+      });
+    } catch {
+      return res.status(400).json({
+        error: 'invalid_request',
+        error_description: 'Format login tidak valid.',
+      });
+    }
+  }
+);
 
-//     return res.status(200).json({
-//       message: 'Autentikasi SSO berhasil',
-//       accessToken,
-//       user: {
-//         id: user.id,
-//         name: user.name,
-//         role: user.role,
-//       },
-//     });
-//   } catch (error) {
-//     return res.status(401).json({
-//       message: 'Verifikasi token SSO gagal atau kedaluwarsa',
-//       error: error instanceof Error ? error.message : 'Unauthorized',
-//     });
-//   }
-// });
+// 5. Local Logout — hanya mengakhiri sesi lokal (khusus auth_source=local)
+router.post('/local-logout', authenticate, async (req: AuthRequest, res: Response) => {
+  if (req.user?.authSource !== AuthSource.local) {
+    return res.status(403).json({
+      error: 'access_denied',
+      error_description:
+        'Sesi My-SUKA menggunakan tombol Kembali ke My-SUKA tanpa logout lokal.',
+    });
+  }
+
+  const sid = req.cookies?.[SID_COOKIE];
+  if (sid) {
+    await revokeSessionBySid(sid);
+  }
+  res.clearCookie(SID_COOKIE, { path: SESSION_COOKIE_PATH });
+  return res.status(200).json({ message: 'Sesi lokal berhasil diakhiri' });
+});
+
+// 6. Profil & Konteks Sesi untuk Dashboard Frontend
+router.get('/me', authenticate, async (req: AuthRequest, res: Response) => {
+  const [user, session] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: req.user!.userId },
+      select: { id: true, name: true, nimNip: true, photoUrl: true, role: true },
+    }),
+    redis.get<LocalSession>(REDIS_KEYS.session(req.user!.sid)),
+  ]);
+
+  if (!user) return res.status(404).json({ message: 'Pengguna tidak ditemukan' });
+
+  const now = Math.floor(Date.now() / 1000);
+  const remainingIdleSec =
+    session && session.authSource === AuthSource.mysuka
+      ? Math.max(0, IDLE_TIMEOUT_SEC - (now - session.lastActivityAt))
+      : null;
+  const remainingAbsoluteSec = session
+    ? Math.max(0, ABSOLUTE_LIFETIME_SEC - (now - session.createdAt))
+    : null;
+
+  const issuer = process.env.MYSUKA_ISSUER || 'https://mysuka.web.id';
+  return res.status(200).json({
+    user,
+    authSource: req.user!.authSource, // Frontend memakai ini untuk label tombol Kembali vs Logout
+    portalDashboardUrl: `${issuer}/dashboard`,
+    sessionPolicy: {
+      idleTimeoutSec: IDLE_TIMEOUT_SEC,
+      warningBeforeSec: IDLE_WARNING_SEC,
+      absoluteLifetimeSec: ABSOLUTE_LIFETIME_SEC,
+      remainingIdleSec,
+      remainingAbsoluteSec,
+    },
+  });
+});
 
 export default router;

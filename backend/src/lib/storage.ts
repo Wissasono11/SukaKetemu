@@ -1,14 +1,48 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { randomUUID } from 'crypto';
+import sharp from 'sharp';
 
-const supabase = createClient(
-  process.env.SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+let cachedSupabase: SupabaseClient | null = null;
+
+function getSupabaseClient(): SupabaseClient {
+  if (!cachedSupabase) {
+    const url = process.env.SUPABASE_URL;
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!url || !key) {
+      throw new Error('SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY wajib dikonfigurasi');
+    }
+    cachedSupabase = createClient(url, key);
+  }
+  return cachedSupabase;
+}
 
 export interface UploadResult {
   key: string;
   url: string;
+}
+
+/**
+ * Visual Masking UU PDP (FR-05.1):
+ * Mengonversi ke WebP terkompresi dan menerapkan Gaussian Blur agar data sensitif (KTM/KTP) tersamarkan.
+ */
+export async function maskImageForPublic(buffer: Buffer): Promise<Buffer> {
+  return sharp(buffer)
+    .rotate()
+    .resize({ width: 1200, withoutEnlargement: true })
+    .blur(18)
+    .webp({ quality: 80 })
+    .toBuffer();
+}
+
+/**
+ * Mengonversi foto asli ke WebP (menghapus metadata EXIF) untuk penyimpanan privat.
+ */
+export async function normalizeOriginalImage(buffer: Buffer): Promise<Buffer> {
+  return sharp(buffer)
+    .rotate()
+    .resize({ width: 1600, withoutEnlargement: true })
+    .webp({ quality: 88 })
+    .toBuffer();
 }
 
 /**
@@ -19,6 +53,7 @@ export async function uploadToPublicBucket(
   contentType = 'image/webp',
   folder = 'reports'
 ): Promise<UploadResult> {
+  const supabase = getSupabaseClient();
   const key = `${folder}/${randomUUID()}.webp`;
   const bucket = process.env.SUPABASE_PUBLIC_BUCKET!;
 
@@ -39,13 +74,14 @@ export async function uploadToPublicBucket(
 }
 
 /**
- * Mengunggah foto asli ke bucket privat (sukaketemu-private)[cite: 1, 2]
+ * Mengunggah foto asli ke bucket privat (sukaketemu-private)
  */
 export async function uploadToPrivateBucket(
   buffer: Buffer,
   contentType = 'image/webp',
   folder = 'originals'
 ): Promise<UploadResult> {
+  const supabase = getSupabaseClient();
   const key = `${folder}/${randomUUID()}.webp`;
   const bucket = process.env.SUPABASE_PRIVATE_BUCKET!;
 
@@ -70,6 +106,7 @@ export async function getPrivateImageSignedUrl(
   objectKey: string,
   expiresInSeconds = 900
 ): Promise<string> {
+  const supabase = getSupabaseClient();
   const bucket = process.env.SUPABASE_PRIVATE_BUCKET!;
 
   const { data, error } = await supabase.storage

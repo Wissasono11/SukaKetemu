@@ -1,0 +1,45 @@
+{
+  "buildings": [
+    {
+      "code": "FST",
+      "name": "FST (Saintek)",
+      "floors": [
+        {
+          "number": 1,
+          "rooms": [
+            {
+              "name": "Lobby",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-001"
+            },
+            {
+              "name": "Pos Satpam",
+              "isSecurity": true,
+              "qrCodeToken": "LOC-002"
+            },
+            {
+              "name": "Ruang 101",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-003"
+            },
+            {
+              "name": "Ruang 102",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-004"
+            },
+            {
+              "name": "Ruang 103",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-005"
+            },
+            {
+              "name": "Ruang 104",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-006"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

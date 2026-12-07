@@ -1,13 +1,13 @@
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import { randomUUID } from 'crypto';
+import { Prisma, Role } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { authenticate, authorizeRoles } from '../middlewares/auth.middleware';
-import { Role } from '@prisma/client';
 
 const router = Router();
 
-// 1. GET /api/locations/hierarchy
+// 1. GET /locations/hierarchy
 // Mengambil pohon hierarki Gedung -> Lantai -> Ruangan / Pos Satpam (FR-03.2)
 router.get('/hierarchy', async (_req: Request, res: Response) => {
   try {
@@ -40,11 +40,47 @@ router.get('/hierarchy', async (_req: Request, res: Response) => {
   }
 });
 
-// 2. GET /api/locations/qr/:token
+// 2. GET /locations/security-posts
+// Daftar Pos Satpam aktif untuk pilihan penitipan barang temuan (FR-02.1)
+router.get('/security-posts', async (_req: Request, res: Response) => {
+  try {
+    const posts = await prisma.room.findMany({
+      where: { isSecurity: true },
+      orderBy: { name: 'asc' },
+      select: {
+        id: true,
+        name: true,
+        qrCodeToken: true,
+        floor: {
+          select: {
+            id: true,
+            number: true,
+            building: {
+              select: { id: true, code: true, name: true },
+            },
+          },
+        },
+      },
+    });
+
+    return res.status(200).json({ data: posts });
+  } catch (error) {
+    return res.status(500).json({
+      message: 'Gagal memuat daftar Pos Satpam',
+      error: error instanceof Error ? error.message : 'Internal Server Error',
+    });
+  }
+});
+
+// 3. GET /locations/qr/:token
 // Resolver lokasi instan dari pemindaian stiker QR Checkpoint (FR-03.1)
 router.get('/qr/:token', async (req: Request, res: Response) => {
   try {
-    const { token } = req.params;
+    const token = String(req.params.token || '').trim();
+    if (!token) {
+      return res.status(400).json({ message: 'Token QR tidak valid' });
+    }
+
     const room = await prisma.room.findUnique({
       where: { qrCodeToken: token },
       include: {
@@ -69,16 +105,83 @@ router.get('/qr/:token', async (req: Request, res: Response) => {
       buildingId: room.floor.building.id,
       buildingName: room.floor.building.name,
     });
-  } catch (error) {
+  } catch {
     return res.status(500).json({ message: 'Gagal memvalidasi QR Checkpoint' });
   }
 });
 
-// 3. POST /api/locations/rooms (Khusus Admin - FR-06.2)
+// 4. POST /locations/buildings (Khusus Admin - FR-06.2)
+const createBuildingSchema = z.object({
+  code: z.string().min(2).max(32).trim().toUpperCase(),
+  name: z.string().min(3).max(120).trim(),
+});
+
+router.post(
+  '/buildings',
+  authenticate,
+  authorizeRoles(Role.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const parsed = createBuildingSchema.parse(req.body);
+      const building = await prisma.building.create({
+        data: parsed,
+      });
+      return res.status(201).json({
+        message: 'Gedung berhasil ditambahkan',
+        data: building,
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        return res.status(409).json({ message: 'Kode gedung sudah terdaftar' });
+      }
+      return res.status(400).json({
+        message: 'Input data gedung tidak valid',
+        error: error instanceof Error ? error.message : 'Bad Request',
+      });
+    }
+  }
+);
+
+// 5. POST /locations/floors (Khusus Admin - FR-06.2)
+const createFloorSchema = z.object({
+  buildingId: z.string().uuid(),
+  number: z.number().int().min(-5).max(100),
+});
+
+router.post(
+  '/floors',
+  authenticate,
+  authorizeRoles(Role.ADMIN),
+  async (req: Request, res: Response) => {
+    try {
+      const parsed = createFloorSchema.parse(req.body);
+      const building = await prisma.building.findUnique({ where: { id: parsed.buildingId } });
+      if (!building) {
+        return res.status(404).json({ message: 'Gedung tidak ditemukan' });
+      }
+
+      const floor = await prisma.floor.create({ data: parsed });
+      return res.status(201).json({
+        message: 'Lantai berhasil ditambahkan',
+        data: floor,
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        return res.status(409).json({ message: 'Nomor lantai pada gedung ini sudah ada' });
+      }
+      return res.status(400).json({
+        message: 'Input data lantai tidak valid',
+        error: error instanceof Error ? error.message : 'Bad Request',
+      });
+    }
+  }
+);
+
+// 6. POST /locations/rooms (Khusus Admin - FR-06.2)
 // Menambah ruangan/pos satpam baru sekaligus menghasilkan token QR Checkpoint unik
 const createRoomSchema = z.object({
   floorId: z.string().uuid(),
-  name: z.string().min(2),
+  name: z.string().min(2).max(120).trim(),
   isSecurity: z.boolean().default(false),
 });
 
@@ -89,6 +192,11 @@ router.post(
   async (req: Request, res: Response) => {
     try {
       const parsed = createRoomSchema.parse(req.body);
+      const floor = await prisma.floor.findUnique({ where: { id: parsed.floorId } });
+      if (!floor) {
+        return res.status(404).json({ message: 'Lantai tidak ditemukan' });
+      }
+
       const newRoom = await prisma.room.create({
         data: {
           floorId: parsed.floorId,
