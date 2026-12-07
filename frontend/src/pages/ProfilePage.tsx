@@ -11,6 +11,8 @@ import { ClaimHistoryCard } from '../components/modals/claim/ClaimHistoryCard'
 import { ClaimTicketSkeleton } from '../components/modals/claim/ClaimTicketSkeleton'
 import type { ClaimTicket, UserReportItem } from '../types/lostFound'
 import { getClaimTickets, getMyReports, updateClaimTicketStatus } from '../services/userDataService'
+import { cancelPendingClaim, verifyHandoverOtp } from '../services/claimService'
+import { useAuthSession } from '../hooks/useAuthSession'
 
 interface ProfilePageProps {
   onNavigateToLapor?: (type: 'lost' | 'found') => void
@@ -23,7 +25,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   onOpenAiMatch,
   onNavigateToPos,
 }) => {
+  const { user } = useAuthSession()
+  const isStaff = user.role === 'SATPAM' || user.role === 'ADMIN'
   const [activeTab, setActiveTab] = useState<'laporan' | 'klaim'>('laporan')
+  const [handoverQrToken, setHandoverQrToken] = useState('')
+  const [handoverOtp, setHandoverOtp] = useState('')
+  const [isVerifyingHandover, setIsVerifyingHandover] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [myReports, setMyReports] = useState<UserReportItem[]>([])
@@ -96,22 +103,56 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   )
   const completedCount = myReports.filter((r) => r.status === 'selesai').length
 
-  const handleConfirmCancelTicket = () => {
+  const handleConfirmCancelTicket = async () => {
     if (!cancelTargetId) return
     const targetId = cancelTargetId
     setCancelTargetId(null)
-    setClaimTickets((prev) =>
-      prev.map((t) =>
-        t.id === targetId
-          ? { ...t, status: 'cancelled' as const, statusLabel: 'Dibatalkan Pengguna' }
-          : t
+    try {
+      await cancelPendingClaim(targetId)
+      setClaimTickets((prev) =>
+        prev.map((t) =>
+          t.id === targetId
+            ? { ...t, status: 'cancelled' as const, statusLabel: 'Dibatalkan Pengguna' }
+            : t
+        )
       )
-    )
-    void updateClaimTicketStatus(targetId, 'cancelled', 'Dibatalkan Pengguna')
-    sileo.info({
-      title: 'Tiket klaim dibatalkan',
-      description: 'Tiket dipindahkan ke riwayat. Anda dapat mengajukan klaim ulang.',
-    })
+      void updateClaimTicketStatus(targetId, 'cancelled', 'Dibatalkan Pengguna')
+      sileo.info({
+        title: 'Tiket klaim dibatalkan',
+        description: 'Tiket dipindahkan ke riwayat. Anda dapat mengajukan klaim ulang.',
+      })
+    } catch (err) {
+      sileo.error({
+        title: 'Gagal membatalkan tiket',
+        description: err instanceof Error ? err.message : 'Coba beberapa saat lagi.',
+      })
+    }
+  }
+
+  const handleStaffHandover = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!handoverQrToken.trim() || !/^\d{6}$/.test(handoverOtp.trim())) {
+      sileo.error({ title: 'Masukkan Token QR dan OTP 6-digit' })
+      return
+    }
+    setIsVerifyingHandover(true)
+    try {
+      const res = await verifyHandoverOtp({
+        qrTicketToken: handoverQrToken.trim(),
+        otp: handoverOtp.trim(),
+      })
+      setHandoverQrToken('')
+      setHandoverOtp('')
+      sileo.success({ title: 'Serah terima tervalidasi', description: res.message })
+      await loadProfileData()
+    } catch (err) {
+      sileo.error({
+        title: 'Validasi serah terima gagal',
+        description: err instanceof Error ? err.message : 'Periksa token QR & OTP.',
+      })
+    } finally {
+      setIsVerifyingHandover(false)
+    }
   }
 
   const cancelTargetTicket = claimTickets.find((t) => t.id === cancelTargetId)
@@ -140,6 +181,41 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
         {/* Kolom Kanan Desktop: Tab Laporan Saya vs Tiket Klaim */}
         <div className="lg:col-span-8 flex flex-col gap-4">
+          {isStaff && (
+            <form
+              onSubmit={handleStaffHandover}
+              className="p-4 rounded-xl bg-[#E4F1E8]/60 border border-[#155E38]/25 flex flex-col gap-2.5"
+            >
+              <h3 className="text-xs font-bold text-[#0F4A2C]">
+                Validasi Serah Terima Petugas Pos (QR &amp; OTP)
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input
+                  type="text"
+                  value={handoverQrToken}
+                  onChange={(e) => setHandoverQrToken(e.target.value)}
+                  placeholder="Token Tiket (SKT-TKT-...)"
+                  className="sm:col-span-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                />
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={handoverOtp}
+                  onChange={(e) => setHandoverOtp(e.target.value)}
+                  placeholder="OTP 6 digit"
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={isVerifyingHandover}
+                className="self-start min-h-[40px] px-4 py-2 rounded-lg bg-[#155E38] hover:bg-[#0F4A2C] text-white text-xs font-bold disabled:opacity-60"
+              >
+                {isVerifyingHandover ? 'Memvalidasi...' : 'Selesaikan Serah Terima'}
+              </button>
+            </form>
+          )}
           {/* Tab Navigasi */}
           <div
             role="tablist"
@@ -265,6 +341,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   item={report}
                   onOpenAiMatch={onOpenAiMatch}
                   onNavigateToPos={onNavigateToPos}
+                  onReportUpdated={() => void loadProfileData()}
                 />
               ))}
             </div>
@@ -296,7 +373,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 <div className="flex flex-col gap-3">
                   {activeTickets.map((ticket) => (
                     <ClaimTicketCard
-                      key={ticket.id}
+                      key={`${ticket.id}:${ticket.otpExpiresInSeconds ?? ''}`}
                       ticket={ticket}
                       onNavigateToPos={onNavigateToPos}
                       onRequestCancel={(id) => setCancelTargetId(id)}

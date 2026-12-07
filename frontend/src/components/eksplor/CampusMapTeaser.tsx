@@ -1,13 +1,16 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useMemo } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { MapPin, RotateCcw } from 'lucide-react'
-import { INITIAL_ITEMS } from '../../data/mockItems'
+import { INITIAL_ITEMS, POS_SATPAM_LIST } from '../../data/mockItems'
+import type { LostFoundItem, PosSatpamInfo } from '../../types/lostFound'
 import { MapSkeleton } from './MapSkeleton'
 
 interface CampusMapTeaserProps {
   selectedPosId: string | null
   onSelectPos: (posId: string) => void
+  posList?: PosSatpamInfo[]
+  items?: LostFoundItem[]
 }
 
 interface CheckpointLocation {
@@ -21,40 +24,19 @@ interface CheckpointLocation {
   itemsCount: number
 }
 
-const CHECKPOINTS: CheckpointLocation[] = [
-  {
-    id: 'pos-fst-lobby',
-    name: 'Pos Utama Lobby FST',
-    shortLabel: 'Lobby FST',
-    floor: 'Lantai 1 Gedung Dekanat',
-    officer: 'Bpk. Agus Santoso',
-    lat: -7.78458,
-    lng: 110.39445,
-    itemsCount: INITIAL_ITEMS.filter((item) => item.posId === 'pos-fst-lobby').length,
-  },
-  {
-    id: 'pos-lab-terpadu',
-    name: 'Pos Lab Terpadu',
-    shortLabel: 'Lab Terpadu',
-    floor: 'Selasar Barat Lantai 1',
-    officer: 'Bpk. Hendra Saputra',
-    lat: -7.78482,
-    lng: 110.39515,
-    itemsCount: INITIAL_ITEMS.filter((item) => item.posId === 'pos-lab-terpadu').length,
-  },
-  {
-    id: 'pos-gerbang-barat',
-    name: 'Pos Gerbang Barat',
-    shortLabel: 'Gerbang Barat',
-    floor: 'Akses Masuk Utama',
-    officer: 'Bpk. Bambang Triyono',
-    lat: -7.78415,
-    lng: 110.39340,
-    itemsCount: INITIAL_ITEMS.filter((item) => item.posId === 'pos-gerbang-barat').length,
-  },
-]
-
 const FST_CENTER = { lat: -7.78455, lng: 110.39440 }
+
+function resolveCoordinates(pos: PosSatpamInfo, idx: number): { lat: number; lng: number } {
+  const key = `${pos.id} ${pos.code} ${pos.name}`.toLowerCase()
+  if (key.includes('lab') || key.includes('03')) return { lat: -7.78482, lng: 110.39515 }
+  if (key.includes('gerbang') || key.includes('barat') || key.includes('02')) {
+    return { lat: -7.78415, lng: 110.39340 }
+  }
+  if (key.includes('lobby') || key.includes('fst') || key.includes('01')) {
+    return { lat: -7.78458, lng: 110.39445 }
+  }
+  return { lat: FST_CENTER.lat + idx * 0.00018, lng: FST_CENTER.lng + idx * 0.00018 }
+}
 
 function escapeHtml(value: string | number): string {
   return String(value)
@@ -68,6 +50,8 @@ function escapeHtml(value: string | number): string {
 export const CampusMapTeaser: React.FC<CampusMapTeaserProps> = ({
   selectedPosId,
   onSelectPos,
+  posList = POS_SATPAM_LIST,
+  items = INITIAL_ITEMS,
 }) => {
   const [isMapLoading, setIsMapLoading] = useState(true)
   const mapContainerRef = useRef<HTMLDivElement>(null)
@@ -75,7 +59,25 @@ export const CampusMapTeaser: React.FC<CampusMapTeaserProps> = ({
   const markersRef = useRef<{ [key: string]: L.Marker }>({})
   const initialSelectedPosRef = useRef(selectedPosId)
 
-  const selectedPos = CHECKPOINTS.find((c) => c.id === selectedPosId)
+  const checkpoints: CheckpointLocation[] = useMemo(
+    () =>
+      posList.map((pos, idx) => {
+        const coords = resolveCoordinates(pos, idx)
+        return {
+          id: pos.id,
+          name: pos.name,
+          shortLabel: pos.name.replace(/^Pos Satpam\s*/i, '') || pos.code,
+          floor: pos.location,
+          officer: pos.officer,
+          lat: coords.lat,
+          lng: coords.lng,
+          itemsCount: items.filter((item) => item.posId === pos.id).length,
+        }
+      }),
+    [posList, items]
+  )
+
+  const selectedPos = checkpoints.find((c) => c.id === selectedPosId)
 
   useEffect(() => {
     if (!mapContainerRef.current) return
@@ -101,7 +103,7 @@ export const CampusMapTeaser: React.FC<CampusMapTeaserProps> = ({
     L.control.zoom({ position: 'bottomright' }).addTo(map)
     mapInstanceRef.current = map
 
-    CHECKPOINTS.forEach((cp) => {
+    checkpoints.forEach((cp) => {
       const isSelected = initialSelectedPosRef.current === cp.id
       const icon = L.divIcon({
         className: 'custom-checkpoint-pin',
@@ -201,22 +203,22 @@ export const CampusMapTeaser: React.FC<CampusMapTeaserProps> = ({
       mapInstanceRef.current = null
       markersRef.current = {}
     }
-  }, [onSelectPos])
+  }, [onSelectPos, checkpoints])
 
   // Fly to selected pos on change
   useEffect(() => {
     if (mapInstanceRef.current && selectedPosId) {
-      const target = CHECKPOINTS.find((c) => c.id === selectedPosId)
+      const target = checkpoints.find((c) => c.id === selectedPosId)
       if (target) {
         mapInstanceRef.current.flyTo([target.lat, target.lng], 18, { duration: 0.6 })
         markersRef.current[selectedPosId]?.openPopup()
       }
     }
-  }, [selectedPosId])
+  }, [selectedPosId, checkpoints])
 
   const handleSelectCheckpoint = (id: string) => {
     onSelectPos(id)
-    const target = CHECKPOINTS.find((c) => c.id === id)
+    const target = checkpoints.find((c) => c.id === id)
     if (target && mapInstanceRef.current) {
       mapInstanceRef.current.flyTo([target.lat, target.lng], 18, { duration: 0.6 })
       markersRef.current[id]?.openPopup()
@@ -241,7 +243,7 @@ export const CampusMapTeaser: React.FC<CampusMapTeaserProps> = ({
 
         {/* Checkpoint Quick Selectors */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          {CHECKPOINTS.map((cp) => {
+          {checkpoints.map((cp) => {
             const isSelected = selectedPosId === cp.id
             return (
               <button

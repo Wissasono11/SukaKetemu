@@ -17,6 +17,7 @@ import {
 import { Html5Qrcode } from 'html5-qrcode'
 import type { PosSatpamInfo } from '../../types/lostFound'
 import { POS_SATPAM_LIST } from '../../data/mockItems'
+import { fetchSecurityPosts, normalizeQrToken, resolveLocationByQr } from '../../services/locationService'
 import { useDialogA11y } from '../../hooks/useDialogA11y'
 
 type CameraStatus = 'loading' | 'ready' | 'unavailable' | 'denied'
@@ -41,8 +42,19 @@ export const ScanQrModal: React.FC<ScanQrModalProps> = ({
   const [cameraStatus, setCameraStatus] = useState<CameraStatus>('loading')
   const [manualCode, setManualCode] = useState('')
   const [scanError, setScanError] = useState<string | null>(null)
+  const [posList, setPosList] = useState<PosSatpamInfo[]>(POS_SATPAM_LIST)
   const scannerRef = useRef<Html5Qrcode | null>(null)
   const { containerRef, handleBackdropMouseDown } = useDialogA11y(isOpen, onClose)
+
+  useEffect(() => {
+    let active = true
+    void fetchSecurityPosts().then((loaded) => {
+      if (active && loaded.length > 0) setPosList(loaded)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
 
   const stopScanner = useCallback(async () => {
     if (scannerRef.current?.isScanning) {
@@ -64,16 +76,31 @@ export const ScanQrModal: React.FC<ScanQrModalProps> = ({
     }, 350)
   }, [stopScanner])
 
-  const parseQrText = (text: string): PosSatpamInfo | null => {
-    const raw = text.trim()
-    const normalized = raw.startsWith('SUKAKETEMU:') ? raw.slice('SUKAKETEMU:'.length) : raw
-    const q = normalized.toLowerCase()
-    return (
-      POS_SATPAM_LIST.find(
-        (p) => p.id.toLowerCase() === q || p.code.toLowerCase() === q
-      ) ?? null
-    )
-  }
+  const parseQrText = useCallback(
+    async (text: string): Promise<PosSatpamInfo | null> => {
+      const token = normalizeQrToken(text)
+      const q = token.toLowerCase()
+      const localMatch =
+        posList.find((p) => p.id.toLowerCase() === q || p.code.toLowerCase() === q) ?? null
+      if (localMatch) return localMatch
+
+      const resolved = await resolveLocationByQr(token)
+      if (!resolved || !resolved.isSecurity) return null
+      return (
+        posList.find((p) => p.id === resolved.roomId || p.code.toLowerCase() === q) ?? {
+          id: resolved.roomId ?? resolved.id,
+          name: resolved.ruangan,
+          code: resolved.id,
+          location: `${resolved.lantai}, ${resolved.gedung}`,
+          officer: 'Petugas Pos Satpam',
+          shift: 'Shift Operasional',
+          storedItemsCount: 0,
+          operatingHours: '07.00 - 21.00 WIB',
+        }
+      )
+    },
+    [posList]
+  )
 
   useEffect(() => {
     let mounted = true
@@ -103,12 +130,14 @@ export const ScanQrModal: React.FC<ScanQrModalProps> = ({
           { fps: 10, qrbox: { width: 190, height: 190 } },
           (text) => {
             if (!mounted) return
-            const matched = parseQrText(text)
-            if (!matched) {
-              setScanError('QR tidak dikenali sebagai checkpoint Pos Satpam resmi SukaKetemu.')
-              return
-            }
-            void selectPos(matched)
+            void parseQrText(text).then((matched) => {
+              if (!mounted) return
+              if (!matched) {
+                setScanError('QR tidak dikenali sebagai checkpoint Pos Satpam resmi SukaKetemu.')
+                return
+              }
+              void selectPos(matched)
+            })
           },
           () => undefined
         )
@@ -125,7 +154,7 @@ export const ScanQrModal: React.FC<ScanQrModalProps> = ({
       clearTimeout(timer)
       void stopScanner()
     }
-  }, [isOpen, isScanning, selectPos, stopScanner])
+  }, [isOpen, isScanning, selectPos, stopScanner, parseQrText])
 
   if (!isOpen) return null
 
@@ -140,15 +169,15 @@ export const ScanQrModal: React.FC<ScanQrModalProps> = ({
     }
   }
 
-  const handleManualSubmit = (e: React.FormEvent) => {
+  const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!manualCode.trim()) {
-      setScanError('Masukkan kode checkpoint pos, misalnya POS-FST-01.')
+      setScanError('Masukkan kode checkpoint pos, misalnya LOC-002 atau QR-FST-01.')
       return
     }
-    const matched = parseQrText(manualCode)
+    const matched = await parseQrText(manualCode)
     if (!matched) {
-      setScanError('Kode pos tidak ditemukan. Contoh kode valid: POS-FST-01, POS-FST-02, POS-FST-03.')
+      setScanError('Kode pos tidak ditemukan di master Pos Satpam SukaKetemu.')
       return
     }
     void selectPos(matched)
@@ -313,7 +342,7 @@ export const ScanQrModal: React.FC<ScanQrModalProps> = ({
             <div className="flex flex-col gap-2">
               <span className="text-xs font-bold text-[#14261B]">Pilih Pos Satpam Manual:</span>
               <div className="grid grid-cols-1 gap-2">
-                {POS_SATPAM_LIST.map((pos) => (
+                {posList.map((pos) => (
                   <button
                     key={pos.id}
                     type="button"

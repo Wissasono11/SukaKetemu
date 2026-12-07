@@ -1,11 +1,14 @@
 import React, { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { sileo } from 'sileo'
 import { Search } from 'lucide-react'
-import type { AiMatchItem, ClaimTicket, LostFoundItem } from '../types/lostFound'
+import type { AiMatchItem, ClaimTicket, LostFoundItem, PosSatpamInfo } from '../types/lostFound'
+import type { InitialReportLocation } from './LaporBarang'
 import { DEFAULT_FILTER_CRITERIA } from '../types/lostFound'
 import { INITIAL_ITEMS, INITIAL_AI_MATCHES, POS_SATPAM_LIST, INITIAL_CLAIM_TICKETS } from '../data/mockItems'
-import { INITIAL_NOTIFICATIONS } from '../data/mockNotifications'
 import { useLostFoundFilter } from '../hooks/useLostFoundFilter'
+import { fetchSecurityPosts } from '../services/locationService'
+import { fetchMatchesForLostReports, fetchMyReportsFromApi, fetchPublicReports } from '../services/reportService'
+import { cancelPendingClaim } from '../services/claimService'
 import { HomeHeader } from '../components/home/HomeHeader'
 import { OfflineStatusBanner } from '../components/common/OfflineStatusBanner'
 import { SearchBar } from '../components/home/SearchBar'
@@ -81,10 +84,16 @@ const ScanQrModal = lazy(() =>
 type ActiveModal = 'quickReport' | 'scanQr' | 'cekKlaim' | 'filter' | 'notification' | null
 
 interface BerandaUtamaProps {
-  onNavigateToLapor?: (type: 'lost' | 'found') => void
+  onNavigateToLapor?: (type?: 'lost' | 'found', location?: InitialReportLocation) => void
 }
 
+const IS_DEMO_MODE = import.meta.env.VITE_OFFLINE_DEMO === 'true'
+
 export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor }) => {
+  const [publicItems, setPublicItems] = useState<LostFoundItem[]>(IS_DEMO_MODE ? INITIAL_ITEMS : [])
+  const [isFeedLoading, setIsFeedLoading] = useState<boolean>(!IS_DEMO_MODE)
+  const [posList, setPosList] = useState<PosSatpamInfo[]>(POS_SATPAM_LIST)
+
   const {
     criteria: filterCriteria,
     setCriteria: setFilterCriteria,
@@ -97,7 +106,7 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
     isLoading,
     resetFilters: handleResetFilters,
     filterByPosName: handleFilterByPosName,
-  } = useLostFoundFilter(INITIAL_ITEMS, POS_SATPAM_LIST)
+  } = useLostFoundFilter(publicItems, posList)
 
   const [activeTab, setActiveTab] = useState<TabId>(readTabFromUrl)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
@@ -109,14 +118,45 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
   const [selectedItem, setSelectedItem] = useState<LostFoundItem | null>(null)
   const [challengeItem, setChallengeItem] = useState<LostFoundItem | null>(null)
   const [pendingClaimMatchId, setPendingClaimMatchId] = useState<string | null>(null)
-  const [aiMatches, setAiMatches] = useState<AiMatchItem[]>(INITIAL_AI_MATCHES)
+  const [aiMatches, setAiMatches] = useState<AiMatchItem[]>(IS_DEMO_MODE ? INITIAL_AI_MATCHES : [])
   const [showDiscoveryBanner, setShowDiscoveryBanner] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true
     return window.sessionStorage.getItem(BANNER_DISMISSED_KEY) !== 'true'
   })
-  const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS)
-  const [claimTickets, setClaimTickets] = useState<ClaimTicket[]>(INITIAL_CLAIM_TICKETS)
+  const [readNotificationIds, setReadNotificationIds] = useState<Set<string>>(() => new Set())
+  const [claimTickets, setClaimTickets] = useState<ClaimTicket[]>(
+    IS_DEMO_MODE ? INITIAL_CLAIM_TICKETS : []
+  )
   const notificationButtonRef = useRef<HTMLButtonElement | null>(null)
+
+  const notifications: AppNotification[] = [
+    ...aiMatches
+      .filter((m) => m.status === 'unresolved')
+      .slice(0, 3)
+      .map((m): AppNotification => ({
+        id: `ai-${m.id}`,
+        type: 'aimatch',
+        title: `Kecocokan AI ${m.matchScore}%`,
+        message: `${m.foundItemTitle} berpotensi cocok dengan laporan "${m.lostItemTitle}".`,
+        timeAgo: m.timeAgo,
+        isRead: readNotificationIds.has(`ai-${m.id}`),
+        actionLabel: 'Tinjau di Radar AI',
+        actionTarget: 'aimatch',
+      })),
+    ...claimTickets
+      .filter((t) => t.status === 'ready_for_pickup' || t.status === 'waiting_review')
+      .slice(0, 3)
+      .map((t): AppNotification => ({
+        id: `clm-${t.id}`,
+        type: 'claim',
+        title: t.status === 'ready_for_pickup' ? 'Tiket Siap Diambil' : 'Klaim Menunggu Verifikasi',
+        message: `${t.itemTitle} • ${t.posLocation}`,
+        timeAgo: t.statusLabel,
+        isRead: readNotificationIds.has(`clm-${t.id}`),
+        actionLabel: 'Lihat Tiket',
+        actionTarget: 'claim',
+      })),
+  ]
 
   useEffect(() => {
     const handlePopState = () => {
@@ -152,9 +192,31 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
   }
 
   useEffect(() => {
-    getClaimTickets().then((loaded) => {
-      if (loaded.length > 0) setClaimTickets(loaded)
+    let active = true
+    void fetchPublicReports()
+      .then((loaded) => {
+        if (active) setPublicItems(loaded)
+      })
+      .finally(() => {
+        if (active) setIsFeedLoading(false)
+      })
+    void fetchSecurityPosts().then((loaded) => {
+      if (active && loaded.length > 0) setPosList(loaded)
     })
+    void getClaimTickets().then((loaded) => {
+      if (active) setClaimTickets(loaded)
+    })
+    void fetchMyReportsFromApi()
+      .then((reports) => fetchMatchesForLostReports(reports.filter((r) => r.type === 'lost' && r.status !== 'selesai')))
+      .then((loadedMatches) => {
+        if (active) setAiMatches(loadedMatches)
+      })
+      .catch(() => {
+        // Offline / backend unmounted: retain fallback matches
+      })
+    return () => {
+      active = false
+    }
   }, [])
 
   // Quick action dispatcher map
@@ -166,7 +228,7 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
   }
 
   const handleRequestAiMatchClaim = (match: AiMatchItem) => {
-    const existingItem = INITIAL_ITEMS.find((it) => it.id === match.foundItemId)
+    const existingItem = publicItems.find((it) => it.id === match.foundItemId)
     const targetItem: LostFoundItem = existingItem ?? {
       id: match.foundItemId,
       title: match.foundItemTitle,
@@ -189,7 +251,15 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
   const unreadNotificationCount = notifications.filter((n) => !n.isRead).length
 
   const handleTicketsChange = (updated: ClaimTicket[]) => {
-    setClaimTickets(updated)
+    setClaimTickets((prev) => {
+      for (const next of updated) {
+        const old = prev.find((p) => p.id === next.id)
+        if (old && old.status === 'waiting_review' && next.status === 'cancelled') {
+          void cancelPendingClaim(next.id)
+        }
+      }
+      return updated
+    })
     updated.forEach((t) => updateClaimTicketStatus(t.id, t.status, t.statusLabel))
   }
 
@@ -243,6 +313,7 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
                 selectedCategory={filterCriteria.category}
                 onSelectCategory={handleSelectCategory}
                 totalCount={filteredItems.length}
+                items={publicItems}
               />
 
               {/* Grid Barang Temuan */}
@@ -278,7 +349,7 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
                   onClearDate={() => setFilterCriteria((p) => ({ ...p, dateRange: 'all' }))}
                 />
 
-                {isLoading ? (
+                {isLoading || isFeedLoading ? (
                   <div
                     className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4"
                     aria-busy="true"
@@ -367,7 +438,11 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
                 onNavigateToLapor={onNavigateToLapor}
                 onOpenAiMatch={() => handleTabChange('cocok-ai')}
                 onNavigateToPos={(posName) => {
-                  setSelectedPosForMap(findPosIdByName(posName))
+                  const matched =
+                    posList.find(
+                      (p) => p.name === posName || posName.includes(p.name) || p.name.includes(posName)
+                    )?.id ?? findPosIdByName(posName)
+                  setSelectedPosForMap(matched)
                   handleTabChange('eksplor')
                 }}
               />
@@ -407,9 +482,11 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
               onClose={() => setModal(null)}
               anchorRef={notificationButtonRef}
               notifications={notifications}
-              onMarkAllAsRead={() => setNotifications((p) => p.map((n) => ({ ...n, isRead: true })))}
+              onMarkAllAsRead={() =>
+                setReadNotificationIds(new Set(notifications.map((n) => n.id)))
+              }
               onSelectNotification={(item) => {
-                setNotifications((p) => p.map((n) => (n.id === item.id ? { ...n, isRead: true } : n)))
+                setReadNotificationIds((prev) => new Set(prev).add(item.id))
                 if (item.actionTarget === 'aimatch') {
                   setModal(null)
                   handleTabChange('cocok-ai')
@@ -452,7 +529,9 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
             <ScanQrModal
               isOpen={true}
               onClose={() => setModal(null)}
-              onTitipBarang={() => onNavigateToLapor?.('found')}
+              onTitipBarang={(posName) =>
+                onNavigateToLapor?.('found', { posSatpam: posName })
+              }
               onFilterByPos={handleFilterByPosName}
             />
           )}
@@ -462,7 +541,11 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
               isOpen={true}
               onClose={() => setModal(null)}
               onNavigateToPos={(posName) => {
-                setSelectedPosForMap(findPosIdByName(posName))
+                const matched =
+                  posList.find(
+                    (p) => p.name === posName || posName.includes(p.name) || p.name.includes(posName)
+                  )?.id ?? findPosIdByName(posName)
+                setSelectedPosForMap(matched)
                 handleTabChange('eksplor')
                 setModal(null)
               }}
@@ -479,6 +562,8 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
               onApply={(newCriteria) => setFilterCriteria(newCriteria)}
               onReset={() => setFilterCriteria(DEFAULT_FILTER_CRITERIA)}
               searchQuery={searchQuery}
+              items={publicItems}
+              posList={posList}
             />
           )}
         </Suspense>

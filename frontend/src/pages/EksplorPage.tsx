@@ -1,6 +1,9 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react'
 import { Phone, Building2, Shield, Info } from 'lucide-react'
 import { POS_SATPAM_LIST, INITIAL_ITEMS } from '../data/mockItems'
+import { fetchSecurityPosts } from '../services/locationService'
+import { fetchPublicReports } from '../services/reportService'
+import type { LostFoundItem, PosSatpamInfo } from '../types/lostFound'
 import { PosSatpamCard } from '../components/eksplor/PosSatpamCard'
 import { PosSatpamCardSkeleton } from '../components/eksplor/PosSatpamCardSkeleton'
 import { SopGuideCard } from '../components/eksplor/SopGuideCard'
@@ -28,10 +31,23 @@ export const EksplorPage: React.FC<EksplorPageProps> = ({
       ? posOverride.posId
       : initialSelectedPosId || null
   const [isLoading, setIsLoading] = useState(true)
+  const [posList, setPosList] = useState<PosSatpamInfo[]>(POS_SATPAM_LIST)
+  const [items, setItems] = useState<LostFoundItem[]>(INITIAL_ITEMS)
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 200)
-    return () => clearTimeout(timer)
+    let active = true
+    Promise.all([fetchSecurityPosts(), fetchPublicReports()])
+      .then(([loadedPosts, loadedItems]) => {
+        if (!active) return
+        if (loadedPosts.length > 0) setPosList(loadedPosts)
+        if (loadedItems.length > 0) setItems(loadedItems)
+      })
+      .finally(() => {
+        if (active) setIsLoading(false)
+      })
+    return () => {
+      active = false
+    }
   }, [])
 
   useEffect(() => {
@@ -52,10 +68,10 @@ export const EksplorPage: React.FC<EksplorPageProps> = ({
 
   // Calculate items held at pos satpam
   const getStoredItemsForPos = (posId: string) => {
-    return INITIAL_ITEMS.filter((item) => item.posId === posId)
+    return items.filter((item) => item.posId === posId)
   }
 
-  const totalHeldItems = POS_SATPAM_LIST.reduce(
+  const totalHeldItems = posList.reduce(
     (sum, pos) => sum + getStoredItemsForPos(pos.id).length,
     0
   )
@@ -75,7 +91,7 @@ export const EksplorPage: React.FC<EksplorPageProps> = ({
           <span className="hidden lg:inline-flex items-center gap-2 text-xs font-semibold text-[#44574B]">
             <Shield className="w-4 h-4 text-[#155E38]" aria-hidden="true" />
             <span>
-              {POS_SATPAM_LIST.length} Pos Jaga Aktif &bull; Total {totalHeldItems} barang diamankan
+              {posList.length} Pos Jaga Aktif &bull; Total {totalHeldItems} barang diamankan
             </span>
           </span>
 
@@ -105,6 +121,8 @@ export const EksplorPage: React.FC<EksplorPageProps> = ({
             <CampusMapTeaser
               selectedPosId={selectedPosId}
               onSelectPos={handleSelectPosFromMap}
+              posList={posList}
+              items={items}
             />
           </Suspense>
         </div>
@@ -115,7 +133,7 @@ export const EksplorPage: React.FC<EksplorPageProps> = ({
             <div className="flex items-center justify-between">
               <h2 className="text-xs font-bold text-[#14261B] flex items-center gap-1.5">
                 <Shield className="w-3.5 h-3.5 text-[#155E38]" aria-hidden="true" />
-                Daftar Pos Jaga Aktif ({POS_SATPAM_LIST.length})
+                Daftar Pos Jaga Aktif ({posList.length})
               </h2>
               <span className="text-xs text-slate-500 font-medium">
                 Total {totalHeldItems} barang diamankan
@@ -125,7 +143,7 @@ export const EksplorPage: React.FC<EksplorPageProps> = ({
             <div className="flex flex-col gap-3.5">
               {isLoading ? (
                 <PosSatpamCardSkeleton count={3} />
-              ) : POS_SATPAM_LIST.length === 0 ? (
+              ) : posList.length === 0 ? (
                 <div className="p-6 rounded-2xl bg-white border border-slate-200 text-center flex flex-col items-center gap-2">
                   <p className="text-xs font-bold text-[#14261B]">Belum Ada Pos Jaga Terdaftar</p>
                   <p className="text-xs text-[#44574B]">
@@ -133,7 +151,7 @@ export const EksplorPage: React.FC<EksplorPageProps> = ({
                   </p>
                 </div>
               ) : (
-                POS_SATPAM_LIST.map((pos) => {
+                posList.map((pos) => {
                   const stored = getStoredItemsForPos(pos.id)
                   return (
                     <PosSatpamCard

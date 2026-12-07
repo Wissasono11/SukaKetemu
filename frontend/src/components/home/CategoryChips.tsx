@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react'
-import type { ItemCategory } from '../../types/lostFound'
+import type { ItemCategory, LostFoundItem } from '../../types/lostFound'
 import { CATEGORIES, INITIAL_ITEMS } from '../../data/mockItems'
 import { getCategoryIcon } from '../../utils/categoryIcons'
 
@@ -7,19 +7,21 @@ interface CategoryChipsProps {
   selectedCategory: ItemCategory
   onSelectCategory: (category: ItemCategory) => void
   totalCount?: number
+  items?: LostFoundItem[]
 }
 
 export const CategoryChips: React.FC<CategoryChipsProps> = ({
   selectedCategory,
   onSelectCategory,
+  items = INITIAL_ITEMS,
 }) => {
   const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: INITIAL_ITEMS.length }
-    INITIAL_ITEMS.forEach((item) => {
+    const counts: Record<string, number> = { all: items.length }
+    items.forEach((item) => {
       counts[item.category] = (counts[item.category] || 0) + 1
     })
     return counts
-  }, [])
+  }, [items])
 
   return (
     <section className="w-full flex flex-col gap-2">

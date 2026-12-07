@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import {
   ShieldCheck,
   Key,
@@ -9,6 +9,8 @@ import {
   Loader2,
 } from 'lucide-react'
 import { POS_SATPAM_LIST } from '../../data/mockItems'
+import { fetchSecurityPosts } from '../../services/locationService'
+import type { PosSatpamInfo } from '../../types/lostFound'
 
 interface WizardStep3Props {
   isFound: boolean
@@ -16,6 +18,7 @@ interface WizardStep3Props {
   onCustodyChange: (val: 'satpam' | 'penemu') => void
   posSatpam: string
   onPosSatpamChange: (val: string) => void
+  onCustodyRoomIdChange?: (roomId: string | undefined) => void
   secretFeature: string
   onSecretFeatureChange: (val: string) => void
   contactPhone: string
@@ -52,6 +55,7 @@ export const WizardStep3: React.FC<WizardStep3Props> = ({
   onCustodyChange,
   posSatpam,
   onPosSatpamChange,
+  onCustodyRoomIdChange,
   secretFeature,
   onSecretFeatureChange,
   contactPhone,
@@ -61,6 +65,25 @@ export const WizardStep3: React.FC<WizardStep3Props> = ({
   isOfflineSaved = false,
   onPrev,
 }) => {
+  const [posts, setPosts] = useState<PosSatpamInfo[]>(POS_SATPAM_LIST)
+
+  useEffect(() => {
+    let active = true
+    void fetchSecurityPosts().then((loaded) => {
+      if (!active || loaded.length === 0) return
+      setPosts(loaded)
+      const matched = loaded.find((p) => p.name === posSatpam) ?? loaded[0]
+      if (matched) {
+        if (matched.name !== posSatpam) onPosSatpamChange(matched.name)
+        if (/^[0-9a-f-]{36}$/i.test(matched.id)) {
+          onCustodyRoomIdChange?.(matched.id)
+        }
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [posSatpam, onPosSatpamChange, onCustodyRoomIdChange])
   return (
     <div className="flex flex-col gap-4 animate-in fade-in duration-200">
       {isFound ? (
@@ -102,10 +125,17 @@ export const WizardStep3: React.FC<WizardStep3Props> = ({
                       <span className="text-xs font-semibold text-[#0F4A2C]">Pilih Pos:</span>
                       <select
                         value={posSatpam}
-                        onChange={(e) => onPosSatpamChange(e.target.value)}
+                        onChange={(e) => {
+                          const selectedName = e.target.value
+                          onPosSatpamChange(selectedName)
+                          const matched = posts.find((p) => p.name === selectedName)
+                          onCustodyRoomIdChange?.(
+                            matched && /^[0-9a-f-]{36}$/i.test(matched.id) ? matched.id : undefined
+                          )
+                        }}
                         className="bg-white text-xs font-semibold text-[#0F4A2C] rounded-lg p-1.5 border border-[#155E38]/30 max-w-[200px]"
                       >
-                        {POS_SATPAM_LIST.map((pos) => (
+                        {posts.map((pos) => (
                           <option key={pos.id} value={pos.name}>
                             {pos.name}
                           </option>

@@ -25,6 +25,7 @@ export interface LostFoundItem {
   reportedDate?: string
   isPrivacySensitive?: boolean
   privacyReason?: string
+  secretFeatureQuestion?: string | null
 }
 
 export type DateRangeOption = 'all' | 'today' | '3days' | '7days' | '30days'
@@ -66,7 +67,10 @@ export interface ClaimTimelineStep {
 
 export interface ClaimTicket {
   id: string
+  reportId?: string
   ticketNumber: string
+  qrTicketToken?: string
+  otpExpiresInSeconds?: number
   itemTitle: string
   itemCategory: ItemCategory
   categoryLabel: string

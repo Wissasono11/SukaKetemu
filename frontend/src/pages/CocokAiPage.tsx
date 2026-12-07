@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import type { AiMatchItem, UserReportItem } from '../types/lostFound'
 import { getMyReports } from '../services/userDataService'
+import { fetchMatchesForLostReports } from '../services/reportService'
 import { AiMatchHeroCard } from '../components/cocok-ai/AiMatchHeroCard'
 import { AiMatchAlternativeItem } from '../components/cocok-ai/AiMatchAlternativeItem'
 import { AiMatchSkeleton } from '../components/cocok-ai/AiMatchSkeleton'
@@ -32,11 +33,14 @@ export const CocokAiPage: React.FC<CocokAiPageProps> = ({
 }) => {
   const [lostReports, setLostReports] = useState<UserReportItem[]>([])
   const [selectedReportId, setSelectedReportId] = useState<string>('')
+  const [liveMatches, setLiveMatches] = useState<AiMatchItem[] | null>(null)
   const [heroByReport, setHeroByReport] = useState<Record<string, string>>({})
   const [isLoading, setIsLoading] = useState(true)
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const heroSectionRef = useRef<HTMLDivElement | null>(null)
+
+  const activeMatches = liveMatches ?? matches
 
   const applyLoadedReports = useCallback((activeLost: UserReportItem[]) => {
     setLostReports(activeLost)
@@ -56,12 +60,16 @@ export const CocokAiPage: React.FC<CocokAiPageProps> = ({
     )
 
     Promise.all([getMyReports(), minSkeletonDelay])
-      .then(([reports]) => {
+      .then(async ([reports]) => {
         if (!active) return
         const activeLost = reports.filter(
           (r) => r.type === 'lost' && r.status !== 'selesai'
         )
         applyLoadedReports(activeLost)
+        const loadedMatches = await fetchMatchesForLostReports(activeLost)
+        if (active && loadedMatches.length > 0) {
+          setLiveMatches(loadedMatches)
+        }
         setLoadError(null)
       })
       .catch(() => {
@@ -90,6 +98,8 @@ export const CocokAiPage: React.FC<CocokAiPageProps> = ({
         (r) => r.type === 'lost' && r.status !== 'selesai'
       )
       applyLoadedReports(activeLost)
+      const loadedMatches = await fetchMatchesForLostReports(activeLost)
+      setLiveMatches(loadedMatches)
     } catch {
       setLoadError('Gagal memuat ulang laporan kehilangan. Coba beberapa saat lagi.')
     } finally {
@@ -101,7 +111,7 @@ export const CocokAiPage: React.FC<CocokAiPageProps> = ({
     lostReports.find((r) => r.id === selectedReportId) || lostReports[0] || null
 
   const reportMatches = selectedReport
-    ? matches
+    ? activeMatches
         .filter(
           (m) => m.lostReportId === selectedReport.id && m.status === 'unresolved'
         )
@@ -129,6 +139,11 @@ export const CocokAiPage: React.FC<CocokAiPageProps> = ({
       }))
     }
 
+    if (liveMatches) {
+      setLiveMatches((prev) =>
+        prev ? prev.map((m) => (m.id === matchId ? { ...m, status: 'rejected' } : m)) : prev
+      )
+    }
     onRejectMatch(matchId)
 
     if (rejectedItem && onUndoRejectMatch) {
@@ -141,6 +156,11 @@ export const CocokAiPage: React.FC<CocokAiPageProps> = ({
           title: 'Urungkan',
           onClick: () => {
             sileo.dismiss(toastId)
+            if (liveMatches) {
+              setLiveMatches((prev) =>
+                prev ? prev.map((m) => (m.id === rejectedItem.id ? { ...m, status: 'unresolved' } : m)) : prev
+              )
+            }
             onUndoRejectMatch(rejectedItem.id)
             setHeroByReport((prev) => ({
               ...prev,
@@ -197,7 +217,7 @@ export const CocokAiPage: React.FC<CocokAiPageProps> = ({
         >
           {lostReports.map((rep) => {
             const isSelected = selectedReport?.id === rep.id
-            const unresolvedCount = matches.filter(
+            const unresolvedCount = activeMatches.filter(
               (m) => m.lostReportId === rep.id && m.status === 'unresolved'
             ).length
             const isPending = rep.aiStatus === 'PENDING_VECTOR'

@@ -13,31 +13,6 @@ import { compressReportImage, formatBytes } from '../../utils/imageCompression'
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const MAX_RAW_FILE_BYTES = 10 * 1024 * 1024 // 10 MB
 
-async function applyPixelBlurToImage(file: File): Promise<File> {
-  const bitmap = await createImageBitmap(file)
-  const canvas = document.createElement('canvas')
-  canvas.width = bitmap.width
-  canvas.height = bitmap.height
-  const ctx = canvas.getContext('2d')
-  if (!ctx) {
-    bitmap.close()
-    throw new Error('Canvas context unavailable')
-  }
-  ctx.filter = 'blur(24px)'
-  ctx.drawImage(bitmap, 0, 0)
-  bitmap.close()
-
-  const blob = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob(
-      (b) => (b ? resolve(b) : reject(new Error('Blur export failed'))),
-      'image/jpeg',
-      0.85
-    )
-  })
-  const safeName = file.name.replace(/\.[^.]+$/, '') || 'photo'
-  return new File([blob], `${safeName}.jpg`, { type: 'image/jpeg' })
-}
-
 interface PhotoUploadBoxProps {
   isFound: boolean
   photoUrl: string
@@ -79,12 +54,12 @@ export const PhotoUploadBox: React.FC<PhotoUploadBoxProps> = ({
   const galleryInputRef = useRef<HTMLInputElement>(null)
   const rawFileRef = useRef<File | null>(null)
 
-  const processFileWithPrivacy = async (file: File, shouldBlur: boolean) => {
+  const processFileWithPrivacy = async (file: File) => {
     setUploadError(null)
     try {
       setIsCompressing(true)
-      const prepared = isFound && shouldBlur ? await applyPixelBlurToImage(file) : file
-      const result = await compressReportImage(prepared)
+      // Server (Sharp) handles UU PDP Gaussian blur for public bucket while keeping original in private bucket
+      const result = await compressReportImage(file)
       onPhotoChange(result.previewUrl)
       onPhotoFileChange?.(result.file)
       if (!isFound) onHasRefPhotoChange(true)
@@ -114,14 +89,11 @@ export const PhotoUploadBox: React.FC<PhotoUploadBoxProps> = ({
       return
     }
     rawFileRef.current = file
-    await processFileWithPrivacy(file, isPrivacyBlur)
+    await processFileWithPrivacy(file)
   }
 
   const handlePrivacyToggle = (checked: boolean) => {
     onPrivacyBlurToggle(checked)
-    if (rawFileRef.current) {
-      void processFileWithPrivacy(rawFileRef.current, checked)
-    }
   }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {

@@ -26,10 +26,18 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
   onRequestCancel,
 }) => {
   const { copied: copiedOtp, copy: copyOtp } = useCopyToClipboard()
-  const [secondsLeft, setSecondsLeft] = useState(285) // TTL 5 Menit (default 4m 45s)
+  const [secondsLeft, setSecondsLeft] = useState(ticket.otpExpiresInSeconds ?? 285)
   const [isRefreshing, setIsRefreshing] = useState(false)
-  const [overrideOtp, setOverrideOtp] = useState<{ ticketId: string; otp: string } | null>(null)
+  const [overrideOtp, setOverrideOtp] = useState<{
+    ticketId: string
+    otp: string
+    qrTicketToken?: string
+  } | null>(null)
   const currentOtp = overrideOtp?.ticketId === ticket.id ? overrideOtp.otp : ticket.otpCode
+  const currentQrValue =
+    (overrideOtp?.ticketId === ticket.id ? overrideOtp.qrTicketToken : undefined) ??
+    ticket.qrTicketToken ??
+    `SUKA-TKT:${ticket.ticketNumber}:${currentOtp}`
 
   const isReady = ticket.status === 'ready_for_pickup'
 
@@ -59,8 +67,8 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
   const handleRegenerateOtp = async () => {
     setIsRefreshing(true)
     try {
-      const { otpCode, ttlSeconds } = await regenerateClaimOtp(ticket.id)
-      setOverrideOtp({ ticketId: ticket.id, otp: otpCode })
+      const { otpCode, ttlSeconds, qrTicketToken } = await regenerateClaimOtp(ticket.id)
+      setOverrideOtp({ ticketId: ticket.id, otp: otpCode, qrTicketToken })
       setSecondsLeft(ttlSeconds)
       sileo.success({
         title: 'Kode OTP diperbarui',
@@ -132,7 +140,7 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
           <div className="p-3 bg-white rounded-xl border border-slate-200 shadow-2xs flex flex-col items-center">
             <div className="w-28 h-28 bg-white rounded-lg p-2 flex items-center justify-center border border-slate-100 shadow-xs">
               <QRCodeSVG
-                value={`SUKA-TKT:${ticket.ticketNumber}:${currentOtp}`}
+                value={currentQrValue}
                 size={96}
                 level="M"
               />

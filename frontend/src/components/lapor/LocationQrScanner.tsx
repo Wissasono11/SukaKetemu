@@ -1,7 +1,8 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { Html5Qrcode } from 'html5-qrcode'
 import { Camera, X, AlertCircle, Upload, Keyboard } from 'lucide-react'
-import { CAMPUS_LOCATIONS, parseLocationQr } from '../../data/locations'
+import { CAMPUS_LOCATIONS } from '../../data/locations'
+import { resolveLocationByQr, type LocationOption } from '../../services/locationService'
 import { useDialogA11y } from '../../hooks/useDialogA11y'
 
 // Mengantrekan proses kamera agar tidak berjalan bersamaan
@@ -10,12 +11,7 @@ let scannerQueue: Promise<void> = Promise.resolve()
 type CameraStatus = 'loading' | 'ready' | 'unavailable' | 'denied'
 
 interface LocationQrScannerProps {
-  onScanSuccess: (location: {
-    id: string
-    gedung: string
-    lantai: string
-    ruangan: string
-  }) => void
+  onScanSuccess: (location: LocationOption) => void
   onClose: () => void
 }
 
@@ -64,16 +60,17 @@ export const LocationQrScanner: React.FC<LocationQrScannerProps> = ({
           (decodedText) => {
             if (cancelled || handled) return
 
-            const location = parseLocationQr(decodedText)
-
-            if (!location) {
-              setError('QR tidak dikenali sebagai QR lokasi SukaKetemu.')
-              return
-            }
-
             handled = true
-            setError('')
-            onScanSuccess(location)
+            void resolveLocationByQr(decodedText).then((location) => {
+              if (cancelled) return
+              if (!location) {
+                handled = false
+                setError('QR tidak dikenali sebagai QR lokasi SukaKetemu.')
+                return
+              }
+              setError('')
+              onScanSuccess(location)
+            })
           },
           () => {
             // Abaikan kegagalan pembacaan per frame.
@@ -123,17 +120,16 @@ export const LocationQrScanner: React.FC<LocationQrScannerProps> = ({
     }
   }, [scannerId, onScanSuccess])
 
-  const handleManualSubmit = (e: React.FormEvent) => {
+  const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     const raw = manualCode.trim().toUpperCase()
     if (!raw) {
       setError('Masukkan kode lokasi, misalnya LOC-001.')
       return
     }
-    const normalized = raw.startsWith('SUKAKETEMU:') ? raw : `SUKAKETEMU:${raw}`
-    const location = parseLocationQr(normalized)
+    const location = await resolveLocationByQr(raw)
     if (!location) {
-      setError('Kode lokasi tidak ditemukan. Contoh yang valid: LOC-001 s.d. LOC-006.')
+      setError('Kode lokasi tidak ditemukan di master lokasi SukaKetemu.')
       return
     }
     setError('')
@@ -148,7 +144,7 @@ export const LocationQrScanner: React.FC<LocationQrScannerProps> = ({
     try {
       const targetScanner = scannerInstanceRef.current ?? new Html5Qrcode(scannerId)
       const decodedText = await targetScanner.scanFile(file, false)
-      const location = parseLocationQr(decodedText)
+      const location = await resolveLocationByQr(decodedText)
       if (!location) {
         setError('Gambar QR tidak dikenali sebagai QR lokasi SukaKetemu.')
         return

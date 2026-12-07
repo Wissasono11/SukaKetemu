@@ -37,6 +37,7 @@ export const ChallengeResponseModal: React.FC<ChallengeResponseModalProps> = ({
   void isPosSatpam
 
   const getChallengePrompt = () => {
+    if (item.secretFeatureQuestion) return item.secretFeatureQuestion
     switch (item.category) {
       case 'elektronik':
         return 'Sebutkan ciri khusus fisik (warna casing/wallpaper, stiker khusus, goresan khas, atau 4-digit PIN)?'

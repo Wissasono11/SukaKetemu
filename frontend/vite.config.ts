@@ -12,13 +12,15 @@ const keyPath = process.env.VITE_DEV_TLS_KEY || ''
 const certPath = process.env.VITE_DEV_TLS_CERT || ''
 const hasLocalCert = Boolean(keyPath && certPath && fs.existsSync(keyPath) && fs.existsSync(certPath))
 
+const useDevHttps = process.env.VITE_DEV_HTTPS !== 'false'
+
 // https://vite.dev/config/
 export default defineConfig(({ isPreview }) => ({
   base: '/sukaketemu/',
   plugins: [
     react(),
     tailwindcss(),
-    ...(!isPreview && !hasLocalCert ? [basicSsl()] : []),
+    ...(!isPreview && !hasLocalCert && useDevHttps ? [basicSsl()] : []),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'sukaketemu.svg', 'pwa-192x192.png', 'pwa-512x512.png'],
@@ -77,9 +79,11 @@ export default defineConfig(({ isPreview }) => ({
                 '/sukaketemu/api/auth',
                 '/sukaketemu/api/claims',
                 '/sukaketemu/api/users',
+                '/sukaketemu/api/reports/mine',
                 '/sukaketemu/api/my-reports',
                 '/sukaketemu/api/otp',
                 '/sukaketemu/api/admin',
+                '/sukaketemu/api/analytics',
               ]
               return !sensitivePrefixes.some((prefix) => url.pathname.startsWith(prefix))
             },
@@ -113,6 +117,16 @@ export default defineConfig(({ isPreview }) => ({
     ...(hasLocalCert
       ? { https: { key: fs.readFileSync(keyPath), cert: fs.readFileSync(certPath) } }
       : {}),
+    proxy: {
+      '/sukaketemu/api': {
+        target: process.env.VITE_BACKEND_URL || 'http://localhost:3001',
+        changeOrigin: true,
+      },
+      '/sukaketemu/sso-callback': {
+        target: process.env.VITE_BACKEND_URL || 'http://localhost:3001',
+        changeOrigin: true,
+      },
+    },
   },
   resolve: {
     alias: {

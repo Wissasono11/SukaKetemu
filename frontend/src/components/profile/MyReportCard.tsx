@@ -1,11 +1,19 @@
-import React from 'react'
-import { MapPin, Shield } from 'lucide-react'
+import React, { useState } from 'react'
+import { sileo } from 'sileo'
+import { Check, ChevronDown, ChevronUp, MapPin, Shield, X } from 'lucide-react'
 import type { UserReportItem } from '../../types/lostFound'
+import {
+  fetchReportClaims,
+  verifyHandoverOtp,
+  verifyReportClaim,
+  type ReportIncomingClaim,
+} from '../../services/claimService'
 
 interface MyReportCardProps {
   item: UserReportItem
   onOpenAiMatch?: () => void
   onNavigateToPos?: (posName: string) => void
+  onReportUpdated?: () => void
 }
 
 function formatReportedDate(rawDate: string): string {
@@ -25,8 +33,74 @@ export const MyReportCard: React.FC<MyReportCardProps> = ({
   item,
   onOpenAiMatch,
   onNavigateToPos,
+  onReportUpdated,
 }) => {
   const isLost = item.type === 'lost'
+  const canManageClaims = !isLost && item.status !== 'selesai'
+  const [showClaims, setShowClaims] = useState(false)
+  const [claims, setClaims] = useState<ReportIncomingClaim[]>([])
+  const [loadingClaims, setLoadingClaims] = useState(false)
+  const [otpInputs, setOtpInputs] = useState<Record<string, string>>({})
+
+  const loadClaims = async () => {
+    setLoadingClaims(true)
+    try {
+      const list = await fetchReportClaims(item.id)
+      setClaims(list)
+    } catch (err) {
+      sileo.error({
+        title: 'Gagal memuat klaim masuk',
+        description: err instanceof Error ? err.message : 'Coba lagi nanti.',
+      })
+    } finally {
+      setLoadingClaims(false)
+    }
+  }
+
+  const handleToggleClaims = () => {
+    const next = !showClaims
+    setShowClaims(next)
+    if (next) void loadClaims()
+  }
+
+  const handleDecision = async (claimId: string, decision: 'APPROVE' | 'REJECT') => {
+    try {
+      await verifyReportClaim(claimId, decision)
+      sileo.success({
+        title: decision === 'APPROVE' ? 'Klaim disetujui' : 'Klaim ditolak',
+        description:
+          decision === 'APPROVE'
+            ? 'Pemohon menerima tiket QR & OTP 6-digit.'
+            : 'Klaim telah ditolak.',
+      })
+      await loadClaims()
+      onReportUpdated?.()
+    } catch (err) {
+      sileo.error({
+        title: 'Verifikasi gagal',
+        description: err instanceof Error ? err.message : 'Tidak dapat memproses.',
+      })
+    }
+  }
+
+  const handleHandover = async (claimId: string) => {
+    const otp = (otpInputs[claimId] || '').trim()
+    if (!/^\d{6}$/.test(otp)) {
+      sileo.error({ title: 'OTP harus 6 digit angka' })
+      return
+    }
+    try {
+      const res = await verifyHandoverOtp({ claimId, otp })
+      sileo.success({ title: 'Serah terima selesai', description: res.message })
+      await loadClaims()
+      onReportUpdated?.()
+    } catch (err) {
+      sileo.error({
+        title: 'OTP tidak valid',
+        description: err instanceof Error ? err.message : 'Periksa kode OTP 6-digit.',
+      })
+    }
+  }
 
   return (
     <article className="px-3.5 py-3.5 bg-white flex flex-col gap-2.5 text-left">
@@ -71,13 +145,13 @@ export const MyReportCard: React.FC<MyReportCardProps> = ({
       </div>
 
       {/* Baris Status & Aksi Kontekstual */}
-      <div className="flex items-center justify-between gap-2 text-xs pl-15">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs pl-15">
         {item.status === 'cocok_ai' && (
           <>
             <span className="text-[11px] font-semibold text-[#92400E]">
               {item.statusLabel}
             </span>
-            {onOpenAiMatch && (
+            {onOpenAiMatch && isLost && (
               <button
                 type="button"
                 onClick={onOpenAiMatch}
@@ -118,7 +192,85 @@ export const MyReportCard: React.FC<MyReportCardProps> = ({
             Selesai diserahterimakan
           </span>
         )}
+
+        {canManageClaims && (
+          <button
+            type="button"
+            onClick={handleToggleClaims}
+            className="min-h-[44px] px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-[#E4F1E8] text-xs font-semibold text-[#14261B] inline-flex items-center gap-1"
+          >
+            <span>Klaim Masuk</span>
+            {showClaims ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
+        )}
       </div>
+
+      {showClaims && (
+        <div className="ml-15 p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col gap-2">
+          {loadingClaims ? (
+            <span className="text-xs text-[#44574B]">Memuat pengajuan klaim...</span>
+          ) : claims.length === 0 ? (
+            <span className="text-xs text-[#44574B]">Belum ada pengajuan klaim untuk barang ini.</span>
+          ) : (
+            claims.map((c) => (
+              <div
+                key={c.id}
+                className="p-2.5 rounded-lg bg-white border border-slate-200 flex flex-col gap-2"
+              >
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-bold text-[#14261B]">
+                    {c.claimant.name} {c.claimant.nimNip ? `(${c.claimant.nimNip})` : ''}
+                  </span>
+                  <span className="text-[11px] font-semibold text-[#155E38]">{c.status}</span>
+                </div>
+                <p className="text-xs text-[#44574B]">{c.challengeAnswer}</p>
+
+                {c.status === 'PENDING' && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleDecision(c.id, 'APPROVE')}
+                      className="min-h-[36px] px-3 py-1 rounded-lg bg-[#155E38] text-white text-xs font-bold inline-flex items-center gap-1"
+                    >
+                      <Check className="w-3.5 h-3.5" /> Setujui
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDecision(c.id, 'REJECT')}
+                      className="min-h-[36px] px-3 py-1 rounded-lg bg-red-50 text-[#B3261E] border border-red-200 text-xs font-bold inline-flex items-center gap-1"
+                    >
+                      <X className="w-3.5 h-3.5" /> Tolak
+                    </button>
+                  </div>
+                )}
+
+                {c.status === 'VERIFIED' && item.custody === 'dibawa_penemu' && (
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={otpInputs[c.id] || ''}
+                      onChange={(e) =>
+                        setOtpInputs((p) => ({ ...p, [c.id]: e.target.value }))
+                      }
+                      placeholder="OTP 6 digit pemilik"
+                      className="flex-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleHandover(c.id)}
+                      className="min-h-[36px] px-3 py-1 rounded-lg bg-[#155E38] text-white text-xs font-bold"
+                    >
+                      Validasi Serah Terima
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      )}
     </article>
   )
 }

@@ -7,19 +7,24 @@ import React, {
   useRef,
   useState,
 } from 'react'
-import { MYSUKA_DASHBOARD_URL, PORTAL_PROFILE_PLACEHOLDER } from '../config/portal'
+import { API_BASE_URL, MYSUKA_DASHBOARD_URL, PORTAL_PROFILE_PLACEHOLDER } from '../config/portal'
+import { registerUnauthorizedHandler } from '../services/apiClient'
 import { clearUserLocalData, syncActiveUserNamespace } from '../services/userDataService'
 
 export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated'
 export type AuthSource = 'mysuka' | 'local'
+export type UserRole = 'USER' | 'SATPAM' | 'ADMIN'
 
 export interface AuthSessionUser {
+  id?: string
   sub?: string
   name: string
   initials: string
   identifier: string
   affiliation: string
   statusLabel: string
+  photoUrl?: string | null
+  role?: UserRole
 }
 
 export interface AuthSessionContextValue {
@@ -30,16 +35,27 @@ export interface AuthSessionContextValue {
   showIdleWarning: boolean
   extendSession: () => Promise<void>
   dismissIdleWarning: () => void
+  refreshSession: () => Promise<void>
+  logoutLocal: () => Promise<void>
 }
 
 interface AuthMeApiResponse {
   authenticated?: boolean
   authSource?: AuthSource
   portalDashboardUrl?: string
-  user?: Partial<AuthSessionUser>
+  user?: Partial<AuthSessionUser> & {
+    nimNip?: string | null
+    photoUrl?: string | null
+    role?: UserRole
+  }
+  sessionPolicy?: {
+    idleTimeoutSec?: number
+    warningBeforeSec?: number
+    remainingIdleSec?: number | null
+  }
 }
 
-const IDLE_WARNING_DELAY_MS = 13 * 60 * 1000
+const DEFAULT_IDLE_WARNING_DELAY_MS = 28 * 60 * 1000
 
 function computeInitials(name?: string): string {
   if (!name) return ''
@@ -49,18 +65,31 @@ function computeInitials(name?: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
 }
 
-function normalizeUser(raw?: Partial<AuthSessionUser>): AuthSessionUser {
+function normalizeUser(
+  raw?: AuthMeApiResponse['user'],
+  source: AuthSource = 'mysuka'
+): AuthSessionUser {
   const name = raw?.name?.trim() || PORTAL_PROFILE_PLACEHOLDER.name
   const initials =
     raw?.initials?.trim() || computeInitials(raw?.name) || PORTAL_PROFILE_PLACEHOLDER.initials
+  const identifier =
+    raw?.identifier?.trim() || raw?.nimNip?.trim() || PORTAL_PROFILE_PLACEHOLDER.identifier
+  const statusLabel =
+    raw?.statusLabel?.trim() ||
+    (source === 'local' && raw?.role
+      ? `Akun Operasional (${raw.role})`
+      : PORTAL_PROFILE_PLACEHOLDER.statusLabel)
 
   return {
+    id: typeof raw?.id === 'string' ? raw.id : undefined,
     sub: typeof raw?.sub === 'string' && raw.sub.trim() ? raw.sub.trim() : undefined,
     name,
     initials,
-    identifier: raw?.identifier?.trim() || PORTAL_PROFILE_PLACEHOLDER.identifier,
-    affiliation: raw?.affiliation?.trim() || PORTAL_PROFILE_PLACEHOLDER.affiliation,
-    statusLabel: raw?.statusLabel?.trim() || PORTAL_PROFILE_PLACEHOLDER.statusLabel,
+    identifier,
+    affiliation: raw?.affiliation?.trim() || 'UIN Sunan Kalijaga Yogyakarta',
+    statusLabel,
+    photoUrl: raw?.photoUrl ?? null,
+    role: raw?.role,
   }
 }
 
@@ -72,6 +101,116 @@ const DEFAULT_CONTEXT_VALUE: AuthSessionContextValue = {
   showIdleWarning: false,
   extendSession: async () => undefined,
   dismissIdleWarning: () => undefined,
+  refreshSession: async () => undefined,
+  logoutLocal: async () => undefined,
+}
+
+async function fetchBootstrapSession(signal?: AbortSignal): Promise<{
+  status: AuthStatus
+  authSource: AuthSource
+  user: AuthSessionUser
+  portalDashboardUrl?: string
+  warnDelayMs?: number
+  clearLocal?: boolean
+  subKey?: string
+}> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/auth/me`, {
+      method: 'GET',
+      credentials: 'include',
+      signal,
+    })
+
+    if (response.status === 401) {
+      return {
+        status: 'unauthenticated',
+        authSource: 'mysuka',
+        user: PORTAL_PROFILE_PLACEHOLDER,
+        clearLocal: true,
+      }
+    }
+
+    const allowOfflineDemo = import.meta.env.VITE_OFFLINE_DEMO === 'true'
+    const contentType = response.headers.get('content-type') || ''
+    if (!response.ok || !contentType.includes('application/json')) {
+      return allowOfflineDemo
+        ? {
+            status: 'authenticated',
+            authSource: 'local',
+            user: PORTAL_PROFILE_PLACEHOLDER,
+          }
+        : {
+            status: 'unauthenticated',
+            authSource: 'mysuka',
+            user: PORTAL_PROFILE_PLACEHOLDER,
+            clearLocal: true,
+          }
+    }
+
+    const data = (await response.json()) as AuthMeApiResponse
+    const portalUrl =
+      data.portalDashboardUrl && typeof data.portalDashboardUrl === 'string'
+        ? data.portalDashboardUrl
+        : undefined
+
+    if (data.authenticated === false) {
+      return {
+        status: 'unauthenticated',
+        authSource: 'mysuka',
+        user: PORTAL_PROFILE_PLACEHOLDER,
+        portalDashboardUrl: portalUrl,
+        clearLocal: true,
+      }
+    }
+
+    const source: AuthSource = data.authSource === 'local' ? 'local' : 'mysuka'
+    if ((data.authenticated === true || Boolean(data.user?.id)) && data.user) {
+      const warnDelayMs =
+        data.sessionPolicy?.idleTimeoutSec && data.sessionPolicy?.warningBeforeSec
+          ? Math.max(
+              30,
+              data.sessionPolicy.idleTimeoutSec - data.sessionPolicy.warningBeforeSec
+            ) * 1000
+          : undefined
+
+      return {
+        status: 'authenticated',
+        authSource: source,
+        user: normalizeUser(data.user, source),
+        portalDashboardUrl: portalUrl,
+        warnDelayMs,
+        subKey: data.user.sub || data.user.id,
+      }
+    }
+
+    return allowOfflineDemo
+      ? {
+          status: 'authenticated',
+          authSource: 'local',
+          user: PORTAL_PROFILE_PLACEHOLDER,
+          portalDashboardUrl: portalUrl,
+        }
+      : {
+          status: 'unauthenticated',
+          authSource: 'mysuka',
+          user: PORTAL_PROFILE_PLACEHOLDER,
+          portalDashboardUrl: portalUrl,
+          clearLocal: true,
+        }
+  } catch {
+    return import.meta.env.VITE_OFFLINE_DEMO === 'true'
+      ? {
+          status: 'authenticated',
+          authSource: 'local',
+          user: PORTAL_PROFILE_PLACEHOLDER,
+        }
+      : {
+          status: 'unauthenticated',
+          authSource: 'mysuka',
+          user: PORTAL_PROFILE_PLACEHOLDER,
+          clearLocal: true,
+        }
+  }
 }
 
 const AuthSessionContext = createContext<AuthSessionContextValue>(DEFAULT_CONTEXT_VALUE)
@@ -81,6 +220,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [authSource, setAuthSource] = useState<AuthSource>('local')
   const [user, setUser] = useState<AuthSessionUser>(PORTAL_PROFILE_PLACEHOLDER)
   const [portalDashboardUrl, setPortalDashboardUrl] = useState<string>(MYSUKA_DASHBOARD_URL)
+  const [idleWarningDelayMs, setIdleWarningDelayMs] = useState<number>(DEFAULT_IDLE_WARNING_DELAY_MS)
   const [showIdleWarning, setShowIdleWarning] = useState(false)
   const idleTimerRef = useRef<number | null>(null)
 
@@ -91,98 +231,76 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [])
 
-  const scheduleIdleTimer = useCallback(() => {
-    clearIdleTimer()
-    idleTimerRef.current = window.setTimeout(() => {
-      setShowIdleWarning(true)
-    }, IDLE_WARNING_DELAY_MS)
-  }, [clearIdleTimer])
+  const scheduleIdleTimer = useCallback(
+    (delayMs = idleWarningDelayMs) => {
+      clearIdleTimer()
+      idleTimerRef.current = window.setTimeout(() => {
+        setShowIdleWarning(true)
+      }, delayMs)
+    },
+    [clearIdleTimer, idleWarningDelayMs]
+  )
+
+  const applySessionResult = useCallback(
+    async (
+      result: {
+        status: AuthStatus
+        authSource: AuthSource
+        user: AuthSessionUser
+        portalDashboardUrl?: string
+        warnDelayMs?: number
+        clearLocal?: boolean
+        subKey?: string
+      },
+      signal?: AbortSignal
+    ) => {
+      if (signal?.aborted) return
+      if (result.clearLocal) {
+        await clearUserLocalData()
+        if (signal?.aborted) return
+      }
+      if (result.subKey) {
+        await syncActiveUserNamespace(result.subKey)
+        if (signal?.aborted) return
+      }
+      if (result.portalDashboardUrl) {
+        setPortalDashboardUrl(result.portalDashboardUrl)
+      }
+      if (result.warnDelayMs) {
+        setIdleWarningDelayMs(result.warnDelayMs)
+      }
+      setUser(result.user)
+      setAuthSource(result.authSource)
+      setStatus(result.status)
+    },
+    []
+  )
+
+  const refreshSession = useCallback(async () => {
+    const result = await fetchBootstrapSession()
+    await applySessionResult(result)
+  }, [applySessionResult])
 
   useEffect(() => {
-    let isCancelled = false
     const controller = new AbortController()
-
-    async function bootstrapSession() {
-      try {
-        const response = await fetch(`${import.meta.env.BASE_URL}api/auth/me`, {
-          method: 'GET',
-          credentials: 'include',
-          signal: controller.signal,
-        })
-
-        if (isCancelled) return
-
-        if (response.status === 401) {
-          await clearUserLocalData()
-          if (isCancelled) return
-          setUser(PORTAL_PROFILE_PLACEHOLDER)
-          setAuthSource('mysuka')
-          setStatus('unauthenticated')
-          return
-        }
-
-        if (!response.ok) {
-          // Backend unavailable (404 / 5xx): keep local data intact and fall back to placeholder
-          setUser(PORTAL_PROFILE_PLACEHOLDER)
-          setAuthSource('local')
-          setStatus('authenticated')
-          return
-        }
-
-        const contentType = response.headers.get('content-type') || ''
-        if (!contentType.includes('application/json')) {
-          // SPA HTML fallback when API route is not mounted
-          setUser(PORTAL_PROFILE_PLACEHOLDER)
-          setAuthSource('local')
-          setStatus('authenticated')
-          return
-        }
-
-        const data = (await response.json()) as AuthMeApiResponse
-        if (isCancelled) return
-
-        if (data.portalDashboardUrl && typeof data.portalDashboardUrl === 'string') {
-          setPortalDashboardUrl(data.portalDashboardUrl)
-        }
-
-        if (data.authenticated === false) {
-          await clearUserLocalData()
-          if (isCancelled) return
-          setUser(PORTAL_PROFILE_PLACEHOLDER)
-          setAuthSource('mysuka')
-          setStatus('unauthenticated')
-          return
-        }
-
-        if (data.authenticated === true && data.user) {
-          if (data.user.sub) {
-            await syncActiveUserNamespace(data.user.sub)
-            if (isCancelled) return
-          }
-          setUser(normalizeUser(data.user))
-          setAuthSource(data.authSource === 'local' ? 'local' : 'mysuka')
-          setStatus('authenticated')
-          return
-        }
-
-        setUser(PORTAL_PROFILE_PLACEHOLDER)
-        setAuthSource('local')
-        setStatus('authenticated')
-      } catch {
-        if (isCancelled) return
-        // Network failure or abort: do NOT clear local data; allow standalone PWA preview
-        setUser(PORTAL_PROFILE_PLACEHOLDER)
-        setAuthSource('local')
-        setStatus('authenticated')
-      }
-    }
-
-    void bootstrapSession()
-
+    void fetchBootstrapSession(controller.signal).then((result) =>
+      applySessionResult(result, controller.signal)
+    )
     return () => {
-      isCancelled = true
       controller.abort()
     }
+  }, [applySessionResult])
+
+  useEffect(() => {
+    registerUnauthorizedHandler(() => {
+      void clearUserLocalData().finally(() => {
+        setShowIdleWarning(false)
+        setUser(PORTAL_PROFILE_PLACEHOLDER)
+        setAuthSource('mysuka')
+        setStatus('unauthenticated')
+      })
+    })
+    return () => registerUnauthorizedHandler(null)
   }, [])
 
   useEffect(() => {
@@ -212,7 +330,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const extendSession = useCallback(async () => {
     try {
-      const response = await fetch(`${import.meta.env.BASE_URL}api/auth/refresh`, {
+      const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
         method: 'POST',
         credentials: 'include',
       })
@@ -236,6 +354,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     scheduleIdleTimer()
   }, [scheduleIdleTimer])
 
+  const logoutLocal = useCallback(async () => {
+    try {
+      await fetch(`${API_BASE_URL}/auth/local-logout`, {
+        method: 'POST',
+        credentials: 'include',
+      })
+    } catch {
+      // Clear local session state even if network request fails
+    } finally {
+      await clearUserLocalData()
+      setShowIdleWarning(false)
+      setUser(PORTAL_PROFILE_PLACEHOLDER)
+      setAuthSource('mysuka')
+      setStatus('unauthenticated')
+    }
+  }, [])
+
   const value = useMemo<AuthSessionContextValue>(
     () => ({
       status,
@@ -245,8 +380,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       showIdleWarning,
       extendSession,
       dismissIdleWarning,
+      refreshSession,
+      logoutLocal,
     }),
-    [status, authSource, user, portalDashboardUrl, showIdleWarning, extendSession, dismissIdleWarning]
+    [
+      status,
+      authSource,
+      user,
+      portalDashboardUrl,
+      showIdleWarning,
+      extendSession,
+      dismissIdleWarning,
+      refreshSession,
+      logoutLocal,
+    ]
   )
 
   return <AuthSessionContext.Provider value={value}>{children}</AuthSessionContext.Provider>

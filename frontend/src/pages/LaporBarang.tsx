@@ -8,6 +8,7 @@ import { WizardStep1 } from '../components/lapor/WizardStep1'
 import { WizardStep2 } from '../components/lapor/WizardStep2'
 import { WizardStep3 } from '../components/lapor/WizardStep3'
 import { submitReport } from '../services/reportService'
+import { isNetworkError } from '../services/apiClient'
 import { enqueueOfflineReport } from '../services/offlineSyncService'
 import { addMyReportFromSubmission } from '../services/userDataService'
 
@@ -45,6 +46,8 @@ export const LaporBarang: React.FC<LaporBarangProps> = ({
   const [ruangan, setRuangan] = useState(
     initialLocation?.ruangan || (isFound ? 'Pos Satpam' : 'Lobby')
   )
+  const [roomId, setRoomId] = useState<string | undefined>(undefined)
+  const [custodyRoomId, setCustodyRoomId] = useState<string | undefined>(undefined)
   const [qrCheckpointCode, setQrCheckpointCode] = useState<string | undefined>(undefined)
 
   // Step 2 State
@@ -91,6 +94,8 @@ export const LaporBarang: React.FC<LaporBarangProps> = ({
       category,
       description: description.trim(),
       location: { gedung, lantai, ruangan },
+      roomId,
+      custodyRoomId: custodyStatus === 'satpam' ? custodyRoomId : undefined,
       qrCheckpointCode,
       custody: (custodyStatus === 'satpam' ? 'pos_satpam' : 'dibawa_penemu') as 'pos_satpam' | 'dibawa_penemu',
       posId: custodyStatus === 'satpam' ? posSatpam : undefined,
@@ -130,6 +135,12 @@ export const LaporBarang: React.FC<LaporBarangProps> = ({
         else onBack()
       }, 1500)
     } catch (err) {
+      if (navigator.onLine && !isNetworkError(err)) {
+        const msg = err instanceof Error ? err.message : 'Gagal mengirim laporan ke server.'
+        setSubmitError(msg)
+        sileo.error({ title: 'Laporan ditolak server', description: msg })
+        return
+      }
       console.warn('Network submit failed, enqueueing to IndexedDB offline storage:', err)
       try {
         const offlineId = await enqueueOfflineReport(reportPayload)
@@ -233,6 +244,7 @@ export const LaporBarang: React.FC<LaporBarangProps> = ({
                   onLantaiChange={setLantai}
                   ruangan={ruangan}
                   onRuanganChange={setRuangan}
+                  onRoomIdChange={setRoomId}
                   onQrCheckpointChange={setQrCheckpointCode}
                   onNext={() => setCurrentStep(2)}
                 />
@@ -259,6 +271,7 @@ export const LaporBarang: React.FC<LaporBarangProps> = ({
                   onCustodyChange={setCustodyStatus}
                   posSatpam={posSatpam}
                   onPosSatpamChange={setPosSatpam}
+                  onCustodyRoomIdChange={setCustodyRoomId}
                   secretFeature={secretFeature}
                   onSecretFeatureChange={setSecretFeature}
                   contactPhone={contactPhone}

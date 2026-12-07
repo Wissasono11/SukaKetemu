@@ -11,6 +11,7 @@ import {
 import { Toaster } from 'sileo'
 import BerandaUtama from './pages/BerandaUtama'
 import AuthErrorPage from './pages/AuthErrorPage'
+import StaffLoginPage from './pages/StaffLoginPage'
 import UnauthenticatedPage from './pages/UnauthenticatedPage'
 import { AuthProvider, useAuthSession } from './hooks/useAuthSession'
 import { IdleWarningModal } from './components/auth/IdleWarningModal'
@@ -114,6 +115,7 @@ function App() {
           <Route path="/" element={<DashboardRoute />} />
           <Route path="/dashboard" element={<DashboardRoute />} />
           <Route path="/lapor" element={<LaporRoute />} />
+          <Route path="/staff-login" element={<StaffLoginPage />} />
           <Route path="/auth-error" element={<AuthErrorPage />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>

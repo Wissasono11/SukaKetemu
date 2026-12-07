@@ -3,6 +3,7 @@ import { sileo } from 'sileo'
 import { X, ShieldCheck, FileCheck, CheckCircle2, Loader2 } from 'lucide-react'
 import type { ClaimTicket } from '../../types/lostFound'
 import { INITIAL_CLAIM_TICKETS } from '../../data/mockItems'
+import { cancelPendingClaim } from '../../services/claimService'
 import { ClaimTicketCard } from './claim/ClaimTicketCard'
 import { ClaimHistoryCard } from './claim/ClaimHistoryCard'
 import { ClaimTicketSkeleton } from './claim/ClaimTicketSkeleton'
@@ -76,9 +77,10 @@ const CekKlaimModalContent: React.FC<CekKlaimModalProps> = ({
     (t) => t.status === 'completed' || t.status === 'cancelled'
   )
 
-  const handleCancelClaim = (ticketId: string) => {
+  const handleCancelClaim = async (ticketId: string) => {
     setIsCancelling(true)
-    setTimeout(() => {
+    try {
+      await cancelPendingClaim(ticketId)
       setTickets((prev) =>
         prev.map((t) =>
           t.id === ticketId
@@ -86,13 +88,19 @@ const CekKlaimModalContent: React.FC<CekKlaimModalProps> = ({
             : t
         )
       )
-      setIsCancelling(false)
       setCancelModalTicketId(null)
       sileo.info({
         title: 'Tiket klaim dibatalkan',
         description: 'Tiket dipindahkan ke riwayat. Anda dapat mengklaim ulang kapan saja.',
       })
-    }, 500)
+    } catch (err) {
+      sileo.error({
+        title: 'Gagal membatalkan klaim',
+        description: err instanceof Error ? err.message : 'Coba beberapa saat lagi.',
+      })
+    } finally {
+      setIsCancelling(false)
+    }
   }
 
   const renderEmptyState = (icon: React.ReactNode, title: string, desc: string) => (
@@ -177,7 +185,7 @@ const CekKlaimModalContent: React.FC<CekKlaimModalProps> = ({
           ) : (
             activeTickets.map((ticket) => (
               <ClaimTicketCard
-                key={ticket.id}
+                key={`${ticket.id}:${ticket.otpExpiresInSeconds ?? ''}`}
                 ticket={ticket}
                 onNavigateToPos={(pos) => {
                   onClose()

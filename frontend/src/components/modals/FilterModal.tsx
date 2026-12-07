@@ -12,6 +12,8 @@ import {
 import type {
   FilterCriteria,
   DateRangeOption,
+  LostFoundItem,
+  PosSatpamInfo,
 } from '../../types/lostFound'
 import {
   CATEGORIES,
@@ -30,6 +32,8 @@ interface FilterModalProps {
   onApply: (criteria: FilterCriteria) => void
   onReset: () => void
   searchQuery?: string
+  items?: LostFoundItem[]
+  posList?: PosSatpamInfo[]
 }
 
 const DATE_OPTIONS: { id: DateRangeOption; label: string }[] = [
@@ -57,6 +61,8 @@ const FilterModalContent: React.FC<FilterModalProps> = ({
   onApply,
   onReset,
   searchQuery = '',
+  items = INITIAL_ITEMS,
+  posList = POS_SATPAM_LIST,
 }) => {
   const [temp, setTemp] = useState<FilterCriteria>(currentCriteria)
   const { containerRef, handleBackdropMouseDown } = useDialogA11y(true, onClose)
@@ -66,12 +72,12 @@ const FilterModalContent: React.FC<FilterModalProps> = ({
   ).length
 
   const previewMatches = useMemo(() => {
-    return filterLostFoundItems(INITIAL_ITEMS, temp, searchQuery)
-  }, [temp, searchQuery])
+    return filterLostFoundItems(items, temp, searchQuery)
+  }, [items, temp, searchQuery])
 
   const storageOptions = [
     { id: 'all', name: 'Semua Titik Penyimpanan', detail: 'Semua pos satpam & penemu', icon: LayoutGrid },
-    ...POS_SATPAM_LIST.map((pos) => ({
+    ...posList.map((pos) => ({
       id: pos.id,
       name: pos.name,
       detail: `${pos.code} • ${pos.location.split(',')[0]}`,

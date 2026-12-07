@@ -1,13 +1,23 @@
 import { db, ensureDbSeeded } from '../db/offlineDb'
 import type { ClaimTicket, UserReportItem, ItemCategory } from '../types/lostFound'
 import { INITIAL_CLAIM_TICKETS, MY_USER_REPORTS } from '../data/mockItems'
-import type { CreateReportPayload } from './reportService'
+import { fetchMyClaimsFromApi } from './claimService'
+import { fetchMyReportsFromApi, type CreateReportPayload } from './reportService'
 
-// Claim Tickets Persistence
+// Claim Tickets Persistence (API-first with Dexie offline fallback)
 export async function getClaimTickets(): Promise<ClaimTicket[]> {
-  await ensureDbSeeded()
-  const tickets = await db.claimTickets.toArray()
-  return tickets.length > 0 ? tickets : INITIAL_CLAIM_TICKETS
+  try {
+    const apiTickets = await fetchMyClaimsFromApi()
+    await db.claimTickets.clear()
+    if (apiTickets.length > 0) {
+      await db.claimTickets.bulkPut(apiTickets)
+    }
+    return apiTickets
+  } catch {
+    await ensureDbSeeded()
+    const tickets = await db.claimTickets.toArray()
+    return tickets.length > 0 ? tickets : INITIAL_CLAIM_TICKETS
+  }
 }
 
 export async function saveClaimTicket(ticket: ClaimTicket): Promise<void> {
@@ -24,14 +34,22 @@ export async function updateClaimTicketStatus(
   await db.claimTickets.update(ticketId, { status, statusLabel })
 }
 
-// User Reports Persistence
+// User Reports Persistence (API-first with Dexie offline fallback)
 export async function getMyReports(): Promise<UserReportItem[]> {
-  await ensureDbSeeded()
-  const reports = await db.myReports.toArray()
-  // Return sorted newest first
-  return reports.length > 0
-    ? reports.sort((a, b) => new Date(b.reportedDate).getTime() - new Date(a.reportedDate).getTime())
-    : MY_USER_REPORTS
+  try {
+    const apiReports = await fetchMyReportsFromApi()
+    await db.myReports.clear()
+    if (apiReports.length > 0) {
+      await db.myReports.bulkPut(apiReports)
+    }
+    return apiReports
+  } catch {
+    await ensureDbSeeded()
+    const reports = await db.myReports.toArray()
+    return reports.length > 0
+      ? reports.sort((a, b) => new Date(b.reportedDate).getTime() - new Date(a.reportedDate).getTime())
+      : MY_USER_REPORTS
+  }
 }
 
 export async function addMyReportFromSubmission(

@@ -9,6 +9,7 @@ import {
   PanelLeftOpen,
   ChevronUp,
   ArrowLeft,
+  LogOut,
   ShieldCheck,
   X,
 } from 'lucide-react'
@@ -56,7 +57,9 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   isCollapsed,
   onToggleCollapse,
 }) => {
-  const { user, portalDashboardUrl } = useAuthSession()
+  const { user, authSource, portalDashboardUrl, logoutLocal } = useAuthSession()
+  const isStaffLocal =
+    authSource === 'local' && (user.role === 'SATPAM' || user.role === 'ADMIN')
   const [isAccountOpen, setIsAccountOpen] = useState(false)
   const { containerRef: accountRef, handleBackdropMouseDown: handleAccountBackdrop } = useDialogA11y(
     isAccountOpen,
@@ -293,13 +296,27 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
               >
                 Tutup
               </button>
-              <a
-                href={portalDashboardUrl}
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] text-xs font-bold text-white inline-flex items-center gap-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] focus-visible:ring-offset-2"
-              >
-                <ArrowLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>Kembali ke My-SUKA</span>
-              </a>
+              {isStaffLocal ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsAccountOpen(false)
+                    void logoutLocal()
+                  }}
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-xs font-bold text-white inline-flex items-center gap-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
+                >
+                  <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Keluar Akun</span>
+                </button>
+              ) : (
+                <a
+                  href={portalDashboardUrl}
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] text-xs font-bold text-white inline-flex items-center gap-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] focus-visible:ring-offset-2"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Kembali ke My-SUKA</span>
+                </a>
+              )}
             </div>
           </div>
         </div>

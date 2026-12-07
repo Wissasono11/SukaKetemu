@@ -21,6 +21,7 @@ interface WizardStep1Props {
   onLantaiChange: (val: string) => void
   ruangan: string
   onRuanganChange: (val: string) => void
+  onRoomIdChange?: (roomId: string | undefined) => void
   onQrCheckpointChange?: (code: string | undefined) => void
   onNext: () => void
 }
@@ -42,6 +43,7 @@ export const WizardStep1: React.FC<WizardStep1Props> = ({
   onLantaiChange,
   ruangan,
   onRuanganChange,
+  onRoomIdChange,
   onQrCheckpointChange,
   onNext,
 }) => {
@@ -67,10 +69,9 @@ export const WizardStep1: React.FC<WizardStep1Props> = ({
           </label>
           <input
             id="time-lost"
-            type="text"
+            type="datetime-local"
             value={timeLost}
             onChange={(e) => onTimeLostChange(e.target.value)}
-            placeholder="Contoh: Hari ini, ~14:15 WIB setelah kuliah"
             className="w-full bg-slate-50 text-[#14261B] rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#155E38]/20 border border-slate-200"
           />
         </div>
@@ -100,6 +101,7 @@ export const WizardStep1: React.FC<WizardStep1Props> = ({
         onLantaiChange={onLantaiChange}
         ruangan={ruangan}
         onRuanganChange={onRuanganChange}
+        onRoomIdChange={onRoomIdChange}
         onQrCheckpointChange={onQrCheckpointChange}
       />
 

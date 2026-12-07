@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState, lazy, Suspense } from 'react'
 import { MapPin, Scan, CheckCircle2, Loader2 } from 'lucide-react'
-import { getGedungList, getLantaiList, getRuanganList } from '../../data/locations'
+import { CAMPUS_LOCATIONS } from '../../data/locations'
+import { fetchLocationsHierarchy, type LocationOption } from '../../services/locationService'
 
 const LocationQrScanner = lazy(() =>
   import('./LocationQrScanner').then((m) => ({ default: m.LocationQrScanner }))
@@ -14,6 +15,7 @@ interface LocationPickerBoxProps {
   onLantaiChange: (val: string) => void
   ruangan: string
   onRuanganChange: (val: string) => void
+  onRoomIdChange?: (roomId: string | undefined) => void
   onQrCheckpointChange?: (code: string | undefined) => void
 }
 
@@ -25,8 +27,10 @@ export const LocationPickerBox: React.FC<LocationPickerBoxProps> = ({
   onLantaiChange,
   ruangan,
   onRuanganChange,
+  onRoomIdChange,
   onQrCheckpointChange,
 }) => {
+  const [locations, setLocations] = useState<LocationOption[]>(CAMPUS_LOCATIONS)
   const [showLocationPicker, setShowLocationPicker] = useState(false)
   const [showQrScanner, setShowQrScanner] = useState(false)
 
@@ -35,40 +39,68 @@ export const LocationPickerBox: React.FC<LocationPickerBoxProps> = ({
   const noticeTimer = useRef<number | undefined>(undefined)
 
   useEffect(() => {
-    return () => window.clearTimeout(noticeTimer.current)
-  }, [])
+    let active = true
+    void fetchLocationsHierarchy().then((loaded) => {
+      if (!active || loaded.length === 0) return
+      setLocations(loaded)
+      const current = loaded.find(
+        (l) => l.gedung === gedung && l.lantai === lantai && l.ruangan === ruangan
+      )
+      if (current?.roomId) {
+        onRoomIdChange?.(current.roomId)
+      }
+    })
+    return () => {
+      active = false
+      window.clearTimeout(noticeTimer.current)
+    }
+  }, [gedung, lantai, ruangan, onRoomIdChange])
 
-  // Daftar pilihan dropdown diambil dari master data lokasi (src/data/locations.ts)
-  const gedungOptions = getGedungList()
-  const lantaiOptions = getLantaiList(gedung)
-  const ruanganOptions = getRuanganList(gedung, lantai)
+  const gedungOptions = [...new Set(locations.map((l) => l.gedung))]
+  const lantaiOptions = [...new Set(locations.filter((l) => l.gedung === gedung).map((l) => l.lantai))]
+  const ruanganOptions = locations
+    .filter((l) => l.gedung === gedung && l.lantai === lantai)
+    .map((l) => l.ruangan)
+
+  const syncRoomId = (g: string, l: string, r: string) => {
+    const matched = locations.find((loc) => loc.gedung === g && loc.lantai === l && loc.ruangan === r)
+    onRoomIdChange?.(matched?.roomId)
+  }
 
   // Ganti gedung -> lantai & ruangan ikut menyesuaikan ke pilihan pertama yang tersedia
   const handleGedungChange = (newGedung: string) => {
-    const newLantai = getLantaiList(newGedung)[0] ?? ''
+    const newLantai = locations.find((l) => l.gedung === newGedung)?.lantai ?? ''
+    const newRuangan =
+      locations.find((l) => l.gedung === newGedung && l.lantai === newLantai)?.ruangan ?? ''
     onGedungChange(newGedung)
     onLantaiChange(newLantai)
-    onRuanganChange(getRuanganList(newGedung, newLantai)[0] ?? '')
+    onRuanganChange(newRuangan)
+    syncRoomId(newGedung, newLantai, newRuangan)
     onQrCheckpointChange?.(undefined)
   }
 
   // Ganti lantai -> ruangan ikut menyesuaikan
   const handleLantaiChange = (newLantai: string) => {
+    const newRuangan =
+      locations.find((l) => l.gedung === gedung && l.lantai === newLantai)?.ruangan ?? ''
     onLantaiChange(newLantai)
-    onRuanganChange(getRuanganList(gedung, newLantai)[0] ?? '')
+    onRuanganChange(newRuangan)
+    syncRoomId(gedung, newLantai, newRuangan)
     onQrCheckpointChange?.(undefined)
   }
 
   const handleRuanganChange = (newRuangan: string) => {
     onRuanganChange(newRuangan)
+    syncRoomId(gedung, lantai, newRuangan)
     onQrCheckpointChange?.(undefined)
   }
 
   const handleLocationScan = useCallback(
-    (location: { id: string; gedung: string; lantai: string; ruangan: string }) => {
+    (location: LocationOption) => {
       onGedungChange(location.gedung)
       onLantaiChange(location.lantai)
       onRuanganChange(location.ruangan)
+      onRoomIdChange?.(location.roomId)
       onQrCheckpointChange?.(location.id)
       setShowQrScanner(false)
 
@@ -76,7 +108,7 @@ export const LocationPickerBox: React.FC<LocationPickerBoxProps> = ({
       window.clearTimeout(noticeTimer.current)
       noticeTimer.current = window.setTimeout(() => setScanNotice(''), 3500)
     },
-    [onGedungChange, onLantaiChange, onRuanganChange, onQrCheckpointChange]
+    [onGedungChange, onLantaiChange, onRuanganChange, onRoomIdChange, onQrCheckpointChange]
   )
 
   return (
