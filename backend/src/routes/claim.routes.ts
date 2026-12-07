@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { Router, Response } from 'express';
 import { z } from 'zod';
-import { ClaimStatus, CustodyStatus, ReportStatus, Role } from '@prisma/client';
+import { ClaimStatus, CustodyStatus, ReportStatus, ReportType, Role } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { redis, REDIS_KEYS } from '../lib/redis';
 import { authenticate, AuthRequest, rateLimit } from '../middlewares/auth.middleware';
@@ -23,19 +23,29 @@ function safeCompareOtp(expected: string, provided: string): boolean {
   return crypto.timingSafeEqual(a, b);
 }
 
-async function issueHandoverTicket(claimId: string, reportId: string, claimantId: string) {
-  const qrTicketToken = `SKT-TKT-${crypto.randomBytes(16).toString('base64url')}`;
-  const otp = String(crypto.randomInt(100000, 1000000));
+function generateHandoverTicketValues() {
+  return {
+    qrTicketToken: `SKT-TKT-${crypto.randomBytes(16).toString('base64url')}`,
+    otp: String(crypto.randomInt(100000, 1000000)),
+  };
+}
 
+async function storeHandoverTicket(
+  claimId: string,
+  reportId: string,
+  claimantId: string,
+  ticket = generateHandoverTicketValues()
+) {
   const payload: StoredOtpTicket = {
-    otp,
-    qrTicketToken,
+    otp: ticket.otp,
+    qrTicketToken: ticket.qrTicketToken,
     reportId,
     claimantId,
   };
 
   await redis.set(REDIS_KEYS.otp(claimId), payload, { ex: OTP_TTL_SEC });
-  return { qrTicketToken, otp, expiresInSeconds: OTP_TTL_SEC };
+  await redis.del(REDIS_KEYS.otpFail(claimId));
+  return { ...ticket, expiresInSeconds: OTP_TTL_SEC };
 }
 
 // 1. POST /reports/:reportId/claims — Mengajukan klaim dengan deskripsi ciri khas (FR-05.2)
@@ -59,11 +69,14 @@ router.post(
 
       const report = await prisma.report.findUnique({
         where: { id: reportId },
-        select: { id: true, userId: true, status: true },
+        select: { id: true, userId: true, type: true, status: true },
       });
 
       if (!report) {
         return res.status(404).json({ message: 'Laporan tidak ditemukan' });
+      }
+      if (report.type !== ReportType.FOUND) {
+        return res.status(400).json({ message: 'Klaim hanya dapat diajukan untuk laporan barang temuan' });
       }
       if (report.userId === claimantId) {
         return res.status(400).json({ message: 'Anda tidak dapat mengklaim laporan Anda sendiri' });
@@ -300,31 +313,25 @@ router.patch(
         });
       }
 
-      // APPROVE -> pastikan belum ada klaim VERIFIED lain untuk mencegah klaim ganda
-      const existingVerified = await prisma.claim.findFirst({
-        where: {
-          reportId: claim.reportId,
-          status: ClaimStatus.VERIFIED,
-        },
-      });
-      if (existingVerified) {
-        return res.status(409).json({
-          message: 'Laporan ini sudah memiliki klaim terverifikasi yang menunggu serah terima',
-        });
-      }
-
-      const ticket = await issueHandoverTicket(
-        claim.id,
-        claim.reportId,
-        claim.claimantId
-      );
+      // APPROVE -> cek & kunci status atomik di dalam transaksi DB untuk mencegah TOCTOU
+      const ticketValues = generateHandoverTicketValues();
 
       const updatedClaim = await prisma.$transaction(async (db) => {
+        const existingVerified = await db.claim.findFirst({
+          where: {
+            reportId: claim.reportId,
+            status: ClaimStatus.VERIFIED,
+          },
+        });
+        if (existingVerified) {
+          throw new Error('ALREADY_VERIFIED');
+        }
+
         const verified = await db.claim.update({
-          where: { id: claim.id },
+          where: { id: claim.id, status: ClaimStatus.PENDING },
           data: {
             status: ClaimStatus.VERIFIED,
-            qrTicketToken: ticket.qrTicketToken,
+            qrTicketToken: ticketValues.qrTicketToken,
           },
         });
 
@@ -346,14 +353,20 @@ router.patch(
         return verified;
       });
 
+      await storeHandoverTicket(claim.id, claim.reportId, claim.claimantId, ticketValues);
+
       return res.status(200).json({
         message: 'Klaim disetujui. Tiket QR dan OTP 6-digit (5 menit) telah diterbitkan untuk pemohon.',
         data: updatedClaim,
       });
     } catch (error) {
+      if (error instanceof Error && error.message === 'ALREADY_VERIFIED') {
+        return res.status(409).json({
+          message: 'Laporan ini sudah memiliki klaim terverifikasi yang menunggu serah terima',
+        });
+      }
       return res.status(400).json({
         message: 'Gagal memverifikasi klaim',
-        error: error instanceof Error ? error.message : 'Bad Request',
       });
     }
   }
@@ -434,7 +447,7 @@ router.post(
         });
       }
 
-      const ticket = await issueHandoverTicket(claim.id, claim.reportId, claim.claimantId);
+      const ticket = await storeHandoverTicket(claim.id, claim.reportId, claim.claimantId);
       await prisma.claim.update({
         where: { id: claim.id },
         data: { qrTicketToken: ticket.qrTicketToken },
@@ -520,12 +533,23 @@ router.post(
       if (qrTicketToken && stored.qrTicketToken !== qrTicketToken) {
         return res.status(400).json({ message: 'Token QR tidak cocok dengan sesi OTP aktif' });
       }
+      const failKey = REDIS_KEYS.otpFail(claim.id);
       if (!safeCompareOtp(stored.otp, otp)) {
+        const failCount = await redis.incr(failKey);
+        if (failCount === 1) {
+          await redis.expire(failKey, OTP_TTL_SEC);
+        }
+        if (failCount >= 5) {
+          await Promise.all([redis.del(otpKey), redis.del(failKey)]);
+          return res.status(400).json({
+            message: 'Terlalu banyak percobaan OTP salah. Minta pemohon memperbarui tiket OTP.',
+          });
+        }
         return res.status(400).json({ message: 'Kode OTP 6-digit salah' });
       }
 
-      // Hapus OTP segera (one-time use) sebelum finalisasi transaksi DB
-      await redis.del(otpKey);
+      // Hapus OTP & counter gagal segera (one-time use) sebelum finalisasi transaksi DB
+      await Promise.all([redis.del(otpKey), redis.del(failKey)]);
 
       const completed = await prisma.$transaction(async (db) => {
         const updatedClaim = await db.claim.update({
@@ -557,5 +581,51 @@ router.post(
     }
   }
 );
+
+// 8. DELETE /claims/:id — Pemohon membatalkan klaim berstatus PENDING
+router.delete('/claims/:id', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const claimId = String(req.params.id || '');
+    const claim = await prisma.claim.findUnique({
+      where: { id: claimId },
+      select: { id: true, reportId: true, claimantId: true, status: true },
+    });
+
+    if (!claim) {
+      return res.status(404).json({ message: 'Klaim tidak ditemukan' });
+    }
+    if (claim.claimantId !== req.user!.userId) {
+      return res.status(403).json({
+        error: 'access_denied',
+        message: 'Anda tidak berwenang membatalkan klaim ini',
+      });
+    }
+    if (claim.status !== ClaimStatus.PENDING) {
+      return res.status(409).json({
+        message: `Klaim berstatus ${claim.status} tidak dapat dibatalkan`,
+      });
+    }
+
+    await prisma.$transaction(async (db) => {
+      await db.claim.delete({ where: { id: claim.id } });
+      const activeRemaining = await db.claim.count({
+        where: {
+          reportId: claim.reportId,
+          status: { in: [ClaimStatus.PENDING, ClaimStatus.VERIFIED] },
+        },
+      });
+      if (activeRemaining === 0) {
+        await db.report.update({
+          where: { id: claim.reportId },
+          data: { status: ReportStatus.OPEN },
+        });
+      }
+    });
+
+    return res.status(200).json({ message: 'Pengajuan klaim dibatalkan' });
+  } catch {
+    return res.status(500).json({ message: 'Gagal membatalkan klaim' });
+  }
+});
 
 export default router;

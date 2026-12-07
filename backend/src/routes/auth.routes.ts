@@ -82,10 +82,7 @@ export async function ssoCallbackHandler(req: Request, res: Response) {
     const txCookie = req.cookies?.[TX_COOKIE];
 
     if (!code || !state || !txCookie) {
-      return res.status(400).json({
-        error: 'invalid_request',
-        error_description: 'Parameter autentikasi SSO tidak lengkap.',
-      });
+      return res.redirect('/sukaketemu/auth-error?reason=missing_token');
     }
 
     // Ambil dan langsung hapus transaksi state (sekali pakai)
@@ -99,10 +96,7 @@ export async function ssoCallbackHandler(req: Request, res: Response) {
     res.clearCookie(TX_COOKIE, { path: SESSION_COOKIE_PATH });
 
     if (!tx || tx.txBinding !== txCookie) {
-      return res.status(400).json({
-        error: 'invalid_grant',
-        error_description: 'State SSO tidak valid atau kedaluwarsa.',
-      });
+      return res.redirect('/sukaketemu/auth-error?reason=invalid_token');
     }
 
     // Tukar code server-to-server & verifikasi Handoff JWT RS256
@@ -167,10 +161,7 @@ export async function ssoCallbackHandler(req: Request, res: Response) {
     });
 
     if (!user.isActive) {
-      return res.status(403).json({
-        error: 'access_denied',
-        error_description: 'Akun lokal tidak aktif pada layanan SukaKetemu.',
-      });
+      return res.redirect('/sukaketemu/auth-error?reason=unauthorized');
     }
 
     // Buat sesi lokal server-side (authSource ditetapkan mutlak oleh backend)
@@ -186,15 +177,11 @@ export async function ssoCallbackHandler(req: Request, res: Response) {
     return res.redirect(tx.returnTo);
   } catch (err) {
     if (err instanceof SsoError) {
-      return res.status(err.statusCode).json({
-        error: err.errorCode,
-        error_description: err.errorDescription,
-      });
+      const reason =
+        err.errorCode === 'access_denied' ? 'unauthorized' : 'invalid_token';
+      return res.redirect(`/sukaketemu/auth-error?reason=${reason}`);
     }
-    return res.status(400).json({
-      error: 'invalid_grant',
-      error_description: 'Authorization code is invalid or expired.',
-    });
+    return res.redirect('/sukaketemu/auth-error?reason=sso_failed');
   }
 }
 
@@ -218,9 +205,10 @@ router.post(
       const claims = await verifyBackchannelLogoutJwt(logoutToken);
 
       // Proses idempotent: cek jti agar event berulang tetap mengembalikan 200 OK
+      const logoutJtiTtl = Math.max(claims.exp - Math.floor(Date.now() / 1000), 60);
       const isNewEvent = await redis.set(REDIS_KEYS.ssoJti(`logout:${claims.jti}`), '1', {
         nx: true,
-        ex: 300,
+        ex: logoutJtiTtl,
       });
 
       if (isNewEvent) {
@@ -311,12 +299,17 @@ router.post('/local-logout', authenticate, async (req: AuthRequest, res: Respons
   return res.status(200).json({ message: 'Sesi lokal berhasil diakhiri' });
 });
 
-// 6. Profil & Konteks Sesi untuk Dashboard Frontend
+// 6. Refresh Sesi (memperbarui lastActivityAt & ping My-SUKA)
+router.post('/refresh', authenticate, (_req: AuthRequest, res: Response) => {
+  return res.status(200).json({ authenticated: true });
+});
+
+// 7. Profil & Konteks Sesi untuk Dashboard Frontend
 router.get('/me', authenticate, async (req: AuthRequest, res: Response) => {
   const [user, session] = await Promise.all([
     prisma.user.findUnique({
       where: { id: req.user!.userId },
-      select: { id: true, name: true, nimNip: true, photoUrl: true, role: true },
+      select: { id: true, mysukaUserId: true, name: true, nimNip: true, photoUrl: true, role: true },
     }),
     redis.get<LocalSession>(REDIS_KEYS.session(req.user!.sid)),
   ]);
@@ -334,7 +327,15 @@ router.get('/me', authenticate, async (req: AuthRequest, res: Response) => {
 
   const issuer = process.env.MYSUKA_ISSUER || 'https://mysuka.web.id';
   return res.status(200).json({
-    user,
+    authenticated: true,
+    user: {
+      id: user.id,
+      sub: user.mysukaUserId ?? user.id,
+      name: user.name,
+      nimNip: user.nimNip,
+      photoUrl: user.photoUrl,
+      role: user.role,
+    },
     authSource: req.user!.authSource, // Frontend memakai ini untuk label tombol Kembali vs Logout
     portalDashboardUrl: `${issuer}/dashboard`,
     sessionPolicy: {

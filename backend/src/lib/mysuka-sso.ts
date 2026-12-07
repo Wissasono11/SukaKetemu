@@ -138,9 +138,10 @@ export async function verifyHandoffJwt(token: string): Promise<VerifiedHandoffCl
   const claims = validateHandoffClaims(payload);
 
   // Deduplikasi jti (anti-replay): SET NX mengembalikan null jika jti sudah pernah dipakai
+  const jtiTtl = Math.max(claims.exp - Math.floor(Date.now() / 1000), 60);
   const isFresh = await redis.set(REDIS_KEYS.ssoJti(claims.jti), '1', {
     nx: true,
-    ex: 120,
+    ex: jtiTtl,
   });
   if (!isFresh) {
     throw new SsoError(400, 'invalid_grant', 'Token handoff sudah pernah digunakan.');

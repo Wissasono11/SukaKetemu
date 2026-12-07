@@ -1,6 +1,6 @@
-import { Router, Response } from 'express';
+import { Router, Request, Response } from 'express';
 import multer from 'multer';
-import { z } from 'zod';
+import { z, ZodError } from 'zod';
 import {
   ClaimStatus,
   CustodyStatus,
@@ -31,6 +31,8 @@ import { findTop5Matches, saveReportEmbedding } from '../lib/matching';
 
 const router = Router();
 
+const ALLOWED_IMAGE_MIME = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
 // Konfigurasi Multer: simpan di memori dengan batas ketat 1.5 MB (NFR Payload Vercel)
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -38,12 +40,19 @@ const upload = multer({
     fileSize: 1.5 * 1024 * 1024, // 1.5 MB
   },
   fileFilter: (_req, file, cb) => {
-    if (!file.mimetype.startsWith('image/')) {
-      return cb(new Error('Hanya file gambar yang diperbolehkan'));
+    // Tolak SVG/format lain agar tidak diproses parser XML/raster
+    if (!ALLOWED_IMAGE_MIME.has(file.mimetype)) {
+      return cb(new Error('Format foto harus JPG, PNG, atau WebP'));
     }
     cb(null, true);
   },
 });
+
+function handleImageUpload(req: Request, res: Response): Promise<void> {
+  return new Promise((resolve, reject) => {
+    upload.single('image')(req, res, (err) => (err ? reject(err) : resolve()));
+  });
+}
 
 const createReportSchema = z.object({
   type: z.nativeEnum(ReportType),
@@ -78,9 +87,10 @@ const listReportsQuerySchema = z.object({
 router.post(
   '/',
   authenticate,
-  upload.single('image'),
   async (req: AuthRequest, res: Response) => {
     try {
+      // Jalankan multer di dalam try/catch agar LIMIT_FILE_SIZE & fileFilter mengembalikan 413/400 JSON
+      await handleImageUpload(req, res);
       const parsed = createReportSchema.parse(req.body);
       const userId = req.user!.userId;
 
@@ -227,9 +237,13 @@ router.post(
           message: 'Ukuran foto melebihi batas maksimal 1,5 MB',
         });
       }
+      if (error instanceof ZodError) {
+        return res.status(400).json({
+          message: error.issues[0]?.message || 'Input laporan tidak valid',
+        });
+      }
       return res.status(400).json({
-        message: 'Gagal memproses laporan',
-        error: error instanceof Error ? error.message : 'Bad Request',
+        message: error instanceof Error ? error.message : 'Gagal memproses laporan',
       });
     }
   }
@@ -278,6 +292,7 @@ router.get('/', async (req, res: Response) => {
         description: true,
         incidentTime: true,
         custodyStatus: true,
+        secretFeatureQuestion: true,
         publicImgUrl: true,
         status: true,
         vectorStatus: true,
@@ -318,10 +333,9 @@ router.get('/', async (req, res: Response) => {
     }));
 
     return res.status(200).json({ data: sanitized });
-  } catch (error) {
+  } catch {
     return res.status(500).json({
       message: 'Gagal mengambil daftar laporan',
-      error: error instanceof Error ? error.message : 'Internal Server Error',
     });
   }
 });
@@ -340,6 +354,7 @@ router.get('/mine', authenticate, async (req: AuthRequest, res: Response) => {
         description: true,
         incidentTime: true,
         custodyStatus: true,
+        secretFeatureQuestion: true,
         publicImgUrl: true,
         status: true,
         vectorStatus: true,
@@ -467,16 +482,36 @@ router.get('/:id', optionalAuthenticate, async (req: AuthRequest, res: Response)
   }
 });
 
-// 6. GET /reports/:id/matches — Rekomendasi Top-5 Matches (FR-04.2 & FR-04.3)
-router.get('/:id/matches', async (req, res: Response) => {
+// 6. GET /reports/:id/matches — Rekomendasi Top-5 Matches (Khusus Pembuat Laporan / Satpam / Admin)
+router.get('/:id/matches', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const reportId = String(req.params.id || '');
+    const report = await prisma.report.findUnique({
+      where: { id: reportId },
+      select: { id: true, userId: true },
+    });
+
+    if (!report) {
+      return res.status(404).json({ message: 'Laporan tidak ditemukan' });
+    }
+
+    const isAuthorized =
+      report.userId === req.user!.userId ||
+      req.user!.role === Role.SATPAM ||
+      req.user!.role === Role.ADMIN;
+
+    if (!isAuthorized) {
+      return res.status(403).json({
+        error: 'access_denied',
+        message: 'Anda tidak berwenang mengakses rekomendasi kecocokan laporan ini',
+      });
+    }
+
     const matches = await findTop5Matches(reportId);
     return res.status(200).json({ data: matches });
-  } catch (error) {
+  } catch {
     return res.status(500).json({
       message: 'Gagal memuat rekomendasi kecocokan barang',
-      error: error instanceof Error ? error.message : 'Internal Server Error',
     });
   }
 });
@@ -527,10 +562,9 @@ router.get(
 
       const signedUrl = await getPrivateImageSignedUrl(report.privateImgUrl, 900);
       return res.status(200).json({ signedUrl, expiresInSeconds: 900 });
-    } catch (error) {
+    } catch {
       return res.status(500).json({
         message: 'Gagal membuat akses foto privat',
-        error: error instanceof Error ? error.message : 'Internal Server Error',
       });
     }
   }

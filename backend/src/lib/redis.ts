@@ -12,5 +12,6 @@ export const REDIS_KEYS = {
   session: (sid: string) => `sess:data:${sid}`,            // Sesi lokal SukaKetemu
   userSessions: (sub: string) => `sess:sub:${sub}`,        // Set SID aktif per mysuka_user_id (untuk back-channel logout)
   otp: (claimId: string) => `otp:claim:${claimId}`,        // Namespace khusus OTP serah terima (TERPISAH)
+  otpFail: (claimId: string) => `otp:fail:${claimId}`,   // Hitung kegagalan OTP per klaim
   rateLimit: (bucket: string, key: string) => `rl:${bucket}:${key}`, // Rate limiter endpoint
 };

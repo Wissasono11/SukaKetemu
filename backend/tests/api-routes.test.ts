@@ -37,6 +37,7 @@ const { redisStore, redisSets, mockPrisma } = vi.hoisted(() => ({
       create: vi.fn(),
       update: vi.fn(),
       updateMany: vi.fn(),
+      delete: vi.fn(),
       count: vi.fn(),
     },
   },
@@ -49,6 +50,7 @@ vi.mock('../src/lib/redis', () => ({
     session: (sid: string) => `sess:data:${sid}`,
     userSessions: (sub: string) => `sess:sub:${sub}`,
     otp: (claimId: string) => `otp:claim:${claimId}`,
+    otpFail: (claimId: string) => `otp:fail:${claimId}`,
     rateLimit: (bucket: string, key: string) => `rl:${bucket}:${key}`,
   },
   redis: {
@@ -401,6 +403,7 @@ describe('SukaKetemu API integration tests', () => {
     mockPrisma.report.findUnique.mockResolvedValue({
       id: 'report-1',
       userId: 'finder-1',
+      type: ReportType.FOUND,
       status: ReportStatus.OPEN,
     });
     mockPrisma.claim.findFirst.mockResolvedValue(null);
@@ -494,5 +497,157 @@ describe('SukaKetemu API integration tests', () => {
 
     expect(goodOtpRes.status).toBe(200);
     expect(redisStore.has('otp:claim:claim-1')).toBe(false);
+  });
+
+  it('returns authenticated user shape on /auth/me, refreshes session, and cancels pending claim', async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const sid = 'sid-me-test';
+    redisStore.set(`sess:data:${sid}`, {
+      value: {
+        sid,
+        userId: 'user-me-1',
+        mysukaUserId: '2b9f7e8a-5e4d-4a73-a87f-6b8c0d1f1234',
+        role: Role.USER,
+        authSource: AuthSource.mysuka,
+        createdAt: now,
+        lastActivityAt: now,
+        lastIdpCheckAt: now,
+      },
+      ttl: 3600,
+    });
+    mockPrisma.user.findUnique.mockResolvedValue({
+      id: 'user-me-1',
+      mysukaUserId: '2b9f7e8a-5e4d-4a73-a87f-6b8c0d1f1234',
+      name: 'Bayu Wicaksono',
+      nimNip: '23106050001',
+      photoUrl: null,
+      role: Role.USER,
+    });
+
+    const meRes = await request(app)
+      .get('/sukaketemu/api/auth/me')
+      .set('Cookie', [`skt_sid=${sid}`]);
+
+    expect(meRes.status).toBe(200);
+    expect(meRes.body.authenticated).toBe(true);
+    expect(meRes.body.user.sub).toBe('2b9f7e8a-5e4d-4a73-a87f-6b8c0d1f1234');
+    expect(meRes.body.authSource).toBe('mysuka');
+
+    const refreshRes = await request(app)
+      .post('/sukaketemu/api/auth/refresh')
+      .set('Cookie', [`skt_sid=${sid}`]);
+    expect(refreshRes.status).toBe(200);
+    expect(refreshRes.body.authenticated).toBe(true);
+
+    mockPrisma.claim.findUnique.mockResolvedValue({
+      id: 'claim-pending-1',
+      reportId: 'report-1',
+      claimantId: 'user-me-1',
+      status: ClaimStatus.PENDING,
+    });
+    mockPrisma.claim.count.mockResolvedValue(0);
+
+    const cancelRes = await request(app)
+      .delete('/sukaketemu/api/claims/claim-pending-1')
+      .set('Cookie', [`skt_sid=${sid}`]);
+    expect(cancelRes.status).toBe(200);
+    expect(mockPrisma.claim.delete).toHaveBeenCalledWith({ where: { id: 'claim-pending-1' } });
+  });
+
+  it('enforces security guards: blocks SVG upload, rejects non-owner /matches, blocks claim on LOST, locks OTP after 5 fails, and rejects spoofed Host CSRF', async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const sid = 'sid-sec-1';
+    redisStore.set(`sess:data:${sid}`, {
+      value: {
+        sid,
+        userId: 'user-sec-1',
+        mysukaUserId: 'sub-sec-1',
+        role: Role.USER,
+        authSource: AuthSource.mysuka,
+        createdAt: now,
+        lastActivityAt: now,
+        lastIdpCheckAt: now,
+      },
+      ttl: 3600,
+    });
+
+    // 1. Spoofed Host + Origin rejected by CSRF check
+    const csrfRes = await request(app)
+      .post('/sukaketemu/api/auth/refresh')
+      .set('Host', 'evil.example.com')
+      .set('Origin', 'https://evil.example.com')
+      .set('Cookie', [`skt_sid=${sid}`]);
+    expect(csrfRes.status).toBe(403);
+
+    // 2. SVG upload rejected with 400 JSON (not 500)
+    const svgRes = await request(app)
+      .post('/sukaketemu/api/reports')
+      .set('Cookie', [`skt_sid=${sid}`])
+      .field('type', ReportType.FOUND)
+      .field('category', ItemCategory.LAINNYA)
+      .field('title', 'Test SVG')
+      .field('roomId', '11111111-1111-4111-8111-111111111111')
+      .field('custodyStatus', CustodyStatus.DIBAWA_PENEMU)
+      .attach('image', Buffer.from('<svg></svg>'), {
+        filename: 'evil.svg',
+        contentType: 'image/svg+xml',
+      });
+    expect(svgRes.status).toBe(400);
+
+    // 3. /reports/:id/matches requires auth and owner/staff
+    const unauthMatchRes = await request(app).get('/sukaketemu/api/reports/rep-1/matches');
+    expect(unauthMatchRes.status).toBe(401);
+
+    mockPrisma.report.findUnique.mockResolvedValue({ id: 'rep-1', userId: 'other-user' });
+    const forbiddenMatchRes = await request(app)
+      .get('/sukaketemu/api/reports/rep-1/matches')
+      .set('Cookie', [`skt_sid=${sid}`]);
+    expect(forbiddenMatchRes.status).toBe(403);
+
+    // 4. Claim on LOST report rejected with 400
+    mockPrisma.report.findUnique.mockResolvedValue({
+      id: 'rep-lost-1',
+      userId: 'other-user',
+      type: ReportType.LOST,
+      status: ReportStatus.OPEN,
+    });
+    const lostClaimRes = await request(app)
+      .post('/sukaketemu/api/reports/rep-lost-1/claims')
+      .set('Cookie', [`skt_sid=${sid}`])
+      .send({ challengeAnswer: 'Ciri rahasia minimal 5 char' });
+    expect(lostClaimRes.status).toBe(400);
+
+    // 5. 5 failed OTP attempts invalidate OTP ticket
+    redisStore.set('otp:claim:claim-lock-1', {
+      value: {
+        otp: '123456',
+        qrTicketToken: 'SKT-TKT-LOCK',
+        reportId: 'rep-1',
+        claimantId: 'owner-2',
+      },
+      ttl: 300,
+    });
+    mockPrisma.claim.findFirst.mockResolvedValue({
+      id: 'claim-lock-1',
+      reportId: 'rep-1',
+      claimantId: 'owner-2',
+      status: ClaimStatus.VERIFIED,
+      qrTicketToken: 'SKT-TKT-LOCK',
+      report: {
+        id: 'rep-1',
+        userId: 'user-sec-1',
+        status: ReportStatus.READY_FOR_HANDOVER,
+        custodyStatus: CustodyStatus.DIBAWA_PENEMU,
+      },
+    });
+
+    for (let i = 0; i < 5; i++) {
+      const failRes = await request(app)
+        .post('/sukaketemu/api/claims/handover/verify')
+        .set('Cookie', [`skt_sid=${sid}`])
+        .send({ qrTicketToken: 'SKT-TKT-LOCK', otp: '999999' });
+      expect(failRes.status).toBe(400);
+    }
+    expect(redisStore.has('otp:claim:claim-lock-1')).toBe(false);
   });
 });

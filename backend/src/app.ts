@@ -1,10 +1,10 @@
-import express, { Request, Response, Router } from 'express';
+import express, { NextFunction, Request, Response, Router } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { prisma } from './lib/prisma';
 import { openApiSpec, swaggerDocsHtml } from './lib/openapi';
-import { csrfOriginCheck, rateLimit } from './middlewares/auth.middleware';
+import { csrfOriginCheck, getAllowedOrigins, rateLimit } from './middlewares/auth.middleware';
 import authRoutes, { ssoCallbackHandler } from './routes/auth.routes';
 import locationRoutes from './routes/location.routes';
 import reportRoutes from './routes/report.routes';
@@ -17,7 +17,7 @@ app.set('trust proxy', 1);
 app.use(helmet());
 app.use(
   cors({
-    origin: [process.env.FRONTEND_ORIGIN || 'https://mysuka.web.id', 'http://localhost:5173'],
+    origin: Array.from(getAllowedOrigins()),
     credentials: true,
   })
 );
@@ -66,13 +66,23 @@ const sendDocsHtml = (_req: Request, res: Response) => {
   res.type('html').send(swaggerDocsHtml);
 };
 
-apiRouter.get('/openapi.json', (_req: Request, res: Response) => res.json(openApiSpec));
-apiRouter.get('/docs', sendDocsHtml);
+if (process.env.NODE_ENV !== 'production') {
+  apiRouter.get('/openapi.json', (_req: Request, res: Response) => res.json(openApiSpec));
+  apiRouter.get('/docs', sendDocsHtml);
+}
 
 // Dukung /sukaketemu/api/* (portal satu domain) dan /api/* (proxy rewrite / dev lokal)
 app.use('/sukaketemu/api', apiRouter);
 app.use('/api', apiRouter);
-app.get('/openapi.json', (_req: Request, res: Response) => res.json(openApiSpec));
-app.get('/docs', sendDocsHtml);
+if (process.env.NODE_ENV !== 'production') {
+  app.get('/openapi.json', (_req: Request, res: Response) => res.json(openApiSpec));
+  app.get('/docs', sendDocsHtml);
+}
+
+app.use((_err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  return res.status(500).json({
+    message: 'Terjadi kesalahan internal pada server.',
+  });
+});
 
 export default app;

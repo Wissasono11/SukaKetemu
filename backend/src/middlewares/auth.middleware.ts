@@ -188,6 +188,21 @@ export function authorizeRoles(...allowedRoles: Role[]) {
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
+export function getAllowedOrigins(): Set<string> {
+  const origins = new Set<string>([
+    process.env.FRONTEND_ORIGIN || 'https://mysuka.web.id',
+    process.env.MYSUKA_ISSUER || 'https://mysuka.web.id',
+  ]);
+  if (process.env.NODE_ENV !== 'production') {
+    for (const port of ['5173', '5174', '4173']) {
+      origins.add(`http://localhost:${port}`);
+      origins.add(`https://localhost:${port}`);
+    }
+    origins.add('http://localhost:3001');
+  }
+  return origins;
+}
+
 export function csrfOriginCheck(req: Request, res: Response, next: NextFunction) {
   if (!MUTATING_METHODS.has(req.method)) return next();
 
@@ -207,16 +222,7 @@ export function csrfOriginCheck(req: Request, res: Response, next: NextFunction)
 
   try {
     const reqOrigin = new URL(originHeader).origin;
-    const allowedOrigins = new Set([
-      process.env.FRONTEND_ORIGIN || 'https://mysuka.web.id',
-      process.env.MYSUKA_ISSUER || 'https://mysuka.web.id',
-      'http://localhost:5173',
-      'http://localhost:3001',
-    ]);
-    if (req.headers.host) {
-      allowedOrigins.add(`http://${req.headers.host}`);
-      allowedOrigins.add(`https://${req.headers.host}`);
-    }
+    const allowedOrigins = getAllowedOrigins();
 
     if (!allowedOrigins.has(reqOrigin)) {
       return res.status(403).json({

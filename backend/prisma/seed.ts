@@ -4,6 +4,7 @@ import path from 'path';
 import bcrypt from 'bcryptjs';
 import {
   AuthSource,
+  ClaimStatus,
   CustodyStatus,
   ItemCategory,
   PrismaClient,
@@ -85,7 +86,7 @@ async function main() {
     },
   });
 
-  await prisma.user.upsert({
+  const satpamUser = await prisma.user.upsert({
     where: { email: 'satpam@sukaketemu.local' },
     update: { role: Role.SATPAM, authSource: AuthSource.local, isActive: true, passwordHash: satpamPasswordHash },
     create: {
@@ -126,26 +127,103 @@ async function main() {
     },
   });
 
-  // 3. Seed Sample Laporan (FOUND & LOST) untuk uji GET /reports, /claims, & /analytics
+  // 3. Seed Sample Laporan (FOUND & LOST) & Klaim untuk uji semua fitur
   const lobbyId = roomsByQr.get('LOC-001');
   const posId = roomsByQr.get('LOC-002');
+  const ruang101Id = roomsByQr.get('LOC-003') ?? lobbyId;
   const kantinId = roomsByQr.get('LOC-007') ?? lobbyId;
+  const musholaId = roomsByQr.get('LOC-009') ?? lobbyId;
 
-  if (lobbyId && posId && kantinId) {
+  if (lobbyId && posId && ruang101Id && kantinId && musholaId) {
     await prisma.report.upsert({
       where: { id: '00000000-0000-4000-8000-000000000101' },
-      update: {},
+      update: {
+        publicImgUrl: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?q=75&w=400&auto=format&fit=crop',
+      },
       create: {
         id: '00000000-0000-4000-8000-000000000101',
         type: ReportType.FOUND,
         category: ItemCategory.BOTOL_MINUM,
         title: 'Botol Minum Corkcicle Hitam Matte',
         description: 'Ditemukan tertinggal di meja lobi FST lantai 1',
+        publicImgUrl: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?q=75&w=400&auto=format&fit=crop',
         custodyStatus: CustodyStatus.DITITIPKAN_POS,
         roomId: lobbyId,
         custodyRoomId: posId,
         status: ReportStatus.OPEN,
         userId: user1.id,
+      },
+    });
+
+    await prisma.report.upsert({
+      where: { id: '00000000-0000-4000-8000-000000000103' },
+      update: {},
+      create: {
+        id: '00000000-0000-4000-8000-000000000103',
+        type: ReportType.FOUND,
+        category: ItemCategory.ELEKTRONIK,
+        title: 'TWS Soundcore R50i Hitam',
+        description: 'Earbud case hitam matte ditemukan di Ruang 101 setelah kelas pagi',
+        publicImgUrl: 'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?q=75&w=400&auto=format&fit=crop',
+        custodyStatus: CustodyStatus.DITITIPKAN_POS,
+        roomId: ruang101Id,
+        custodyRoomId: posId,
+        status: ReportStatus.IN_VERIFICATION,
+        userId: user1.id,
+      },
+    });
+
+    await prisma.report.upsert({
+      where: { id: '00000000-0000-4000-8000-000000000104' },
+      update: {},
+      create: {
+        id: '00000000-0000-4000-8000-000000000104',
+        type: ReportType.FOUND,
+        category: ItemCategory.DOKUMEN_KTM,
+        title: 'KTM Mahasiswa FST (UIN Suka)',
+        description: 'Kartu Tanda Mahasiswa ditemukan di meja kantin lantai 2',
+        publicImgUrl: 'https://images.unsplash.com/photo-1578328819058-b69f3a3b0f6b?q=75&w=400&auto=format&fit=crop',
+        custodyStatus: CustodyStatus.DIBAWA_PENEMU,
+        finderContact: '081234567890',
+        roomId: kantinId,
+        status: ReportStatus.OPEN,
+        userId: user1.id,
+      },
+    });
+
+    await prisma.report.upsert({
+      where: { id: '00000000-0000-4000-8000-000000000105' },
+      update: {},
+      create: {
+        id: '00000000-0000-4000-8000-000000000105',
+        type: ReportType.FOUND,
+        category: ItemCategory.TAS_DOMPET,
+        title: 'Dompet Kulit Cokelat Lipat',
+        description: 'Diamankan dari area mushola lantai 3, terdapat beberapa kartu di dalamnya',
+        publicImgUrl: 'https://images.unsplash.com/photo-1627123424574-724758594e93?q=75&w=400&auto=format&fit=crop',
+        custodyStatus: CustodyStatus.DITITIPKAN_POS,
+        roomId: musholaId,
+        custodyRoomId: posId,
+        status: ReportStatus.IN_VERIFICATION,
+        userId: satpamUser.id,
+      },
+    });
+
+    await prisma.report.upsert({
+      where: { id: '00000000-0000-4000-8000-000000000106' },
+      update: {},
+      create: {
+        id: '00000000-0000-4000-8000-000000000106',
+        type: ReportType.FOUND,
+        category: ItemCategory.PERLENGKAPAN_IBADAH,
+        title: 'Mukena Parasut Khaki + Pouch',
+        description: 'Tertinggal di rak mukena mushola lantai 3',
+        publicImgUrl: 'https://images.unsplash.com/photo-1584286595398-a59f21d313f5?q=75&w=400&auto=format&fit=crop',
+        custodyStatus: CustodyStatus.DITITIPKAN_POS,
+        roomId: musholaId,
+        custodyRoomId: posId,
+        status: ReportStatus.OPEN,
+        userId: user2.id,
       },
     });
 
@@ -168,6 +246,32 @@ async function main() {
         secretFeatureEncrypted: encryptedAnswer,
         status: ReportStatus.OPEN,
         userId: user2.id,
+      },
+    });
+
+    // Klaim PENDING masuk ke laporan satpam (untuk uji Approve/Reject -> terbit QR+OTP)
+    await prisma.claim.upsert({
+      where: { id: '00000000-0000-4000-8000-000000000201' },
+      update: {},
+      create: {
+        id: '00000000-0000-4000-8000-000000000201',
+        reportId: '00000000-0000-4000-8000-000000000105',
+        claimantId: user2.id,
+        challengeAnswer: 'Ada foto kecil dan kartu perpustakaan UIN Suka di slot kanan',
+        status: ClaimStatus.PENDING,
+      },
+    });
+
+    // Klaim PENDING milik satpam pada laporan user1 (untuk uji tab Tiket Klaim & batalkan)
+    await prisma.claim.upsert({
+      where: { id: '00000000-0000-4000-8000-000000000202' },
+      update: {},
+      create: {
+        id: '00000000-0000-4000-8000-000000000202',
+        reportId: '00000000-0000-4000-8000-000000000103',
+        claimantId: satpamUser.id,
+        challengeAnswer: 'Terdapat goresan tipis di engsel case dan pairing nama Soundcore-Bayu',
+        status: ClaimStatus.PENDING,
       },
     });
   }
