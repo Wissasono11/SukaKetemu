@@ -72,6 +72,8 @@ export async function createRoom(payload: {
   floorId: string
   name: string
   isSecurity: boolean
+  latitude?: number
+  longitude?: number
 }): Promise<{ message: string; data: { qrCodeToken: string } }> {
   const res = await apiJson<{ message: string; data: { qrCodeToken: string } }>(
     '/locations/rooms',

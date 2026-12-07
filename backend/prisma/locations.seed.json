@@ -15,7 +15,9 @@
             {
               "name": "Pos Satpam",
               "isSecurity": true,
-              "qrCodeToken": "LOC-002"
+              "qrCodeToken": "LOC-002",
+              "latitude": -7.78458,
+              "longitude": 110.39445
             },
             {
               "name": "Ruang 101",

@@ -24,6 +24,8 @@ router.get('/hierarchy', async (_req: Request, res: Response) => {
                 name: true,
                 isSecurity: true,
                 qrCodeToken: true,
+                latitude: true,
+                longitude: true,
               },
             },
           },
@@ -51,6 +53,8 @@ router.get('/security-posts', async (_req: Request, res: Response) => {
         id: true,
         name: true,
         qrCodeToken: true,
+        latitude: true,
+        longitude: true,
         floor: {
           select: {
             id: true,
@@ -179,11 +183,17 @@ router.post(
 
 // 6. POST /locations/rooms (Khusus Admin - FR-06.2)
 // Menambah ruangan/pos satpam baru sekaligus menghasilkan token QR Checkpoint unik
-const createRoomSchema = z.object({
-  floorId: z.string().uuid(),
-  name: z.string().min(2).max(120).trim(),
-  isSecurity: z.boolean().default(false),
-});
+const createRoomSchema = z
+  .object({
+    floorId: z.string().uuid(),
+    name: z.string().min(2).max(120).trim(),
+    isSecurity: z.boolean().default(false),
+    latitude: z.number().min(-90).max(90).nullable().optional(),
+    longitude: z.number().min(-180).max(180).nullable().optional(),
+  })
+  .refine((val) => (val.latitude == null) === (val.longitude == null), {
+    message: 'Latitude dan longitude harus diisi berpasangan',
+  });
 
 router.post(
   '/rooms',
@@ -203,6 +213,8 @@ router.post(
           name: parsed.name,
           isSecurity: parsed.isSecurity,
           qrCodeToken: `SKT-QR-${randomUUID().slice(0, 8).toUpperCase()}`,
+          latitude: parsed.latitude ?? null,
+          longitude: parsed.longitude ?? null,
         },
       });
 

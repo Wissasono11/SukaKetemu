@@ -21,6 +21,8 @@ export interface HierarchyBuilding {
       name: string
       isSecurity: boolean
       qrCodeToken: string
+      latitude?: number | null
+      longitude?: number | null
     }[]
   }[]
 }
@@ -29,6 +31,8 @@ interface SecurityPostApiRow {
   id: string
   name: string
   qrCodeToken: string
+  latitude?: number | null
+  longitude?: number | null
   floor: {
     id: string
     number: number
@@ -110,6 +114,8 @@ export async function fetchSecurityPosts(): Promise<PosSatpamInfo[]> {
         shift: staticMatch?.shift ?? 'Shift Operasional',
         storedItemsCount: staticMatch?.storedItemsCount ?? 0,
         operatingHours: staticMatch?.operatingHours ?? '07.00 - 21.00 WIB',
+        lat: post.latitude ?? undefined,
+        lng: post.longitude ?? undefined,
       }
     })
     if (mapped.length > 0) {

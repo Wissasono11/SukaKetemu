@@ -115,6 +115,8 @@ model Room {
   name           String
   isSecurity     Boolean  @default(false) // true = Titik Pos Satpam
   qrCodeToken    String   @unique         // Payload stiker QR Checkpoint
+  latitude       Float?
+  longitude      Float?
   floorId        String
   floor          Floor    @relation(fields: [floorId], references: [id], onDelete: Cascade)
 

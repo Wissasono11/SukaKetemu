@@ -26,6 +26,8 @@ interface SeedFile {
         name: string;
         isSecurity: boolean;
         qrCodeToken: string;
+        latitude?: number;
+        longitude?: number;
       }[];
     }[];
   }[];
@@ -52,14 +54,19 @@ async function main() {
       });
 
       for (const r of f.rooms) {
+        const coords = {
+          ...(r.latitude !== undefined ? { latitude: r.latitude } : {}),
+          ...(r.longitude !== undefined ? { longitude: r.longitude } : {}),
+        };
         const room = await prisma.room.upsert({
           where: { qrCodeToken: r.qrCodeToken },
-          update: { name: r.name, isSecurity: r.isSecurity, floorId: floor.id },
+          update: { name: r.name, isSecurity: r.isSecurity, floorId: floor.id, ...coords },
           create: {
             name: r.name,
             isSecurity: r.isSecurity,
             qrCodeToken: r.qrCodeToken,
             floorId: floor.id,
+            ...coords,
           },
         });
         roomsByQr.set(r.qrCodeToken, room.id);

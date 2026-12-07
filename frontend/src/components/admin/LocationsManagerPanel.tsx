@@ -1,11 +1,12 @@
 import React, { useState, useMemo, useRef } from 'react'
 import { sileo } from 'sileo'
 import { QRCodeSVG } from 'qrcode.react'
-import { X, Printer, Copy, Download, QrCode } from 'lucide-react'
+import { X, Printer, Copy, Download, QrCode, MapPin } from 'lucide-react'
 import type { HierarchyBuilding } from '../../services/locationService'
 import { createBuilding, createFloor, createRoom } from '../../services/adminService'
 import { useDialogA11y } from '../../hooks/useDialogA11y'
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard'
+import { LocationMapPicker, type MapCoordinates } from './LocationMapPicker'
 
 interface LocationsManagerPanelProps {
   buildings: HierarchyBuilding[]
@@ -41,6 +42,7 @@ export const LocationsManagerPanel: React.FC<LocationsManagerPanelProps> = ({
   const [roomFloorId, setRoomFloorId] = useState('')
   const [roomName, setRoomName] = useState('')
   const [roomIsSecurity, setRoomIsSecurity] = useState(false)
+  const [roomCoords, setRoomCoords] = useState<MapCoordinates | null>(null)
 
   // QR Sticker modal
   const [stickerRoom, setStickerRoom] = useState<SelectedStickerRoom | null>(null)
@@ -139,9 +141,13 @@ export const LocationsManagerPanel: React.FC<LocationsManagerPanelProps> = ({
         floorId: targetFloorId,
         name: roomName.trim(),
         isSecurity: roomIsSecurity,
+        ...(roomCoords
+          ? { latitude: roomCoords.lat, longitude: roomCoords.lng }
+          : {}),
       })
       setRoomName('')
       setRoomIsSecurity(false)
+      setRoomCoords(null)
       setActiveForm('none')
       sileo.success({
         title: res.message,
@@ -406,15 +412,60 @@ export const LocationsManagerPanel: React.FC<LocationsManagerPanelProps> = ({
                 {isSaving ? 'Menyimpan...' : 'Buat & QR'}
               </button>
             </div>
-            <label className="sm:col-span-12 inline-flex items-center gap-2 text-xs font-medium text-[#14261B] cursor-pointer pt-1">
-              <input
-                type="checkbox"
-                checked={roomIsSecurity}
-                onChange={(e) => setRoomIsSecurity(e.target.checked)}
-                className="w-4 h-4 accent-[#155E38] rounded"
-              />
-              <span>Tandai titik ini sebagai Pos Satpam (tujuan penitipan barang)</span>
-            </label>
+            <div className="sm:col-span-12 grid grid-cols-1 lg:grid-cols-12 gap-3 pt-1 items-stretch">
+              <div className="lg:col-span-8">
+                <LocationMapPicker value={roomCoords} onChange={setRoomCoords} />
+              </div>
+              <div className="lg:col-span-4 flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+                <div className="flex flex-col gap-3">
+                  <label className="inline-flex items-start gap-2 text-xs font-semibold text-[#14261B] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={roomIsSecurity}
+                      onChange={(e) => setRoomIsSecurity(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 accent-[#155E38] rounded shrink-0"
+                    />
+                    <span>Tandai titik ini sebagai Pos Satpam (tujuan penitipan barang)</span>
+                  </label>
+
+                  <div className="border-t border-slate-200 pt-2.5 flex flex-col gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#14261B]">
+                      <MapPin className="w-3.5 h-3.5 text-[#155E38]" aria-hidden="true" />
+                      Titik Koordinat (Klik Peta)
+                    </span>
+                    <div className="grid grid-cols-2 lg:grid-cols-1 gap-2">
+                      <div className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5">
+                        <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                          Latitude
+                        </span>
+                        <span className="text-xs font-mono font-semibold text-[#14261B] tabular-nums">
+                          {roomCoords ? roomCoords.lat.toFixed(6) : 'Belum dipilih'}
+                        </span>
+                      </div>
+                      <div className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5">
+                        <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                          Longitude
+                        </span>
+                        <span className="text-xs font-mono font-semibold text-[#14261B] tabular-nums">
+                          {roomCoords ? roomCoords.lng.toFixed(6) : 'Belum dipilih'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {roomCoords && (
+                  <button
+                    type="button"
+                    onClick={() => setRoomCoords(null)}
+                    className="inline-flex items-center justify-center gap-1 min-h-[36px] rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold text-[#B3261E] hover:bg-red-50"
+                  >
+                    <X className="w-3.5 h-3.5" aria-hidden="true" />
+                    Reset Titik
+                  </button>
+                )}
+              </div>
+            </div>
           </form>
         )}
       </div>

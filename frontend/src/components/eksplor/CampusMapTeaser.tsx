@@ -27,6 +27,9 @@ interface CheckpointLocation {
 const FST_CENTER = { lat: -7.78455, lng: 110.39440 }
 
 function resolveCoordinates(pos: PosSatpamInfo, idx: number): { lat: number; lng: number } {
+  if (typeof pos.lat === 'number' && typeof pos.lng === 'number') {
+    return { lat: pos.lat, lng: pos.lng }
+  }
   const key = `${pos.id} ${pos.code} ${pos.name}`.toLowerCase()
   if (key.includes('lab') || key.includes('03')) return { lat: -7.78482, lng: 110.39515 }
   if (key.includes('gerbang') || key.includes('barat') || key.includes('02')) {

@@ -53,6 +53,8 @@ export interface PosSatpamInfo {
   shift: string
   storedItemsCount: number
   operatingHours: string
+  lat?: number
+  lng?: number
 }
 
 export type ClaimStatus = 'waiting_review' | 'ready_for_pickup' | 'completed' | 'cancelled'
