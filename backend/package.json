@@ -7,7 +7,7 @@
     "test": "vitest run",
     "dev": "tsx watch src/index.ts",
     "build": "prisma generate && tsc",
-    "postinstall": "prisma skills sync || exit 0",
+    "postinstall": "prisma generate && (prisma skills sync || exit 0)",
     "prisma:generate": "prisma generate"
   },
   "prisma": {
