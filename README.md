@@ -23,7 +23,7 @@
 ## Tech Stack
 
 <p align="center">
-  <img src="https://skillicons.dev/icons?i=react,ts,vite,tailwind,express,prisma,postgres,supabase,redis,vercel,vitest" alt="Tech Stack SukaKetemu: React, TypeScript, Vite, Tailwind CSS, Express, Prisma, PostgreSQL, Supabase, Redis, Vercel, Vitest" />
+  <img src="https://skillicons.dev/icons?i=react,ts,vite,tailwind,express,prisma,postgres,supabase,redis,python,fastapi,vercel,vitest" alt="Tech Stack SukaKetemu: React, TypeScript, Vite, Tailwind CSS, Express, Prisma, PostgreSQL, Supabase, Redis, Python, FastAPI, Vercel, Vitest" />
 </p>
 
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Radix UI, Leaflet, `html5-qrcode`, Dexie.js, Workbox (`vite-plugin-pwa`)
