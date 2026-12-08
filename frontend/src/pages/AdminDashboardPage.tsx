@@ -233,16 +233,6 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             </div>
 
             <div className="flex items-center gap-2">
-              {!isAdminMode && (
-                <Link
-                  to="/lapor?type=found&returnTo=/operasional"
-                  className="lg:hidden min-h-[44px] px-3 py-2 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
-                >
-                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Catat Temuan</span>
-                </Link>
-              )}
-
               <button
                 type="button"
                 onClick={handleRefreshAll}
@@ -305,33 +295,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               </div>
             </div>
           </div>
-
-          <nav
-            aria-label="Navigasi Dasbor Mobile"
-            className="lg:hidden px-4 sm:px-6 flex gap-5 overflow-x-auto border-t border-slate-100"
-          >
-            {navItems.map((tab) => {
-              const isActive = activeTab === tab.id
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`min-h-[44px] py-2 text-xs font-bold whitespace-nowrap border-b-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] ${
-                    isActive
-                      ? 'border-[#155E38] text-[#155E38]'
-                      : 'border-transparent text-[#44574B] hover:text-[#14261B]'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              )
-            })}
-          </nav>
         </header>
 
-        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24 lg:pb-8">
           {activeTab === 'hotspots' && (
             <HotspotsPanel
               data={hotspots}
@@ -402,6 +368,64 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             </div>
           )}
         </main>
+      </div>
+
+      {/* Bottom Navbar Mobile (mengikuti pola BottomNav dashboard user) */}
+      <div className="fixed bottom-0 inset-x-0 z-40 pb-safe lg:hidden">
+        <div className="max-w-md sm:max-w-lg mx-auto bg-white border-t border-slate-200">
+          <nav
+            aria-label="Navigasi Bawah Staff"
+            className="flex items-center justify-around px-2 py-1"
+          >
+            {navItems.map((tab, idx) => {
+              const Icon = tab.icon
+              const isActive = activeTab === tab.id
+              const shortLabel =
+                tab.id === 'hotspots'
+                  ? 'Hotspot'
+                  : tab.id === 'locations'
+                    ? 'Lokasi & QR'
+                    : isAdminMode
+                      ? 'Operasional'
+                      : 'Serah Terima'
+
+              return (
+                <React.Fragment key={tab.id}>
+                  {!isAdminMode && idx === 1 && (
+                    <button
+                      type="button"
+                      aria-label="Catat Temuan Pos"
+                      onClick={() => navigate('/lapor?type=found&returnTo=/operasional')}
+                      className="w-11 h-11 rounded-xl bg-[#155E38] text-white flex items-center justify-center hover:bg-[#0F4A2C] active:scale-95 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] focus-visible:ring-offset-2"
+                    >
+                      <Plus className="w-5 h-5 text-white stroke-[2.5]" aria-hidden="true" />
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`relative flex flex-col items-center justify-center min-w-[72px] min-h-[44px] px-2 py-1.5 rounded-lg gap-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] ${
+                      isActive
+                        ? 'text-[#155E38] font-bold'
+                        : 'text-[#44574B] hover:text-[#14261B] font-medium'
+                    }`}
+                  >
+                    {isActive && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-0 left-1/2 -translate-x-1/2 w-6 h-0.5 rounded-full bg-[#155E38]"
+                      />
+                    )}
+                    <Icon className="w-5 h-5" aria-hidden="true" />
+                    <span className="text-[11px] leading-none">{shortLabel}</span>
+                  </button>
+                </React.Fragment>
+              )
+            })}
+          </nav>
+        </div>
       </div>
     </div>
   )
