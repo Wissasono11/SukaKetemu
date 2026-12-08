@@ -72,6 +72,13 @@ if (process.env.NODE_ENV !== 'production') {
 }
 
 // Dukung /sukaketemu/api/* (portal satu domain) dan /api/* (proxy rewrite / dev lokal)
+app.get('/', (_req: Request, res: Response) => {
+  res.status(200).json({
+    status: 'ok',
+    service: 'sukaketemu-backend',
+    health: '/api/health',
+  });
+});
 app.use('/sukaketemu/api', apiRouter);
 app.use('/api', apiRouter);
 if (process.env.NODE_ENV !== 'production') {

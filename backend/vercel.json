@@ -1,15 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["sin1"],
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/api/index"
-    }
-  ],
-  "functions": {
-    "api/index.ts": {
-      "includeFiles": "{prisma/schema.prisma,node_modules/.prisma/client/**}"
-    }
-  }
+  "regions": ["sin1"]
 }
