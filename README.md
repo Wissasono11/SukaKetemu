@@ -28,20 +28,22 @@
 
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Radix UI, Leaflet, `html5-qrcode`, Dexie.js, Workbox (`vite-plugin-pwa`)
 - **Backend:** Express.js 5, Prisma ORM, Zod, Sharp, `jose` (SSO My-SUKA), Helmet, Vitest
-- **Data & Infra:** PostgreSQL (`pgvector`), Supabase, Upstash Redis, Vercel, serta layanan inferensi AI pada branch `ai`
+- **AI Service:** Python 3.11, FastAPI, Gradio SDK, ONNX Runtime, Hugging Face Hub (`CLIP ViT-B/32` & multilingual CLIP)
+- **Data & Infra:** PostgreSQL (`pgvector`), Supabase, Upstash Redis, Vercel, Hugging Face Spaces
 
 ---
 
 ## Menjalankan Lokal
 
-Prasyarat: **Node.js 20+** dan **Git**.
+Prasyarat: **Node.js 20+**, **Python 3.11**, dan **Git**.
 
 ```bash
 git clone https://github.com/Wissasono11/SukaKetemu.git
 cd SukaKetemu
 ```
 
-**Backend** (`http://localhost:3001`, endpoint `/api` dan `/sukaketemu/api`):
+### 1. Backend
+(`http://localhost:3001`, endpoint `/api` dan `/sukaketemu/api`)
 
 ```bash
 cd backend
@@ -50,15 +52,30 @@ npm install
 npm run dev
 ```
 
-**Frontend** (base path `/sukaketemu/`, start URL `/sukaketemu/dashboard`):
+Untuk menjalankan test backend: `cd backend && npm test`.
+
+### 2. Frontend
+(base path `/sukaketemu/`, start URL `/sukaketemu/dashboard`)
 
 ```bash
-cd ../frontend
+cd frontend
 npm install
 npm run dev
 ```
 
-Untuk menjalankan test backend: `cd backend && npm test`.
+### 3. AI Service (Lokal)
+(FastAPI + Gradio SDK, vektor 512-dimensi untuk `pgvector`)
+
+```bash
+cd layanan_embed/layanan
+conda create -n embed python=3.11 -y
+conda activate embed
+pip install -r requirements.txt
+uvicorn app:app --host 127.0.0.1 --port 8000
+```
+
+- **Endpoint:** `POST http://127.0.0.1:8000/embed` (`text` dan/atau `image`), `GET /health`, dan UI Gradio di `/`.
+- **Model ONNX:** Secara default diunduh otomatis dari Hugging Face Model Repo (`Ssaverstaps/sukaketemu-clip-onnx`). Jika ingin memuat model secara offline ke folder `layanan_embed/layanan/model_onnx/` (`gambar_fp32.onnx`, `teks_fp32.onnx`, `tokenizer.json`), unduh bobot model (~800 MB) dari [Google Drive](https://drive.google.com/file/d/16wQRS5jugDaAZ3HWgQhs3ellUyocNB38/view?usp=drive_link).
 
 ---
 
@@ -66,8 +83,10 @@ Untuk menjalankan test backend: `cd backend && npm test`.
 
 ```text
 SukaKetemu/
-├── backend/     # REST API Express.js, Prisma schema & seed, tests
-└── frontend/    # Aplikasi web PWA React + Vite
+├── backend/                 # REST API Express.js, Prisma schema & seed, tests
+├── frontend/                # Aplikasi web PWA React + Vite
+├── layanan_embed/layanan/   # Layanan AI embedding CLIP ONNX (FastAPI + Gradio)
+└── requirements.txt         # Dependensi Python environment
 ```
 
 ---
