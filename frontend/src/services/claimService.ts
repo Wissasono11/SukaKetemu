@@ -153,8 +153,8 @@ export async function submitClaimChallenge({
       timeline: buildTimeline('waiting_review'),
     }
   } catch (err) {
-    // Only fall back to local demo ticket if backend is unreachable/unmounted
-    if (!isNetworkError(err)) {
+    // Only fall back to local demo ticket in explicit offline demo mode
+    if (import.meta.env.VITE_OFFLINE_DEMO !== 'true' || !isNetworkError(err)) {
       throw err
     }
 
@@ -249,7 +249,7 @@ export async function regenerateClaimOtp(ticketId: string): Promise<RegenerateOt
       qrTicketToken: res.qrTicketToken,
     }
   } catch (err) {
-    if (!isNetworkError(err)) throw err
+    if (import.meta.env.VITE_OFFLINE_DEMO !== 'true' || !isNetworkError(err)) throw err
     return {
       otpCode: String(secureRandomInt(100000, 1000000)),
       ttlSeconds: 300,
@@ -261,7 +261,9 @@ export async function cancelPendingClaim(claimId: string): Promise<void> {
   try {
     await apiJson(`/claims/${encodeURIComponent(claimId)}`, { method: 'DELETE' })
   } catch (err) {
-    if (!isNetworkError(err)) throw err
+    if (import.meta.env.VITE_OFFLINE_DEMO !== 'true' || !isNetworkError(err)) {
+      throw err
+    }
   }
 }
 

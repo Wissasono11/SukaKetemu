@@ -32,7 +32,7 @@ export async function fetchHotspotsAnalytics(): Promise<HotspotAnalyticsData> {
 }
 
 export async function fetchPendingVectorCount(): Promise<number> {
-  const res = await apiJson<{ data: { vectorStatus?: string }[] }>('/reports?limit=100')
+  const res = await apiJson<{ data: { vectorStatus?: string }[] }>('/reports?limit=50')
   return res.data.filter((item) => item.vectorStatus === 'PENDING_VECTOR').length
 }
 

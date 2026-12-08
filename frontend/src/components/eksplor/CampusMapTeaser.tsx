@@ -134,7 +134,7 @@ export const CampusMapTeaser: React.FC<CampusMapTeaserProps> = ({
               align-items: center;
               gap: 4px;
             ">
-              <span>${escapeHtml(cp.shortLabel)}</span>
+              <span style="max-width:112px;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(cp.shortLabel)}</span>
               <span style="
                 background: ${isSelected ? '#ffffff' : '#E2E8F0'};
                 color: ${isSelected ? '#155E38' : '#334155'};
@@ -164,7 +164,10 @@ export const CampusMapTeaser: React.FC<CampusMapTeaserProps> = ({
         `,
       })
 
-      const marker = L.marker([cp.lat, cp.lng], { icon }).addTo(map)
+      const marker = L.marker([cp.lat, cp.lng], {
+        icon,
+        zIndexOffset: isSelected ? 500 : 0,
+      }).addTo(map)
 
       const popupNode = document.createElement('div')
       popupNode.style.fontFamily = "'Plus Jakarta Sans', sans-serif"

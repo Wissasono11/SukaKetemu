@@ -41,6 +41,7 @@ export const MyReportCard: React.FC<MyReportCardProps> = ({
   const [claims, setClaims] = useState<ReportIncomingClaim[]>([])
   const [loadingClaims, setLoadingClaims] = useState(false)
   const [otpInputs, setOtpInputs] = useState<Record<string, string>>({})
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null)
 
   const loadClaims = async () => {
     setLoadingClaims(true)
@@ -106,12 +107,13 @@ export const MyReportCard: React.FC<MyReportCardProps> = ({
     <article className="px-3.5 py-3.5 bg-white flex flex-col gap-2.5 text-left">
       <div className="flex items-start gap-3">
         <div className="relative w-12 h-12 rounded-lg bg-slate-100 overflow-hidden border border-slate-200 flex-shrink-0 flex items-center justify-center">
-          {item.imageUrl ? (
+          {item.imageUrl && failedImageUrl !== item.imageUrl ? (
             <img
               src={item.imageUrl}
               alt={item.title}
               width={48}
               height={48}
+              onError={() => setFailedImageUrl(item.imageUrl ?? null)}
               className="w-full h-full object-cover"
             />
           ) : (
@@ -145,7 +147,7 @@ export const MyReportCard: React.FC<MyReportCardProps> = ({
       </div>
 
       {/* Baris Status & Aksi Kontekstual */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs pl-15">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:pl-15">
         {item.status === 'cocok_ai' && (
           <>
             <span className="text-[11px] font-semibold text-[#92400E]">
@@ -206,7 +208,7 @@ export const MyReportCard: React.FC<MyReportCardProps> = ({
       </div>
 
       {showClaims && (
-        <div className="ml-15 p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col gap-2">
+        <div className="sm:ml-15 p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col gap-2">
           {loadingClaims ? (
             <span className="text-xs text-[#44574B]">Memuat pengajuan klaim...</span>
           ) : claims.length === 0 ? (
@@ -252,7 +254,10 @@ export const MyReportCard: React.FC<MyReportCardProps> = ({
                       maxLength={6}
                       value={otpInputs[c.id] || ''}
                       onChange={(e) =>
-                        setOtpInputs((p) => ({ ...p, [c.id]: e.target.value }))
+                        setOtpInputs((p) => ({
+                          ...p,
+                          [c.id]: e.target.value.replace(/\D/g, '').slice(0, 6),
+                        }))
                       }
                       placeholder="OTP 6 digit pemilik"
                       className="flex-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"

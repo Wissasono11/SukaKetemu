@@ -8,7 +8,6 @@ import { INITIAL_ITEMS, INITIAL_AI_MATCHES, POS_SATPAM_LIST, INITIAL_CLAIM_TICKE
 import { useLostFoundFilter } from '../hooks/useLostFoundFilter'
 import { fetchSecurityPosts } from '../services/locationService'
 import { fetchMatchesForLostReports, fetchMyReportsFromApi, fetchPublicReports } from '../services/reportService'
-import { cancelPendingClaim } from '../services/claimService'
 import { HomeHeader } from '../components/home/HomeHeader'
 import { OfflineStatusBanner } from '../components/common/OfflineStatusBanner'
 import { SearchBar } from '../components/home/SearchBar'
@@ -26,7 +25,7 @@ import { getClaimTickets, saveClaimTicket, updateClaimTicketStatus } from '../se
 import type { AppNotification } from '../components/modals/NotificationDrawer'
 import { AiMatchSkeleton } from '../components/cocok-ai/AiMatchSkeleton'
 
-const SIDEBAR_STORAGE_KEY = 'sukaketemu_sidebar_collapsed'
+const SIDEBAR_STORAGE_KEY = 'sukaketemu:sidebar_collapsed'
 const BANNER_DISMISSED_KEY = 'sukaketemu:mobile_discovery_banner_dismissed'
 const VALID_TABS: TabId[] = ['beranda', 'eksplor', 'cocok-ai', 'profil']
 
@@ -195,7 +194,13 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
     let active = true
     void fetchPublicReports()
       .then((loaded) => {
-        if (active) setPublicItems(loaded)
+        if (!active) return
+        setPublicItems(loaded)
+        const sharedItemId = new URLSearchParams(window.location.search).get('item')
+        if (sharedItemId) {
+          const matched = loaded.find((it) => it.id === sharedItemId)
+          if (matched) setSelectedItem(matched)
+        }
       })
       .finally(() => {
         if (active) setIsFeedLoading(false)
@@ -203,9 +208,13 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
     void fetchSecurityPosts().then((loaded) => {
       if (active && loaded.length > 0) setPosList(loaded)
     })
-    void getClaimTickets().then((loaded) => {
-      if (active) setClaimTickets(loaded)
-    })
+    void getClaimTickets()
+      .then((loaded) => {
+        if (active) setClaimTickets(loaded)
+      })
+      .catch(() => {
+        // Offline / API error: keep current tickets state
+      })
     void fetchMyReportsFromApi()
       .then((reports) => fetchMatchesForLostReports(reports.filter((r) => r.type === 'lost' && r.status !== 'selesai')))
       .then((loadedMatches) => {
@@ -251,16 +260,8 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
   const unreadNotificationCount = notifications.filter((n) => !n.isRead).length
 
   const handleTicketsChange = (updated: ClaimTicket[]) => {
-    setClaimTickets((prev) => {
-      for (const next of updated) {
-        const old = prev.find((p) => p.id === next.id)
-        if (old && old.status === 'waiting_review' && next.status === 'cancelled') {
-          void cancelPendingClaim(next.id)
-        }
-      }
-      return updated
-    })
-    updated.forEach((t) => updateClaimTicketStatus(t.id, t.status, t.statusLabel))
+    setClaimTickets(updated)
+    updated.forEach((t) => void updateClaimTicketStatus(t.id, t.status, t.statusLabel))
   }
 
   return (
@@ -458,6 +459,7 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
 
         {/* Modal Detail Barang Temuan (non-lazy) */}
         <ItemDetailModal
+          key={selectedItem?.id ?? 'none'}
           item={selectedItem}
           onClose={() => setSelectedItem(null)}
           onRequestChallengeClaim={(item) => {

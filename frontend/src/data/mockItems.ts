@@ -540,7 +540,7 @@ export function filterLostFoundItems(
   searchQuery: string = ''
 ): LostFoundItem[] {
   const q = searchQuery.trim().toLowerCase()
-  const now = new Date('2026-11-21T19:39:00').getTime()
+  const now = Date.now()
 
   return items.filter((item) => {
     if (q) {

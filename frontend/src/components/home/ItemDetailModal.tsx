@@ -57,7 +57,9 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
   }
 
   const handleShare = async () => {
-    const ok = await copy(window.location.href)
+    const shareUrl = new URL(window.location.href)
+    shareUrl.searchParams.set('item', item.id)
+    const ok = await copy(shareUrl.toString())
     if (ok) {
       sileo.success({
         title: 'Tautan barang disalin',

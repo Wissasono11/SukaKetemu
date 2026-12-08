@@ -19,7 +19,7 @@ import { HotspotsPanel } from '../components/admin/HotspotsPanel'
 import { LocationsManagerPanel } from '../components/admin/LocationsManagerPanel'
 import { HandoverScannerCard } from '../components/admin/HandoverScannerCard'
 
-const SIDEBAR_STORAGE_KEY = 'sukaketemu_sidebar_collapsed'
+const SIDEBAR_STORAGE_KEY = 'sukaketemu:sidebar_collapsed'
 
 type AdminTab = 'hotspots' | 'locations' | 'operations'
 

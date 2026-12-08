@@ -33,13 +33,9 @@ export function useLostFoundFilter(items: LostFoundItem[], posList: PosSatpamInf
     [triggerLoading]
   )
 
-  const setSearchQuery = useCallback(
-    (q: string) => {
-      setSearchQueryState(q)
-      triggerLoading()
-    },
-    [triggerLoading]
-  )
+  const setSearchQuery = useCallback((q: string) => {
+    setSearchQueryState(q)
+  }, [])
 
   const labels = useMemo(() => getFilterLabels(criteria, posList), [criteria, posList])
   const isFiltered = searchQuery.trim() !== '' || labels.activeCount > 0

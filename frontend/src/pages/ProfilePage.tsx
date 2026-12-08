@@ -14,6 +14,7 @@ import type { ClaimTicket, UserReportItem } from '../types/lostFound'
 import { getClaimTickets, getMyReports, updateClaimTicketStatus } from '../services/userDataService'
 import { cancelPendingClaim, verifyHandoverOtp } from '../services/claimService'
 import { useAuthSession } from '../hooks/useAuthSession'
+import { useDialogA11y } from '../hooks/useDialogA11y'
 
 interface ProfilePageProps {
   onNavigateToLapor?: (type: 'lost' | 'found') => void
@@ -37,6 +38,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [myReports, setMyReports] = useState<UserReportItem[]>([])
   const [claimTickets, setClaimTickets] = useState<ClaimTicket[]>([])
   const [cancelTargetId, setCancelTargetId] = useState<string | null>(null)
+  const { containerRef: cancelDialogRef, handleBackdropMouseDown: handleCancelBackdrop } =
+    useDialogA11y(Boolean(cancelTargetId), () => setCancelTargetId(null))
 
   const loadProfileData = useCallback(async () => {
     const [loadedReports, loadedTickets] = await Promise.all([
@@ -73,15 +76,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       active = false
     }
   }, [])
-
-  useEffect(() => {
-    if (!cancelTargetId) return
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setCancelTargetId(null)
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [cancelTargetId])
 
   const handleRetry = async () => {
     setIsLoading(true)
@@ -211,7 +205,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   inputMode="numeric"
                   maxLength={6}
                   value={handoverOtp}
-                  onChange={(e) => setHandoverOtp(e.target.value)}
+                  onChange={(e) => setHandoverOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   placeholder="OTP 6 digit"
                   className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
                 />
@@ -422,15 +416,16 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       {/* Dialog Konfirmasi Pembatalan Tiket */}
       {cancelTargetTicket && (
         <div
+          onMouseDown={handleCancelBackdrop}
           className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="cancel-ticket-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setCancelTargetId(null)
-          }}
         >
-          <div className="bg-white rounded-xl max-w-sm w-full p-5 border border-slate-200 flex flex-col gap-3 text-left shadow-lg">
+          <div
+            ref={cancelDialogRef}
+            className="bg-white rounded-xl max-w-sm w-full p-5 border border-slate-200 flex flex-col gap-3 text-left shadow-lg"
+          >
             <h3 id="cancel-ticket-title" className="text-sm font-bold text-[#14261B]">
               Batalkan Tiket #{cancelTargetTicket.ticketNumber}?
             </h3>

@@ -31,12 +31,11 @@ export class SukaKetemuDatabase extends Dexie {
       claimTickets: 'id, status, createdAt',
       myReports: 'id, status, reportedDate',
     }).upgrade(async (tx) => {
-      // Seed initial claim tickets if empty
+      if (import.meta.env.VITE_OFFLINE_DEMO !== 'true') return
       const existingTickets = await tx.table('claimTickets').count()
       if (existingTickets === 0) {
         await tx.table('claimTickets').bulkAdd(INITIAL_CLAIM_TICKETS)
       }
-      // Seed initial user reports if empty
       const existingReports = await tx.table('myReports').count()
       if (existingReports === 0) {
         await tx.table('myReports').bulkAdd(MY_USER_REPORTS)
@@ -47,8 +46,9 @@ export class SukaKetemuDatabase extends Dexie {
 
 export const db = new SukaKetemuDatabase()
 
-// Seed initial mock data if database is empty
+// Seed initial mock data only when explicit demo mode is enabled
 export async function ensureDbSeeded() {
+  if (import.meta.env.VITE_OFFLINE_DEMO !== 'true') return
   try {
     const ticketCount = await db.claimTickets.count()
     if (ticketCount === 0) {

@@ -27,6 +27,7 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
   onRequestCancel,
 }) => {
   const { copied: copiedOtp, copy: copyOtp } = useCopyToClipboard()
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null)
   const [secondsLeft, setSecondsLeft] = useState(ticket.otpExpiresInSeconds ?? 285)
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [overrideOtp, setOverrideOtp] = useState<{
@@ -106,13 +107,14 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
           </div>
 
           <div className="flex items-center gap-3">
-            {ticket.itemImageUrl ? (
+            {ticket.itemImageUrl && failedImageUrl !== ticket.itemImageUrl ? (
               <img
                 src={ticket.itemImageUrl}
                 alt={ticket.itemTitle}
                 width={56}
                 height={56}
-                className="w-14 h-14 rounded-xl object-cover border border-slate-200 flex-shrink-0"
+                onError={() => setFailedImageUrl(ticket.itemImageUrl ?? null)}
+                className="w-14 h-14 rounded-xl object-cover border border-slate-200 flex-shrink-0 bg-slate-100"
               />
             ) : (
               <div className="w-14 h-14 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-500 flex-shrink-0">
@@ -141,7 +143,8 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
           <div className="w-3 h-6 rounded-l-full bg-slate-100 border-l border-slate-200 -mr-2" />
         </div>
 
-        {/* Bagian Bawah Tiket (QR & OTP Rahasia) */}
+        {/* Bagian Bawah Tiket (QR & OTP Rahasia — hanya tampil setelah disetujui) */}
+        {isReady && ticket.qrTicketToken ? (
         <div className="p-4 pt-2 flex flex-col items-center text-center gap-2.5 bg-white">
           {/* Kotak QR Code */}
           <div className="p-3 bg-white rounded-xl border border-slate-200 shadow-2xs flex flex-col items-center">
@@ -226,6 +229,13 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
             </p>
           </div>
         </div>
+        ) : (
+          <div className="p-4 pt-2 bg-white">
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-[#44574B] text-center leading-relaxed">
+              QR Tiket &amp; OTP 6-digit otomatis terbit setelah petugas atau penemu menyetujui klaim Anda.
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Timeline Status 3-Tahap */}

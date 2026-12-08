@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   X,
   Lock,
@@ -29,7 +29,16 @@ export const ChallengeResponseModal: React.FC<ChallengeResponseModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const successTimerRef = useRef<number | null>(null)
   const { containerRef, handleBackdropMouseDown } = useDialogA11y(Boolean(isOpen && item), onClose)
+
+  useEffect(() => {
+    return () => {
+      if (successTimerRef.current !== null) {
+        window.clearTimeout(successTimerRef.current)
+      }
+    }
+  }, [])
 
   if (!isOpen || !item) return null
 
@@ -74,7 +83,11 @@ export const ChallengeResponseModal: React.FC<ChallengeResponseModalProps> = ({
       setIsSubmitting(false)
       setIsSuccess(true)
 
-      setTimeout(() => {
+      if (successTimerRef.current !== null) {
+        window.clearTimeout(successTimerRef.current)
+      }
+      successTimerRef.current = window.setTimeout(() => {
+        successTimerRef.current = null
         onSuccess(generatedTicket)
         setIsSuccess(false)
         setAnswer('')

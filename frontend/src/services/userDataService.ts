@@ -13,10 +13,16 @@ export async function getClaimTickets(): Promise<ClaimTicket[]> {
       await db.claimTickets.bulkPut(apiTickets)
     }
     return apiTickets
-  } catch {
-    await ensureDbSeeded()
-    const tickets = await db.claimTickets.toArray()
-    return tickets.length > 0 ? tickets : INITIAL_CLAIM_TICKETS
+  } catch (err) {
+    if (import.meta.env.VITE_OFFLINE_DEMO === 'true') {
+      await ensureDbSeeded()
+      const tickets = await db.claimTickets.toArray()
+      return tickets.length > 0 ? tickets : INITIAL_CLAIM_TICKETS
+    }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return await db.claimTickets.toArray()
+    }
+    throw err
   }
 }
 
@@ -43,12 +49,19 @@ export async function getMyReports(): Promise<UserReportItem[]> {
       await db.myReports.bulkPut(apiReports)
     }
     return apiReports
-  } catch {
-    await ensureDbSeeded()
-    const reports = await db.myReports.toArray()
-    return reports.length > 0
-      ? reports.sort((a, b) => new Date(b.reportedDate).getTime() - new Date(a.reportedDate).getTime())
-      : MY_USER_REPORTS
+  } catch (err) {
+    if (import.meta.env.VITE_OFFLINE_DEMO === 'true') {
+      await ensureDbSeeded()
+      const reports = await db.myReports.toArray()
+      return reports.length > 0
+        ? reports.sort((a, b) => new Date(b.reportedDate).getTime() - new Date(a.reportedDate).getTime())
+        : MY_USER_REPORTS
+    }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      const cached = await db.myReports.toArray()
+      return cached.sort((a, b) => new Date(b.reportedDate).getTime() - new Date(a.reportedDate).getTime())
+    }
+    throw err
   }
 }
 
