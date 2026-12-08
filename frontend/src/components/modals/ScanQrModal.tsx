@@ -228,18 +228,22 @@ export const ScanQrModal: React.FC<ScanQrModalProps> = ({
                   <span className="text-xs font-semibold text-neutral-200">
                     {cameraStatus === 'loading'
                       ? 'Menghubungkan Sensor Kamera...'
-                      : cameraStatus === 'denied'
-                        ? 'Izin kamera belum diaktifkan'
-                        : 'Kamera tidak tersedia di perangkat ini'}
+                      : cameraStatus === 'policy-blocked'
+                        ? 'Kamera diblokir oleh kebijakan portal'
+                        : cameraStatus === 'denied'
+                          ? 'Izin kamera belum diaktifkan'
+                          : 'Kamera tidak tersedia di perangkat ini'}
                   </span>
                   <span className="text-xs text-neutral-400 max-w-xs">
                     {cameraStatus === 'loading'
                       ? 'Izinkan akses kamera pada popup browser jika diminta, lalu arahkan ke QR pos.'
-                      : cameraStatus === 'denied'
-                        ? 'Izinkan akses kamera pada browser (ikon gembok/kamera di address bar), lalu tekan coba lagi.'
-                        : 'Pastikan situs dibuka lewat HTTPS dan kamera tidak dipakai aplikasi lain.'}
+                      : cameraStatus === 'policy-blocked'
+                        ? 'Kebijakan header domain saat ini menutup akses kamera. Gunakan input kode checkpoint atau pilih Pos Satpam di bawah.'
+                        : cameraStatus === 'denied'
+                          ? 'Izinkan akses kamera pada browser (ikon gembok/kamera di address bar), lalu tekan coba lagi.'
+                          : 'Pastikan situs dibuka lewat HTTPS dan kamera tidak dipakai aplikasi lain.'}
                   </span>
-                  {cameraStatus !== 'loading' && (
+                  {cameraStatus !== 'loading' && cameraStatus !== 'policy-blocked' && (
                     <button
                       type="button"
                       onClick={() => void requestCamera()}

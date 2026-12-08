@@ -1,7 +1,26 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Html5Qrcode } from 'html5-qrcode'
 
-export type QrCameraStatus = 'loading' | 'ready' | 'unavailable' | 'denied'
+export type QrCameraStatus = 'loading' | 'ready' | 'unavailable' | 'denied' | 'policy-blocked'
+
+type DocumentWithPolicy = Document & {
+  permissionsPolicy?: { allowsFeature?: (feature: string) => boolean }
+  featurePolicy?: { allowsFeature?: (feature: string) => boolean }
+}
+
+function isCameraBlockedByPolicy(): boolean {
+  if (typeof document === 'undefined') return false
+  const doc = document as DocumentWithPolicy
+  const checker = doc.permissionsPolicy ?? doc.featurePolicy
+  if (typeof checker?.allowsFeature === 'function') {
+    try {
+      return checker.allowsFeature('camera') === false
+    } catch {
+      return false
+    }
+  }
+  return false
+}
 
 // Antrekan akses kamera agar tidak bertabrakan saat komponen mount/unmount cepat
 let scannerQueue: Promise<void> = Promise.resolve()
@@ -28,6 +47,10 @@ export function useQrCameraScanner({ enabled, onDecode }: UseQrCameraScannerOpti
   }, [onDecode])
 
   const requestCamera = useCallback(async () => {
+    if (isCameraBlockedByPolicy()) {
+      setCameraStatus('policy-blocked')
+      return
+    }
     if (navigator.mediaDevices?.getUserMedia) {
       try {
         // Panggil getUserMedia langsung dalam handler klik agar browser selalu memicu popup izin kamera
@@ -54,6 +77,10 @@ export function useQrCameraScanner({ enabled, onDecode }: UseQrCameraScannerOpti
 
     const start = async () => {
       if (cancelled) return
+      if (isCameraBlockedByPolicy()) {
+        setCameraStatus('policy-blocked')
+        return
+      }
       if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
         setCameraStatus('unavailable')
         return
@@ -99,7 +126,11 @@ export function useQrCameraScanner({ enabled, onDecode }: UseQrCameraScannerOpti
         }
       } catch (err) {
         if (!cancelled) {
-          setCameraStatus(isCameraPermissionError(err) ? 'denied' : 'unavailable')
+          if (isCameraBlockedByPolicy()) {
+            setCameraStatus('policy-blocked')
+          } else {
+            setCameraStatus(isCameraPermissionError(err) ? 'denied' : 'unavailable')
+          }
         }
       }
     }

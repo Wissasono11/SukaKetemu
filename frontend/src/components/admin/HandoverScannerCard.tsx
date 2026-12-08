@@ -102,21 +102,27 @@ export const HandoverScannerCard: React.FC<HandoverScannerCardProps> = ({ onVeri
               Menghubungkan sensor kamera... Izinkan akses kamera bila diminta browser.
             </p>
           )}
-          {(cameraStatus === 'unavailable' || cameraStatus === 'denied') && (
+          {(cameraStatus === 'unavailable' ||
+            cameraStatus === 'denied' ||
+            cameraStatus === 'policy-blocked') && (
             <div className="flex flex-col items-center gap-2 text-center">
               <p role="alert" className="text-xs font-medium text-[#B3261E]">
-                {cameraStatus === 'denied'
-                  ? 'Izin kamera belum diaktifkan. Klik Izinkan Kamera atau masukkan token manual.'
-                  : 'Kamera tidak tersedia. Pastikan memakai HTTPS atau masukkan token QR manual.'}
+                {cameraStatus === 'policy-blocked'
+                  ? 'Kamera diblokir oleh kebijakan domain portal. Masukkan token QR secara manual.'
+                  : cameraStatus === 'denied'
+                    ? 'Izin kamera belum diaktifkan. Klik Izinkan Kamera atau masukkan token manual.'
+                    : 'Kamera tidak tersedia. Pastikan memakai HTTPS atau masukkan token QR manual.'}
               </p>
-              <button
-                type="button"
-                onClick={() => void requestCamera()}
-                className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
-              >
-                <Camera className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{cameraStatus === 'denied' ? 'Izinkan Kamera' : 'Coba Aktifkan Kamera'}</span>
-              </button>
+              {cameraStatus !== 'policy-blocked' && (
+                <button
+                  type="button"
+                  onClick={() => void requestCamera()}
+                  className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{cameraStatus === 'denied' ? 'Izinkan Kamera' : 'Coba Aktifkan Kamera'}</span>
+                </button>
+              )}
             </div>
           )}
         </div>

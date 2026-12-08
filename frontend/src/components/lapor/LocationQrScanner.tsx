@@ -66,7 +66,10 @@ export const LocationQrScanner: React.FC<LocationQrScannerProps> = ({
     }
   }
 
-  const cameraHidden = cameraStatus === 'unavailable' || cameraStatus === 'denied'
+  const cameraHidden =
+    cameraStatus === 'unavailable' ||
+    cameraStatus === 'denied' ||
+    cameraStatus === 'policy-blocked'
 
   return (
     <div
@@ -114,18 +117,22 @@ export const LocationQrScanner: React.FC<LocationQrScannerProps> = ({
         {cameraHidden && (
           <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed flex flex-col gap-2.5">
             <span>
-              {cameraStatus === 'denied'
-                ? 'Izin kamera belum diaktifkan. Izinkan akses kamera pada browser atau gunakan input manual/gambar QR.'
-                : 'Kamera perangkat tidak terdeteksi. Pastikan akses HTTPS aktif atau gunakan input manual/gambar QR.'}
+              {cameraStatus === 'policy-blocked'
+                ? 'Akses kamera diblokir oleh kebijakan portal domain. Gunakan Scan dari Gambar QR atau ketik kode lokasi manual di bawah.'
+                : cameraStatus === 'denied'
+                  ? 'Izin kamera belum diaktifkan. Izinkan akses kamera pada browser atau gunakan input manual/gambar QR.'
+                  : 'Kamera perangkat tidak terdeteksi. Pastikan akses HTTPS aktif atau gunakan input manual/gambar QR.'}
             </span>
-            <button
-              type="button"
-              onClick={() => void requestCamera()}
-              className="self-start min-h-[44px] px-3.5 py-2 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
-            >
-              <Camera className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{cameraStatus === 'denied' ? 'Izinkan Kamera' : 'Coba Aktifkan Kamera'}</span>
-            </button>
+            {cameraStatus !== 'policy-blocked' && (
+              <button
+                type="button"
+                onClick={() => void requestCamera()}
+                className="self-start min-h-[44px] px-3.5 py-2 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{cameraStatus === 'denied' ? 'Izinkan Kamera' : 'Coba Aktifkan Kamera'}</span>
+              </button>
+            )}
           </div>
         )}
 
