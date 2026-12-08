@@ -61,15 +61,20 @@ export const CampusMapTeaser: React.FC<CampusMapTeaserProps> = ({
   const mapInstanceRef = useRef<L.Map | null>(null)
   const markersRef = useRef<{ [key: string]: L.Marker }>({})
   const initialSelectedPosRef = useRef(selectedPosId)
+  const onSelectPosRef = useRef(onSelectPos)
+  useEffect(() => {
+    onSelectPosRef.current = onSelectPos
+  }, [onSelectPos])
 
   const checkpoints: CheckpointLocation[] = useMemo(
     () =>
       posList.map((pos, idx) => {
         const coords = resolveCoordinates(pos, idx)
+        const strippedName = pos.name.replace(/^Pos Satpam\s+/i, '').trim()
         return {
           id: pos.id,
           name: pos.name,
-          shortLabel: pos.name.replace(/^Pos Satpam\s*/i, '') || pos.code,
+          shortLabel: strippedName || pos.name || pos.code,
           floor: pos.location,
           officer: pos.officer,
           lat: coords.lat,
@@ -178,14 +183,14 @@ export const CampusMapTeaser: React.FC<CampusMapTeaserProps> = ({
         'width: 100%; background: #155E38; color: #fff; border: none; padding: 6px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;'
       actionBtn.textContent = `Lihat ${cp.itemsCount} Barang di Sini`
       actionBtn.onclick = () => {
-        onSelectPos(cp.id)
+        onSelectPosRef.current(cp.id)
         document.getElementById(`pos-card-${cp.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
       }
 
       popupNode.append(titleEl, floorEl, actionBtn)
       marker.bindPopup(popupNode)
 
-      marker.on('click', () => onSelectPos(cp.id))
+      marker.on('click', () => onSelectPosRef.current(cp.id))
       markersRef.current[cp.id] = marker
     })
 
@@ -206,7 +211,7 @@ export const CampusMapTeaser: React.FC<CampusMapTeaserProps> = ({
       mapInstanceRef.current = null
       markersRef.current = {}
     }
-  }, [onSelectPos, checkpoints])
+  }, [checkpoints])
 
   // Fly to selected pos on change
   useEffect(() => {

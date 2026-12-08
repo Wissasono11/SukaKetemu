@@ -105,7 +105,8 @@ export default defineConfig(({ isPreview }) => ({
             },
           },
           {
-            urlPattern: ({ request }) => request.destination === 'image',
+            urlPattern: ({ sameOrigin, request }) =>
+              sameOrigin && request.destination === 'image',
             handler: 'StaleWhileRevalidate',
             options: {
               cacheName: 'sukaketemu-images-cache',

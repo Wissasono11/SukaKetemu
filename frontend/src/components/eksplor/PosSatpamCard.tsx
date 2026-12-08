@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import {
   Shield,
   MapPin,
@@ -7,6 +7,7 @@ import {
   Phone,
   QrCode,
   PackageCheck,
+  Shapes,
 } from 'lucide-react'
 import type { PosSatpamInfo, LostFoundItem } from '../../types/lostFound'
 
@@ -25,6 +26,7 @@ export const PosSatpamCard: React.FC<PosSatpamCardProps> = ({
   onFilterByPos,
   onScanQr,
 }) => {
+  const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({})
   const is24Hours = pos.operatingHours.includes('24')
 
   return (
@@ -104,17 +106,31 @@ export const PosSatpamCard: React.FC<PosSatpamCardProps> = ({
           {storedItems.length > 0 ? (
             <div className="flex items-center gap-2 pt-0.5">
               <div className="flex -space-x-2 overflow-hidden flex-shrink-0">
-                {storedItems.slice(0, 3).map((item) => (
-                  <img
-                    key={item.id}
-                    src={item.imageUrl}
-                    alt={item.title}
-                    title={item.title}
-                    width={32}
-                    height={32}
-                    className="inline-block w-8 h-8 rounded-full ring-2 ring-white object-cover border border-slate-200"
-                  />
-                ))}
+                {storedItems.slice(0, 3).map((item) => {
+                  const showFallback = !item.imageUrl || failedUrls[item.imageUrl]
+                  return showFallback ? (
+                    <span
+                      key={item.id}
+                      title={item.title}
+                      className="inline-flex w-8 h-8 rounded-full ring-2 ring-white bg-slate-200 border border-slate-200 items-center justify-center text-slate-600"
+                    >
+                      <Shapes className="w-3.5 h-3.5" aria-hidden="true" />
+                    </span>
+                  ) : (
+                    <img
+                      key={item.id}
+                      src={item.imageUrl}
+                      alt={item.title}
+                      title={item.title}
+                      width={32}
+                      height={32}
+                      onError={() =>
+                        setFailedUrls((prev) => ({ ...prev, [item.imageUrl]: true }))
+                      }
+                      className="inline-block w-8 h-8 rounded-full ring-2 ring-white object-cover border border-slate-200 bg-slate-100"
+                    />
+                  )
+                })}
               </div>
               <span className="text-[11px] text-[#44574B] truncate">
                 {storedItems.slice(0, 2).map((i) => i.title.split(' ')[0]).join(', ')}
