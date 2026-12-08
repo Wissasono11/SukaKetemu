@@ -1,0 +1,192 @@
+{
+  "buildings": [
+    {
+      "code": "FST",
+      "name": "FST (Saintek)",
+      "floors": [
+        {
+          "number": 1,
+          "rooms": [
+            {
+              "name": "Lobby",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-001"
+            },
+            {
+              "name": "Pos Satpam",
+              "isSecurity": true,
+              "qrCodeToken": "LOC-002",
+              "latitude": -7.78458,
+              "longitude": 110.39445
+            },
+            {
+              "name": "Ruang 101",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-003"
+            },
+            {
+              "name": "Ruang 102",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-004"
+            },
+            {
+              "name": "Ruang 103",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-005"
+            },
+            {
+              "name": "Ruang 104",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-006"
+            },
+            {
+              "name": "Ruang 105 (Teatrikal)",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-010"
+            },
+            {
+              "name": "Ruang 106 (R. Jurnal)",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-011"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "rooms": [
+            {
+              "name": "Kantin",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-007"
+            },
+            {
+              "name": "Ruang Dosen",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-008"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "rooms": [
+            {
+              "name": "Mushola",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-009"
+            },
+            {
+              "name": "Ruang 300",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-012"
+            },
+            {
+              "name": "Ruang 301",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-013"
+            },
+            {
+              "name": "Ruang 302",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-014"
+            },
+            {
+              "name": "Ruang 303",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-015"
+            },
+            {
+              "name": "Ruang 304",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-016"
+            },
+            {
+              "name": "Ruang 305",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-017"
+            },
+            {
+              "name": "Ruang 306",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-018"
+            },
+            {
+              "name": "Ruang 307",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-019"
+            },
+            {
+              "name": "Ruang 308",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-020"
+            },
+            {
+              "name": "Ruang 309",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-021"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "rooms": [
+            {
+              "name": "Ruang 401",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-022"
+            },
+            {
+              "name": "Ruang 402",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-023"
+            },
+            {
+              "name": "Ruang 403",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-024"
+            },
+            {
+              "name": "Ruang 404",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-025"
+            },
+            {
+              "name": "Ruang 405",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-026"
+            },
+            {
+              "name": "Ruang 406",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-027"
+            },
+            {
+              "name": "Ruang 407",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-028"
+            },
+            {
+              "name": "Ruang 408",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-029"
+            },
+            {
+              "name": "Ruang 409",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-030"
+            },
+            {
+              "name": "Ruang 410",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-031"
+            },
+            {
+              "name": "Ruang 411",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-032"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,573 @@
+import { Router, Request, Response } from 'express';
+import multer from 'multer';
+import { z, ZodError } from 'zod';
+import {
+  ClaimStatus,
+  CustodyStatus,
+  ItemCategory,
+  ReportStatus,
+  ReportType,
+  Role,
+  VectorStatus,
+} from '@prisma/client';
+import { prisma } from '../lib/prisma';
+import {
+  authenticate,
+  AuthRequest,
+  authorizeRoles,
+  optionalAuthenticate,
+} from '../middlewares/auth.middleware';
+import {
+  getPrivateImageSignedUrl,
+  maskImageForPublic,
+  normalizeOriginalImage,
+  uploadToPrivateBucket,
+  uploadToPublicBucket,
+} from '../lib/storage';
+import { encryptSecretFeature } from '../utils/encryption';
+import { maskReporterName } from '../utils/privacy';
+import { requestMultimodalEmbedding } from '../lib/ai-client';
+import { findTop5Matches, saveReportEmbedding } from '../lib/matching';
+
+const router = Router();
+
+const ALLOWED_IMAGE_MIME = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
+// Konfigurasi Multer: simpan di memori dengan batas ketat 1.5 MB (NFR Payload Vercel)
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 1.5 * 1024 * 1024, // 1.5 MB
+  },
+  fileFilter: (_req, file, cb) => {
+    // Tolak SVG/format lain agar tidak diproses parser XML/raster
+    if (!ALLOWED_IMAGE_MIME.has(file.mimetype)) {
+      return cb(new Error('Format foto harus JPG, PNG, atau WebP'));
+    }
+    cb(null, true);
+  },
+});
+
+function handleImageUpload(req: Request, res: Response): Promise<void> {
+  return new Promise((resolve, reject) => {
+    upload.single('image')(req, res, (err) => (err ? reject(err) : resolve()));
+  });
+}
+
+const createReportSchema = z.object({
+  type: z.nativeEnum(ReportType),
+  category: z.nativeEnum(ItemCategory),
+  title: z.string().min(3, 'Judul minimal 3 karakter').max(120),
+  description: z.string().max(1000).optional(),
+  incidentTime: z.string().datetime().optional(),
+  roomId: z.string().uuid('ID ruangan tidak valid'),
+
+  // Khusus laporan temuan (FOUND - FR-02.1)
+  custodyStatus: z.nativeEnum(CustodyStatus).optional(),
+  custodyRoomId: z.string().uuid().optional(),
+  finderContact: z.string().max(50).optional(),
+
+  // Khusus laporan hilang (LOST - FR-02.2)
+  secretFeatureQuestion: z.string().min(5).max(200).optional(),
+  secretFeatureAnswer: z.string().min(2).max(200).optional(),
+});
+
+const listReportsQuerySchema = z.object({
+  type: z.nativeEnum(ReportType).optional(),
+  category: z.nativeEnum(ItemCategory).optional(),
+  status: z.nativeEnum(ReportStatus).optional(),
+  custodyStatus: z.nativeEnum(CustodyStatus).optional(),
+  buildingId: z.string().uuid().optional(),
+  q: z.string().max(100).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(30),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+
+// 1. POST /reports — Pembuatan Laporan Temuan & Hilang
+router.post(
+  '/',
+  authenticate,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      // Jalankan multer di dalam try/catch agar LIMIT_FILE_SIZE & fileFilter mengembalikan 413/400 JSON
+      await handleImageUpload(req, res);
+      const parsed = createReportSchema.parse(req.body);
+      const userId = req.user!.userId;
+
+      // Validasi aturan bisnis berdasarkan tipe laporan (FR-02.1 vs FR-02.2)
+      if (parsed.type === ReportType.FOUND) {
+        if (!req.file) {
+          return res.status(400).json({
+            message: 'Foto barang wajib diunggah untuk laporan barang temuan',
+          });
+        }
+        if (!parsed.custodyStatus) {
+          return res.status(400).json({
+            message: 'Status keberadaan barang (DITITIPKAN_POS / DIBAWA_PENEMU) wajib dipilih',
+          });
+        }
+        if (
+          parsed.custodyStatus === CustodyStatus.DITITIPKAN_POS &&
+          !parsed.custodyRoomId
+        ) {
+          return res.status(400).json({
+            message: 'Titik lokasi Pos Satpam penitipan wajib dipilih',
+          });
+        }
+      }
+
+      if (parsed.type === ReportType.LOST) {
+        if (!parsed.secretFeatureQuestion || !parsed.secretFeatureAnswer) {
+          return res.status(400).json({
+            message: 'Pertanyaan dan jawaban Ciri Rahasia (Secret Feature) wajib diisi',
+          });
+        }
+      }
+
+      // Validasi keberadaan roomId dan custodyRoomId di master lokasi
+      const room = await prisma.room.findUnique({ where: { id: parsed.roomId } });
+      if (!room) {
+        return res.status(404).json({ message: 'Titik ruangan tidak ditemukan' });
+      }
+
+      if (parsed.custodyRoomId) {
+        const custodyRoom = await prisma.room.findUnique({
+          where: { id: parsed.custodyRoomId },
+        });
+        if (!custodyRoom) {
+          return res.status(404).json({ message: 'Titik lokasi penitipan tidak ditemukan' });
+        }
+        if (
+          parsed.custodyStatus === CustodyStatus.DITITIPKAN_POS &&
+          !custodyRoom.isSecurity
+        ) {
+          return res.status(400).json({
+            message: 'Titik penitipan DITITIPKAN_POS harus berupa Pos Satpam',
+          });
+        }
+      }
+
+      // Pipeline Visual Masking UU PDP (FR-05.1): Blur untuk publik, WebP asli untuk privat
+      let publicImgUrl: string | null = null;
+      let privateImgUrl: string | null = null;
+
+      if (req.file) {
+        const [maskedPublicBuf, originalPrivateBuf] = await Promise.all([
+          maskImageForPublic(req.file.buffer),
+          normalizeOriginalImage(req.file.buffer),
+        ]);
+
+        const [publicUpload, privateUpload] = await Promise.all([
+          uploadToPublicBucket(maskedPublicBuf, 'image/webp'),
+          uploadToPrivateBucket(originalPrivateBuf, 'image/webp'),
+        ]);
+        publicImgUrl = publicUpload.url;
+        privateImgUrl = privateUpload.key;
+      }
+
+      // Enkripsi Secret Feature untuk laporan hilang
+      const secretFeatureEncrypted =
+        parsed.type === ReportType.LOST && parsed.secretFeatureAnswer
+          ? encryptSecretFeature(parsed.secretFeatureAnswer)
+          : null;
+
+      // Simpan laporan ke PostgreSQL dengan status awal PENDING_VECTOR
+      const report = await prisma.report.create({
+        data: {
+          type: parsed.type,
+          category: parsed.category,
+          title: parsed.title,
+          description: parsed.description,
+          incidentTime: parsed.incidentTime ? new Date(parsed.incidentTime) : new Date(),
+          roomId: parsed.roomId,
+          custodyStatus: parsed.custodyStatus ?? null,
+          custodyRoomId: parsed.custodyRoomId ?? null,
+          finderContact: parsed.finderContact ?? null,
+          secretFeatureQuestion: parsed.secretFeatureQuestion ?? null,
+          secretFeatureEncrypted,
+          publicImgUrl,
+          privateImgUrl,
+          vectorStatus: VectorStatus.PENDING_VECTOR,
+          userId,
+        },
+        include: {
+          room: { include: { floor: { include: { building: true } } } },
+          custodyRoom: { include: { floor: { include: { building: true } } } },
+        },
+      });
+
+      // Panggil layanan AI HFS (timeout ketat 6 detik)
+      const textForAi = `${parsed.category} ${parsed.title} ${parsed.description ?? ''}`.trim();
+      const imageBase64 = req.file ? req.file.buffer.toString('base64') : undefined;
+
+      const aiResult = await requestMultimodalEmbedding({
+        text: textForAi,
+        imageBase64,
+      });
+
+      let finalVectorStatus: VectorStatus = VectorStatus.PENDING_VECTOR;
+      let topMatches: Awaited<ReturnType<typeof findTop5Matches>> = [];
+
+      if (aiResult) {
+        await saveReportEmbedding(report.id, aiResult.embedding);
+        finalVectorStatus = VectorStatus.COMPLETED;
+        topMatches = await findTop5Matches(report.id);
+      }
+
+      // Kembalikan 201 tetap sukses meskipun aiResult null (Graceful Fallback FR-04.4)
+      return res.status(201).json({
+        message: 'Laporan berhasil disimpan',
+        data: {
+          id: report.id,
+          type: report.type,
+          category: report.category,
+          title: report.title,
+          custodyStatus: report.custodyStatus,
+          publicImgUrl: report.publicImgUrl,
+          vectorStatus: finalVectorStatus,
+          location: report.room,
+          custodyLocation: report.custodyRoom,
+          createdAt: report.createdAt,
+        },
+        topMatches,
+      });
+    } catch (error) {
+      if (error instanceof multer.MulterError && error.code === 'LIMIT_FILE_SIZE') {
+        return res.status(413).json({
+          message: 'Ukuran foto melebihi batas maksimal 1,5 MB',
+        });
+      }
+      if (error instanceof ZodError) {
+        return res.status(400).json({
+          message: error.issues[0]?.message || 'Input laporan tidak valid',
+        });
+      }
+      return res.status(400).json({
+        message: error instanceof Error ? error.message : 'Gagal memproses laporan',
+      });
+    }
+  }
+);
+
+// 2. GET /reports — Katalog Publik & Filter Lokasi (FR-01.3 & Location Discovery)
+router.get('/', async (req, res: Response) => {
+  try {
+    const queryParsed = listReportsQuerySchema.safeParse(req.query);
+    if (!queryParsed.success) {
+      return res.status(400).json({
+        message: 'Parameter filter tidak valid',
+        error: queryParsed.error.issues[0]?.message,
+      });
+    }
+
+    const { type, category, status, custodyStatus, buildingId, q, limit, offset } =
+      queryParsed.data;
+
+    const where = {
+      ...(type ? { type } : {}),
+      ...(category ? { category } : {}),
+      ...(status ? { status } : {}),
+      ...(custodyStatus ? { custodyStatus } : {}),
+      ...(buildingId ? { room: { floor: { buildingId } } } : {}),
+      ...(q
+        ? {
+            OR: [
+              { title: { contains: q, mode: 'insensitive' as const } },
+              { description: { contains: q, mode: 'insensitive' as const } },
+            ],
+          }
+        : {}),
+    };
+
+    const reports = await prisma.report.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      take: limit,
+      skip: offset,
+      select: {
+        id: true,
+        type: true,
+        category: true,
+        title: true,
+        description: true,
+        incidentTime: true,
+        custodyStatus: true,
+        secretFeatureQuestion: true,
+        publicImgUrl: true,
+        status: true,
+        vectorStatus: true,
+        createdAt: true,
+        user: { select: { name: true } },
+        room: {
+          select: {
+            id: true,
+            name: true,
+            floor: {
+              select: {
+                number: true,
+                building: { select: { id: true, code: true, name: true } },
+              },
+            },
+          },
+        },
+        custodyRoom: {
+          select: {
+            id: true,
+            name: true,
+            isSecurity: true,
+            floor: {
+              select: {
+                number: true,
+                building: { select: { name: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    // Terapkan minimisasi identitas pelapor sesuai UU PDP (FR-01.3)
+    const sanitized = reports.map(({ user, ...rest }) => ({
+      ...rest,
+      reporterAlias: maskReporterName(user.name),
+    }));
+
+    return res.status(200).json({ data: sanitized });
+  } catch {
+    return res.status(500).json({
+      message: 'Gagal mengambil daftar laporan',
+    });
+  }
+});
+
+// 3. GET /reports/mine — Daftar laporan yang dibuat pengguna login
+router.get('/mine', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const reports = await prisma.report.findMany({
+      where: { userId: req.user!.userId },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        type: true,
+        category: true,
+        title: true,
+        description: true,
+        incidentTime: true,
+        custodyStatus: true,
+        secretFeatureQuestion: true,
+        publicImgUrl: true,
+        status: true,
+        vectorStatus: true,
+        createdAt: true,
+        room: {
+          select: {
+            id: true,
+            name: true,
+            floor: {
+              select: {
+                number: true,
+                building: { select: { id: true, code: true, name: true } },
+              },
+            },
+          },
+        },
+        custodyRoom: {
+          select: {
+            id: true,
+            name: true,
+            isSecurity: true,
+            floor: { select: { number: true, building: { select: { name: true } } } },
+          },
+        },
+        _count: { select: { claims: true } },
+      },
+    });
+
+    return res.status(200).json({ data: reports });
+  } catch {
+    return res.status(500).json({ message: 'Gagal memuat laporan Anda' });
+  }
+});
+
+// 4. POST /reports/retry-pending-vectors (Khusus Admin — Fallback Recovery FR-04.4)
+router.post(
+  '/retry-pending-vectors',
+  authenticate,
+  authorizeRoles(Role.ADMIN),
+  async (_req: AuthRequest, res: Response) => {
+    const pendingReports = await prisma.report.findMany({
+      where: { vectorStatus: VectorStatus.PENDING_VECTOR },
+      take: 10,
+      orderBy: { createdAt: 'asc' },
+    });
+
+    let processed = 0;
+    for (const item of pendingReports) {
+      const textForAi = `${item.category} ${item.title} ${item.description ?? ''}`.trim();
+      const aiResult = await requestMultimodalEmbedding({ text: textForAi });
+      if (aiResult) {
+        await saveReportEmbedding(item.id, aiResult.embedding);
+        processed++;
+      }
+    }
+
+    return res.status(200).json({
+      message: `Pemrosesan ulang selesai: ${processed}/${pendingReports.length} laporan terindeks`,
+    });
+  }
+);
+
+// 5. GET /reports/:id — Detail Laporan (Kontak penemu hanya dibuka jika terotorisasi / klaim VERIFIED)
+router.get('/:id', optionalAuthenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const reportId = String(req.params.id || '');
+    const report = await prisma.report.findUnique({
+      where: { id: reportId },
+      include: {
+        user: { select: { id: true, name: true } },
+        room: { include: { floor: { include: { building: true } } } },
+        custodyRoom: { include: { floor: { include: { building: true } } } },
+      },
+    });
+
+    if (!report) {
+      return res.status(404).json({ message: 'Laporan tidak ditemukan' });
+    }
+
+    let canViewSensitiveContact = false;
+    if (req.user) {
+      if (
+        req.user.userId === report.userId ||
+        req.user.role === Role.SATPAM ||
+        req.user.role === Role.ADMIN
+      ) {
+        canViewSensitiveContact = true;
+      } else {
+        const verifiedClaim = await prisma.claim.findFirst({
+          where: {
+            reportId: report.id,
+            claimantId: req.user.userId,
+            status: { in: [ClaimStatus.VERIFIED, ClaimStatus.COMPLETED] },
+          },
+          select: { id: true },
+        });
+        canViewSensitiveContact = Boolean(verifiedClaim);
+      }
+    }
+
+    return res.status(200).json({
+      data: {
+        id: report.id,
+        type: report.type,
+        category: report.category,
+        title: report.title,
+        description: report.description,
+        incidentTime: report.incidentTime,
+        custodyStatus: report.custodyStatus,
+        finderContact: canViewSensitiveContact ? report.finderContact : null,
+        secretFeatureQuestion: report.secretFeatureQuestion,
+        publicImgUrl: report.publicImgUrl,
+        status: report.status,
+        vectorStatus: report.vectorStatus,
+        reporterAlias: maskReporterName(report.user.name),
+        isOwner: req.user ? req.user.userId === report.userId : false,
+        location: report.room,
+        custodyLocation: report.custodyRoom,
+        createdAt: report.createdAt,
+        updatedAt: report.updatedAt,
+      },
+    });
+  } catch {
+    return res.status(500).json({ message: 'Gagal memuat detail laporan' });
+  }
+});
+
+// 6. GET /reports/:id/matches — Rekomendasi Top-5 Matches (Khusus Pembuat Laporan / Satpam / Admin)
+router.get('/:id/matches', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const reportId = String(req.params.id || '');
+    const report = await prisma.report.findUnique({
+      where: { id: reportId },
+      select: { id: true, userId: true },
+    });
+
+    if (!report) {
+      return res.status(404).json({ message: 'Laporan tidak ditemukan' });
+    }
+
+    const isAuthorized =
+      report.userId === req.user!.userId ||
+      req.user!.role === Role.SATPAM ||
+      req.user!.role === Role.ADMIN;
+
+    if (!isAuthorized) {
+      return res.status(403).json({
+        error: 'access_denied',
+        message: 'Anda tidak berwenang mengakses rekomendasi kecocokan laporan ini',
+      });
+    }
+
+    const matches = await findTop5Matches(reportId);
+    return res.status(200).json({ data: matches });
+  } catch {
+    return res.status(500).json({
+      message: 'Gagal memuat rekomendasi kecocokan barang',
+    });
+  }
+});
+
+// 7. GET /reports/:id/private-image — Signed URL Foto Asli (Berotorisasi UU PDP)
+router.get(
+  '/:id/private-image',
+  authenticate,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const reportId = String(req.params.id || '');
+      const report = await prisma.report.findUnique({
+        where: { id: reportId },
+        select: { id: true, userId: true, privateImgUrl: true },
+      });
+
+      if (!report) {
+        return res.status(404).json({ message: 'Laporan tidak ditemukan' });
+      }
+      if (!report.privateImgUrl) {
+        return res.status(404).json({ message: 'Foto asli tidak tersedia' });
+      }
+
+      const isAuthorizedStaffOrOwner =
+        report.userId === req.user!.userId ||
+        req.user!.role === Role.SATPAM ||
+        req.user!.role === Role.ADMIN;
+
+      let hasVerifiedClaim = false;
+      if (!isAuthorizedStaffOrOwner) {
+        const claim = await prisma.claim.findFirst({
+          where: {
+            reportId: report.id,
+            claimantId: req.user!.userId,
+            status: { in: [ClaimStatus.VERIFIED, ClaimStatus.COMPLETED] },
+          },
+          select: { id: true },
+        });
+        hasVerifiedClaim = Boolean(claim);
+      }
+
+      if (!isAuthorizedStaffOrOwner && !hasVerifiedClaim) {
+        return res.status(403).json({
+          error: 'access_denied',
+          message: 'Anda tidak berwenang mengakses foto asli barang.',
+        });
+      }
+
+      const signedUrl = await getPrivateImageSignedUrl(report.privateImgUrl, 900);
+      return res.status(200).json({ signedUrl, expiresInSeconds: 900 });
+    } catch {
+      return res.status(500).json({
+        message: 'Gagal membuat akses foto privat',
+      });
+    }
+  }
+);
+
+export default router;
