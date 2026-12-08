@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { Router, Response } from 'express';
-import { z } from 'zod';
+import { z, ZodError } from 'zod';
 import { ClaimStatus, CustodyStatus, ReportStatus, ReportType, Role } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { redis, REDIS_KEYS } from '../lib/redis';
@@ -128,9 +128,14 @@ router.post(
         data: claim,
       });
     } catch (error) {
-      return res.status(400).json({
+      if (error instanceof ZodError) {
+        return res.status(400).json({
+          message: error.issues[0]?.message || 'Input klaim tidak valid',
+        });
+      }
+      console.error('[claims:create] Error:', error);
+      return res.status(500).json({
         message: 'Gagal mengajukan klaim',
-        error: error instanceof Error ? error.message : 'Bad Request',
       });
     }
   }
@@ -263,6 +268,12 @@ router.patch(
 
       if (!claim) {
         return res.status(404).json({ message: 'Klaim tidak ditemukan' });
+      }
+      if (claim.claimantId === req.user!.userId) {
+        return res.status(403).json({
+          error: 'access_denied',
+          message: 'Pemohon klaim tidak dapat memverifikasi klaim miliknya sendiri',
+        });
       }
 
       const isAuthorized =
@@ -423,7 +434,7 @@ router.get('/claims/:id/ticket', authenticate, async (req: AuthRequest, res: Res
 router.post(
   '/claims/:id/otp/refresh',
   authenticate,
-  rateLimit({ bucket: 'otp_refresh', max: 10, windowSec: 300 }),
+  rateLimit({ bucket: 'otp_refresh', max: 10, windowSec: 300, failClosed: true }),
   async (req: AuthRequest, res: Response) => {
     try {
       const claimId = String(req.params.id || '');
@@ -434,6 +445,12 @@ router.post(
 
       if (!claim) {
         return res.status(404).json({ message: 'Klaim tidak ditemukan' });
+      }
+      if (claim.claimantId === req.user!.userId) {
+        return res.status(403).json({
+          error: 'access_denied',
+          message: 'Pemohon klaim tidak dapat memverifikasi klaim miliknya sendiri',
+        });
       }
       if (claim.claimantId !== req.user!.userId) {
         return res.status(403).json({
@@ -477,7 +494,7 @@ const handoverVerifySchema = z
 router.post(
   '/claims/handover/verify',
   authenticate,
-  rateLimit({ bucket: 'handover_verify', max: 20, windowSec: 300 }),
+  rateLimit({ bucket: 'handover_verify', max: 20, windowSec: 300, failClosed: true }),
   async (req: AuthRequest, res: Response) => {
     try {
       const { qrTicketToken, claimId, otp } = handoverVerifySchema.parse(req.body);
@@ -530,7 +547,7 @@ router.post(
         });
       }
 
-      if (qrTicketToken && stored.qrTicketToken !== qrTicketToken) {
+      if (qrTicketToken && !safeCompareOtp(stored.qrTicketToken, qrTicketToken)) {
         return res.status(400).json({ message: 'Token QR tidak cocok dengan sesi OTP aktif' });
       }
       const failKey = REDIS_KEYS.otpFail(claim.id);
@@ -574,9 +591,14 @@ router.post(
         data: completed,
       });
     } catch (error) {
-      return res.status(400).json({
+      if (error instanceof ZodError) {
+        return res.status(400).json({
+          message: error.issues[0]?.message || 'Input verifikasi serah terima tidak valid',
+        });
+      }
+      console.error('[claims:handover] Error:', error);
+      return res.status(500).json({
         message: 'Gagal memvalidasi serah terima',
-        error: error instanceof Error ? error.message : 'Bad Request',
       });
     }
   }

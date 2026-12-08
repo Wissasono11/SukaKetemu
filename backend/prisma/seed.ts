@@ -35,6 +35,10 @@ interface SeedFile {
 }
 
 async function main() {
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEV_SEED !== 'true') {
+    throw new Error('Refusing to run seed script in production without ALLOW_DEV_SEED=true');
+  }
+
   // 1. Seed Master Lokasi dari locations.seed.json
   const seedPath = path.join(__dirname, 'locations.seed.json');
   const data = JSON.parse(fs.readFileSync(seedPath, 'utf8')) as SeedFile;
@@ -78,12 +82,17 @@ async function main() {
   }
 
   // 2. Seed Akun Operasional Lokal (untuk uji /auth/local-login) & Akun Test My-SUKA
-  const adminPasswordHash = await bcrypt.hash('AdminSukaKetemu123!', 10);
-  const satpamPasswordHash = await bcrypt.hash('SatpamSukaKetemu123!', 10);
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  const satpamPassword = process.env.SEED_SATPAM_PASSWORD;
+  if (!adminPassword || !satpamPassword) {
+    throw new Error('SEED_ADMIN_PASSWORD dan SEED_SATPAM_PASSWORD wajib diset sebelum menjalankan seed');
+  }
+  const adminPasswordHash = await bcrypt.hash(adminPassword, 10);
+  const satpamPasswordHash = await bcrypt.hash(satpamPassword, 10);
 
   await prisma.user.upsert({
     where: { email: 'admin@sukaketemu.local' },
-    update: { role: Role.ADMIN, authSource: AuthSource.local, isActive: true, passwordHash: adminPasswordHash },
+    update: { role: Role.ADMIN, authSource: AuthSource.local, isActive: true },
     create: {
       email: 'admin@sukaketemu.local',
       name: 'Admin SukaKetemu',
@@ -96,7 +105,7 @@ async function main() {
 
   const satpamUser = await prisma.user.upsert({
     where: { email: 'satpam@sukaketemu.local' },
-    update: { role: Role.SATPAM, authSource: AuthSource.local, isActive: true, passwordHash: satpamPasswordHash },
+    update: { role: Role.SATPAM, authSource: AuthSource.local, isActive: true },
     create: {
       email: 'satpam@sukaketemu.local',
       name: 'Petugas Pos Satpam FST',

@@ -16,8 +16,10 @@ import {
   AuthRequest,
   authorizeRoles,
   optionalAuthenticate,
+  rateLimit,
 } from '../middlewares/auth.middleware';
 import {
+  deleteUploadedImages,
   getPrivateImageSignedUrl,
   maskImageForPublic,
   normalizeOriginalImage,
@@ -33,6 +35,8 @@ const router = Router();
 
 const ALLOWED_IMAGE_MIME = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
+class InvalidUploadError extends Error {}
+
 // Konfigurasi Multer: simpan di memori dengan batas ketat 1.5 MB (NFR Payload Vercel)
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -42,7 +46,7 @@ const upload = multer({
   fileFilter: (_req, file, cb) => {
     // Tolak SVG/format lain agar tidak diproses parser XML/raster
     if (!ALLOWED_IMAGE_MIME.has(file.mimetype)) {
-      return cb(new Error('Format foto harus JPG, PNG, atau WebP'));
+      return cb(new InvalidUploadError('Format foto harus JPG, PNG, atau WebP'));
     }
     cb(null, true);
   },
@@ -93,7 +97,10 @@ const listReportsQuerySchema = z.object({
 router.post(
   '/',
   authenticate,
+  rateLimit({ bucket: 'create_report', max: 15, windowSec: 300 }),
   async (req: AuthRequest, res: Response) => {
+    let uploadedPublicKey: string | null = null;
+    let uploadedPrivateKey: string | null = null;
     try {
       // Jalankan multer di dalam try/catch agar LIMIT_FILE_SIZE & fileFilter mengembalikan 413/400 JSON
       await handleImageUpload(req, res);
@@ -156,19 +163,27 @@ router.post(
       // Pipeline Visual Masking UU PDP (FR-05.1): Blur publik hanya untuk kategori sensitif atau pilihan user
       let publicImgUrl: string | null = null;
       let privateImgUrl: string | null = null;
+      let normalizedImageBuf: Buffer | null = null;
 
       if (req.file) {
         const shouldBlurPublic =
           parsed.category === ItemCategory.DOKUMEN_KTM || Boolean(parsed.isPrivacyBlur);
-        const originalPrivateBuf = await normalizeOriginalImage(req.file.buffer);
-        const publicUploadBuf = shouldBlurPublic
-          ? await maskImageForPublic(req.file.buffer)
-          : originalPrivateBuf;
+        let publicUploadBuf: Buffer;
+        try {
+          normalizedImageBuf = await normalizeOriginalImage(req.file.buffer);
+          publicUploadBuf = shouldBlurPublic
+            ? await maskImageForPublic(req.file.buffer)
+            : normalizedImageBuf;
+        } catch {
+          throw new InvalidUploadError('File foto tidak valid atau rusak');
+        }
 
         const [publicUpload, privateUpload] = await Promise.all([
           uploadToPublicBucket(publicUploadBuf, 'image/webp'),
-          uploadToPrivateBucket(originalPrivateBuf, 'image/webp'),
+          uploadToPrivateBucket(normalizedImageBuf, 'image/webp'),
         ]);
+        uploadedPublicKey = publicUpload.key;
+        uploadedPrivateKey = privateUpload.key;
         publicImgUrl = publicUpload.url;
         privateImgUrl = privateUpload.key;
       }
@@ -204,9 +219,13 @@ router.post(
         },
       });
 
-      // Panggil layanan AI HFS (timeout ketat 6 detik)
+      // Laporan sudah tersimpan, jangan hapus file bucket jika langkah lanjutan gagal
+      uploadedPublicKey = null;
+      uploadedPrivateKey = null;
+
+      // Panggil layanan AI HFS memakai buffer WebP tervalidasi tanpa EXIF (timeout ketat 6 detik)
       const textForAi = `${parsed.category} ${parsed.title} ${parsed.description ?? ''}`.trim();
-      const imageBase64 = req.file ? req.file.buffer.toString('base64') : undefined;
+      const imageBase64 = normalizedImageBuf ? normalizedImageBuf.toString('base64') : undefined;
 
       const aiResult = await requestMultimodalEmbedding({
         text: textForAi,
@@ -240,18 +259,28 @@ router.post(
         topMatches,
       });
     } catch (error) {
-      if (error instanceof multer.MulterError && error.code === 'LIMIT_FILE_SIZE') {
-        return res.status(413).json({
-          message: 'Ukuran foto melebihi batas maksimal 1,5 MB',
-        });
+      if (uploadedPublicKey || uploadedPrivateKey) {
+        await deleteUploadedImages(uploadedPublicKey, uploadedPrivateKey);
+      }
+      if (error instanceof multer.MulterError) {
+        if (error.code === 'LIMIT_FILE_SIZE') {
+          return res.status(413).json({
+            message: 'Ukuran foto melebihi batas maksimal 1,5 MB',
+          });
+        }
+        return res.status(400).json({ message: 'Upload foto tidak valid' });
+      }
+      if (error instanceof InvalidUploadError) {
+        return res.status(400).json({ message: error.message });
       }
       if (error instanceof ZodError) {
         return res.status(400).json({
           message: error.issues[0]?.message || 'Input laporan tidak valid',
         });
       }
-      return res.status(400).json({
-        message: error instanceof Error ? error.message : 'Gagal memproses laporan',
+      console.error('[reports:create] Error:', error);
+      return res.status(500).json({
+        message: 'Gagal memproses laporan',
       });
     }
   }
@@ -402,6 +431,7 @@ router.post(
   '/retry-pending-vectors',
   authenticate,
   authorizeRoles(Role.ADMIN),
+  rateLimit({ bucket: 'retry_vectors', max: 5, windowSec: 300 }),
   async (_req: AuthRequest, res: Response) => {
     const pendingReports = await prisma.report.findMany({
       where: { vectorStatus: VectorStatus.PENDING_VECTOR },

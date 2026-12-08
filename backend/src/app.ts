@@ -57,10 +57,11 @@ apiRouter.get('/health', async (_req: Request, res: Response) => {
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
+    console.error('[health] DB check failed:', error);
     res.status(503).json({
       status: 'error',
       database: 'disconnected',
-      message: error instanceof Error ? error.message : 'Unknown error',
+      message: 'Database connection unavailable',
     });
   }
 });

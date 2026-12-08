@@ -766,5 +766,63 @@ describe('SukaKetemu API integration tests', () => {
       expect(failRes.status).toBe(400);
     }
     expect(redisStore.has('otp:claim:claim-lock-1')).toBe(false);
+
+    // 6. Sec-Fetch-Site: same-site without Origin rejected by CSRF check
+    const sameSiteCsrfRes = await request(app)
+      .post('/sukaketemu/api/auth/refresh')
+      .set('Sec-Fetch-Site', 'same-site')
+      .set('Cookie', [`skt_sid=${sid}`]);
+    expect(sameSiteCsrfRes.status).toBe(403);
+
+    // 7. Spoofed image/jpeg payload rejected cleanly with 400 (not 500 or raw sharp error)
+    mockPrisma.room.findUnique.mockResolvedValueOnce({
+      id: '11111111-1111-4111-8111-111111111111',
+      isSecurity: false,
+    });
+    const fakeJpgRes = await request(app)
+      .post('/sukaketemu/api/reports')
+      .set('Cookie', [`skt_sid=${sid}`])
+      .field('type', ReportType.FOUND)
+      .field('category', ItemCategory.LAINNYA)
+      .field('title', 'Spoofed JPEG')
+      .field('roomId', '11111111-1111-4111-8111-111111111111')
+      .field('custodyStatus', CustodyStatus.DIBAWA_PENEMU)
+      .attach('image', Buffer.from('not-actually-a-jpeg'), {
+        filename: 'fake.jpg',
+        contentType: 'image/jpeg',
+      });
+    expect(fakeJpgRes.status).toBe(400);
+
+    // 8. SATPAM/ADMIN cannot self-approve their own claim
+    redisStore.set('sess:data:sid-satpam-self', {
+      value: {
+        sid: 'sid-satpam-self',
+        userId: 'satpam-self-1',
+        mysukaUserId: null,
+        role: Role.SATPAM,
+        authSource: AuthSource.local,
+        createdAt: now,
+        lastActivityAt: now,
+        lastIdpCheckAt: now,
+      },
+      ttl: 3600,
+    });
+    mockPrisma.claim.findUnique.mockResolvedValueOnce({
+      id: 'claim-self-1',
+      reportId: 'rep-1',
+      claimantId: 'satpam-self-1',
+      status: ClaimStatus.PENDING,
+      report: {
+        id: 'rep-1',
+        userId: 'other-finder',
+        status: ReportStatus.IN_VERIFICATION,
+        custodyStatus: CustodyStatus.DITITIPKAN_POS,
+      },
+    });
+    const selfApproveRes = await request(app)
+      .patch('/sukaketemu/api/claims/claim-self-1/verify')
+      .set('Cookie', ['skt_sid=sid-satpam-self'])
+      .send({ decision: 'APPROVE' });
+    expect(selfApproveRes.status).toBe(403);
   });
 });

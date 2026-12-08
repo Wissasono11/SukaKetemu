@@ -95,9 +95,9 @@ router.get(
         },
       });
     } catch (error) {
+      console.error('[analytics:hotspots] Error:', error);
       return res.status(500).json({
         message: 'Gagal memuat analitik sebaran lokasi',
-        error: error instanceof Error ? error.message : 'Internal Server Error',
       });
     }
   }

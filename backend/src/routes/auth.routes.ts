@@ -317,7 +317,7 @@ const localLoginSchema = z.object({
 
 router.post(
   '/local-login',
-  rateLimit({ bucket: 'local_login', max: 15, windowSec: 900 }),
+  rateLimit({ bucket: 'local_login', max: 15, windowSec: 900, failClosed: true }),
   async (req: Request, res: Response) => {
     try {
       const { email, password } = localLoginSchema.parse(req.body);

@@ -1,8 +1,16 @@
 import { Redis } from '@upstash/redis';
 
+const isProdEnv = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
+const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
+const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+
+if (isProdEnv && (!redisUrl || !redisToken)) {
+  throw new Error('UPSTASH_REDIS_REST_URL dan UPSTASH_REDIS_REST_TOKEN wajib dikonfigurasi di produksi');
+}
+
 export const redis = new Redis({
-  url: process.env.UPSTASH_REDIS_REST_URL || 'https://placeholder.upstash.io',
-  token: process.env.UPSTASH_REDIS_REST_TOKEN || 'placeholder',
+  url: redisUrl || 'https://placeholder.upstash.io',
+  token: redisToken || 'placeholder',
 });
 
 // Pemisahan namespace wajib (Kontrak SukaKetemu Bagian 4)

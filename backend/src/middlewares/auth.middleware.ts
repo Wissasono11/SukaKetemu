@@ -235,11 +235,21 @@ export function getAllowedOrigins(): Set<string> {
   return origins;
 }
 
+const BACKCHANNEL_LOGOUT_PATHS = new Set([
+  '/backchannel-logout',
+  '/auth/backchannel-logout',
+  '/api/backchannel-logout',
+  '/api/auth/backchannel-logout',
+  '/sukaketemu/api/backchannel-logout',
+  '/sukaketemu/api/auth/backchannel-logout',
+]);
+
 export function csrfOriginCheck(req: Request, res: Response, next: NextFunction) {
   if (!MUTATING_METHODS.has(req.method)) return next();
 
   // Endpoint server-to-server (misal back-channel logout) tidak memakai cookie sesi browser
-  if (req.path.endsWith('/backchannel-logout')) return next();
+  const normalizedPath = req.path.replace(/\/+$/, '') || '/';
+  if (BACKCHANNEL_LOGOUT_PATHS.has(normalizedPath)) return next();
 
   const secFetchSite = req.headers['sec-fetch-site'];
   if (secFetchSite === 'cross-site') {
@@ -250,7 +260,20 @@ export function csrfOriginCheck(req: Request, res: Response, next: NextFunction)
   }
 
   const originHeader = req.headers.origin || req.headers.referer;
-  if (!originHeader) return next();
+  if (!originHeader) {
+    const isProdEnv = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
+    const hasSessionCookie = Boolean(req.cookies?.[SID_COOKIE]);
+    if (
+      secFetchSite === 'same-site' ||
+      (isProdEnv && hasSessionCookie && secFetchSite !== 'same-origin')
+    ) {
+      return res.status(403).json({
+        error: 'access_denied',
+        message: 'Header Origin/Referer wajib untuk permintaan sesi.',
+      });
+    }
+    return next();
+  }
 
   try {
     const reqOrigin = new URL(originHeader).origin;
@@ -272,7 +295,12 @@ export function csrfOriginCheck(req: Request, res: Response, next: NextFunction)
   next();
 }
 
-export function rateLimit(options: { bucket: string; max: number; windowSec: number }) {
+export function rateLimit(options: {
+  bucket: string;
+  max: number;
+  windowSec: number;
+  failClosed?: boolean;
+}) {
   return async (req: Request, res: Response, next: NextFunction) => {
     const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
     const key = REDIS_KEYS.rateLimit(options.bucket, clientIp);
@@ -289,7 +317,13 @@ export function rateLimit(options: { bucket: string; max: number; windowSec: num
         });
       }
     } catch {
-      // Fail-open jika Redis tidak terjangkau di lingkungan lokal tanpa Redis
+      const isProdEnv = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
+      if (options.failClosed && isProdEnv) {
+        return res.status(503).json({
+          error: 'temporarily_unavailable',
+          error_description: 'Layanan pembatasan permintaan sementara tidak tersedia.',
+        });
+      }
     }
 
     next();

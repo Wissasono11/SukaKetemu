@@ -4,7 +4,7 @@ const ALGORITHM = 'aes-256-gcm';
 
 function getKey(): Buffer {
   const hexKey = process.env.SECRET_ENCRYPTION_KEY;
-  if (!hexKey || hexKey.length !== 64) {
+  if (!hexKey || !/^[0-9a-fA-F]{64}$/.test(hexKey)) {
     throw new Error('SECRET_ENCRYPTION_KEY harus berupa 64 karakter hex (32 byte)');
   }
   return Buffer.from(hexKey, 'hex');

@@ -1,9 +1,9 @@
 import { Router, Request, Response } from 'express';
-import { z } from 'zod';
+import { z, ZodError } from 'zod';
 import { randomUUID } from 'crypto';
 import { Prisma, Role } from '@prisma/client';
 import { prisma } from '../lib/prisma';
-import { authenticate, authorizeRoles } from '../middlewares/auth.middleware';
+import { authenticate, authorizeRoles, rateLimit } from '../middlewares/auth.middleware';
 
 const router = Router();
 
@@ -35,9 +35,9 @@ router.get('/hierarchy', async (_req: Request, res: Response) => {
 
     return res.status(200).json({ data: buildings });
   } catch (error) {
+    console.error('[locations:hierarchy] Error:', error);
     return res.status(500).json({
       message: 'Gagal memuat master data lokasi',
-      error: error instanceof Error ? error.message : 'Internal Server Error',
     });
   }
 });
@@ -69,16 +69,16 @@ router.get('/security-posts', async (_req: Request, res: Response) => {
 
     return res.status(200).json({ data: posts });
   } catch (error) {
+    console.error('[locations:security-posts] Error:', error);
     return res.status(500).json({
       message: 'Gagal memuat daftar Pos Satpam',
-      error: error instanceof Error ? error.message : 'Internal Server Error',
     });
   }
 });
 
 // 3. GET /locations/qr/:token
 // Resolver lokasi instan dari pemindaian stiker QR Checkpoint (FR-03.1)
-router.get('/qr/:token', async (req: Request, res: Response) => {
+router.get('/qr/:token', rateLimit({ bucket: 'qr_lookup', max: 60, windowSec: 60 }), async (req: Request, res: Response) => {
   try {
     const token = String(req.params.token || '').trim();
     if (!token) {
@@ -138,10 +138,13 @@ router.post(
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         return res.status(409).json({ message: 'Kode gedung sudah terdaftar' });
       }
-      return res.status(400).json({
-        message: 'Input data gedung tidak valid',
-        error: error instanceof Error ? error.message : 'Bad Request',
-      });
+      if (error instanceof ZodError) {
+        return res.status(400).json({
+          message: error.issues[0]?.message || 'Input data gedung tidak valid',
+        });
+      }
+      console.error('[locations:buildings:create] Error:', error);
+      return res.status(500).json({ message: 'Gagal menambahkan gedung' });
     }
   }
 );
@@ -173,10 +176,13 @@ router.post(
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         return res.status(409).json({ message: 'Nomor lantai pada gedung ini sudah ada' });
       }
-      return res.status(400).json({
-        message: 'Input data lantai tidak valid',
-        error: error instanceof Error ? error.message : 'Bad Request',
-      });
+      if (error instanceof ZodError) {
+        return res.status(400).json({
+          message: error.issues[0]?.message || 'Input data lantai tidak valid',
+        });
+      }
+      console.error('[locations:floors:create] Error:', error);
+      return res.status(500).json({ message: 'Gagal menambahkan lantai' });
     }
   }
 );
@@ -223,10 +229,13 @@ router.post(
         data: newRoom,
       });
     } catch (error) {
-      return res.status(400).json({
-        message: 'Input data lokasi tidak valid',
-        error: error instanceof Error ? error.message : 'Bad Request',
-      });
+      if (error instanceof ZodError) {
+        return res.status(400).json({
+          message: error.issues[0]?.message || 'Input data lokasi tidak valid',
+        });
+      }
+      console.error('[locations:rooms:create] Error:', error);
+      return res.status(500).json({ message: 'Gagal menambahkan titik lokasi' });
     }
   }
 );
@@ -281,10 +290,13 @@ router.patch(
         data: updated,
       });
     } catch (error) {
-      return res.status(400).json({
-        message: 'Input pembaruan lokasi tidak valid',
-        error: error instanceof Error ? error.message : 'Bad Request',
-      });
+      if (error instanceof ZodError) {
+        return res.status(400).json({
+          message: error.issues[0]?.message || 'Input pembaruan lokasi tidak valid',
+        });
+      }
+      console.error('[locations:rooms:update] Error:', error);
+      return res.status(500).json({ message: 'Gagal memperbarui titik lokasi' });
     }
   }
 );
@@ -310,9 +322,9 @@ router.delete(
           message: 'Ruangan tidak dapat dihapus karena masih memiliki laporan terkait',
         });
       }
+      console.error('[locations:rooms:delete] Error:', error);
       return res.status(500).json({
         message: 'Gagal menghapus titik lokasi',
-        error: error instanceof Error ? error.message : 'Internal Server Error',
       });
     }
   }

@@ -119,3 +119,23 @@ export async function getPrivateImageSignedUrl(
 
   return data.signedUrl;
 }
+
+export async function deleteUploadedImages(
+  publicKey?: string | null,
+  privateKey?: string | null
+): Promise<void> {
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
+  try {
+    const supabase = getSupabaseClient();
+    const tasks: Promise<unknown>[] = [];
+    if (publicKey && process.env.SUPABASE_PUBLIC_BUCKET) {
+      tasks.push(supabase.storage.from(process.env.SUPABASE_PUBLIC_BUCKET).remove([publicKey]));
+    }
+    if (privateKey && process.env.SUPABASE_PRIVATE_BUCKET) {
+      tasks.push(supabase.storage.from(process.env.SUPABASE_PRIVATE_BUCKET).remove([privateKey]));
+    }
+    await Promise.allSettled(tasks);
+  } catch {
+    // Abaikan kegagalan cleanup agar error utama tetap dikembalikan dengan benar
+  }
+}

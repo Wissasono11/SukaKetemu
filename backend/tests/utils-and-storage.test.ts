@@ -20,6 +20,16 @@ describe('encryption & privacy utils', () => {
     expect(() => decryptSecretFeature('invalid-payload')).toThrow();
   });
 
+  it('rejects non-hex 64-char encryption keys', () => {
+    const prevKey = process.env.SECRET_ENCRYPTION_KEY;
+    process.env.SECRET_ENCRYPTION_KEY = 'z'.repeat(64);
+    try {
+      expect(() => encryptSecretFeature('secret')).toThrow();
+    } finally {
+      process.env.SECRET_ENCRYPTION_KEY = prevKey;
+    }
+  });
+
   it('masks reporter names safely including edge cases', () => {
     expect(maskReporterName('Rozin Gunagraha')).toBe('R***n G*******a');
     expect(maskReporterName('Al  Bo')).toBe('A* B*');
