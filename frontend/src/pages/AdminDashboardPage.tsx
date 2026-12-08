@@ -217,8 +217,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
       <div className="flex-1 min-w-0 flex flex-col">
         <header className="sticky top-0 z-20 bg-white border-b border-slate-200">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-nowrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 flex-1 min-w-0">
               <div className="lg:hidden shrink-0">
                 <SukaKetemuLogo className="w-9 h-7" decorative />
               </div>
@@ -232,7 +232,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={handleRefreshAll}
@@ -304,6 +304,20 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               isLoading={isLoadingHotspots}
               error={hotspotsError}
               onRetry={() => void loadHotspots()}
+              isAdminMode={isAdminMode}
+              pendingVectorCount={pendingVectors}
+              totalBuildings={buildings.length}
+              totalSecurityPosts={buildings.reduce(
+                (acc, b) =>
+                  acc +
+                  b.floors.reduce(
+                    (fAcc, f) => fAcc + f.rooms.filter((r) => r.isSecurity).length,
+                    0
+                  ),
+                0
+              )}
+              onOpenOperations={() => setActiveTab('operations')}
+              onOpenLocations={isAdminMode ? () => setActiveTab('locations') : undefined}
             />
           )}
 

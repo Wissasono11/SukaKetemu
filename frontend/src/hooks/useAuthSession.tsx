@@ -77,7 +77,11 @@ function normalizeUser(
   const statusLabel =
     raw?.statusLabel?.trim() ||
     (source === 'local' && raw?.role
-      ? `Akun Operasional (${raw.role})`
+      ? raw.role === 'ADMIN'
+        ? 'Admin Lokal'
+        : raw.role === 'SATPAM'
+          ? 'Satpam Lokal'
+          : `Akun Lokal (${raw.role})`
       : PORTAL_PROFILE_PLACEHOLDER.statusLabel)
 
   return {
