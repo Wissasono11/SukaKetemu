@@ -175,10 +175,10 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
                       ? 'bg-amber-100 text-amber-800'
                       : 'bg-[#E4F1E8] text-[#155E38]'
                   }`}
-                  title="Waktu aktif OTP di server Redis"
+                  title="Waktu aktif kode OTP"
                 >
                   <Clock className="w-3 h-3" />
-                  <span>{secondsLeft > 0 ? `TTL: ${formattedTtl}` : 'Kadaluarsa'}</span>
+                  <span>{secondsLeft > 0 ? `Berlaku ${formattedTtl}` : 'Kedaluwarsa'}</span>
                 </span>
               )}
             </div>
@@ -208,8 +208,8 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
                   type="button"
                   onClick={handleRegenerateOtp}
                   disabled={isRefreshing}
-                  title="Perbarui OTP Dinamis via Redis"
-                  aria-label="Perbarui OTP Dinamis"
+                  title="Buat kode OTP baru"
+                  aria-label="Buat kode OTP baru"
                   className="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 flex items-center justify-center text-slate-600 hover:text-[#155E38] active:scale-95 transition-all disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-[#155E38]' : ''}`} aria-hidden="true" />
@@ -218,7 +218,7 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
             </div>
 
             <span className="text-[11px] text-[#44574B]">
-              *OTP 6-digit dinamis (TTL 5 mnt via Redis) untuk verifikasi satpam
+              *Kode OTP berlaku 5 menit untuk verifikasi saat pengambilan barang.
             </span>
           </div>
 

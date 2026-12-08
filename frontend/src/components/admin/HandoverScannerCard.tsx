@@ -97,6 +97,11 @@ export const HandoverScannerCard: React.FC<HandoverScannerCardProps> = ({ onVeri
       {isCameraOpen && (
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-col items-center gap-2">
           <div id={scannerId} className="w-full max-w-xs overflow-hidden rounded-lg" />
+          {cameraStatus === 'loading' && (
+            <p className="text-xs text-[#44574B]">
+              Menghubungkan sensor kamera... Izinkan akses kamera bila diminta browser.
+            </p>
+          )}
           {(cameraStatus === 'unavailable' || cameraStatus === 'denied') && (
             <div className="flex flex-col items-center gap-2 text-center">
               <p role="alert" className="text-xs font-medium text-[#B3261E]">
@@ -146,8 +151,8 @@ export const HandoverScannerCard: React.FC<HandoverScannerCardProps> = ({ onVeri
             maxLength={6}
             value={otp}
             onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-            placeholder="123456"
-            className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-mono tracking-widest text-[#14261B] placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#155E38]/20 focus:border-[#155E38]"
+            placeholder="Dari HP pemilik"
+            className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-mono tracking-widest text-[#14261B] placeholder:text-slate-500 placeholder:tracking-normal placeholder:font-sans placeholder:text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#155E38]/20 focus:border-[#155E38]"
           />
         </div>
 

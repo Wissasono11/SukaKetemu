@@ -28,13 +28,19 @@ export interface SidebarNavItem<T extends string = string> {
 interface DesktopSidebarProps<T extends string = TabId> {
   activeTab: T
   onTabChange: (tab: T) => void
-  onPlusClick: () => void
+  onPlusClick?: () => void
   aiMatchCount?: number
   isCollapsed: boolean
   onToggleCollapse: () => void
   navItems?: SidebarNavItem<T>[]
+  showPrimaryCta?: boolean
   primaryActionLabel?: string
   primaryActionIcon?: React.ElementType
+  secondaryAction?: {
+    label: string
+    icon: React.ElementType
+    onClick: () => void
+  }
   showStaffShortcut?: boolean
   subtitle?: string
 }
@@ -69,8 +75,10 @@ export function DesktopSidebar<T extends string = TabId>({
   isCollapsed,
   onToggleCollapse,
   navItems,
+  showPrimaryCta = true,
   primaryActionLabel = 'Buat Laporan',
   primaryActionIcon: PrimaryIcon = Plus,
+  secondaryAction,
   showStaffShortcut = true,
   subtitle = 'FST UIN Suka',
 }: DesktopSidebarProps<T>) {
@@ -140,21 +148,23 @@ export function DesktopSidebar<T extends string = TabId>({
           </div>
 
           {/* Primary CTA */}
-          <div className={isCollapsed ? 'flex justify-center' : ''}>
-            <button
-              type="button"
-              onClick={onPlusClick}
-              aria-label={primaryActionLabel}
-              title={isCollapsed ? primaryActionLabel : undefined}
-              className={`group relative flex items-center justify-center gap-2 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] active:scale-[0.98] text-white font-bold text-sm shadow-sm transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] focus-visible:ring-offset-2 ${
-                isCollapsed ? 'w-11 h-11 p-0' : 'w-full py-2.5 px-3.5'
-              }`}
-            >
-              <PrimaryIcon className="w-4 h-4 stroke-[2.5] shrink-0" aria-hidden="true" />
-              {!isCollapsed && <span>{primaryActionLabel}</span>}
-              <CollapsedTooltip label={primaryActionLabel} isCollapsed={isCollapsed} />
-            </button>
-          </div>
+          {showPrimaryCta && onPlusClick && (
+            <div className={isCollapsed ? 'flex justify-center' : ''}>
+              <button
+                type="button"
+                onClick={onPlusClick}
+                aria-label={primaryActionLabel}
+                title={isCollapsed ? primaryActionLabel : undefined}
+                className={`group relative flex items-center justify-center gap-2 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] active:scale-[0.98] text-white font-bold text-sm shadow-sm transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] focus-visible:ring-offset-2 ${
+                  isCollapsed ? 'w-11 h-11 p-0' : 'w-full py-2.5 px-3.5'
+                }`}
+              >
+                <PrimaryIcon className="w-4 h-4 stroke-[2.5] shrink-0" aria-hidden="true" />
+                {!isCollapsed && <span>{primaryActionLabel}</span>}
+                <CollapsedTooltip label={primaryActionLabel} isCollapsed={isCollapsed} />
+              </button>
+            </div>
+          )}
 
           {/* Main Navigation Menu */}
           <nav aria-label="Menu Utama" className="flex flex-col gap-1">
@@ -253,8 +263,26 @@ export function DesktopSidebar<T extends string = TabId>({
           </nav>
         </div>
 
-        {/* Bottom Section: Dedicated User Profile & Portal Return */}
-        <div className="p-3 border-t border-slate-100">
+        {/* Bottom Section: Optional Secondary Link + Dedicated User Profile */}
+        <div className="p-3 border-t border-slate-100 flex flex-col gap-1.5">
+          {secondaryAction && (() => {
+            const SecondaryIcon = secondaryAction.icon
+            return (
+              <button
+                type="button"
+                onClick={secondaryAction.onClick}
+                aria-label={secondaryAction.label}
+                title={isCollapsed ? secondaryAction.label : undefined}
+                className={`group relative flex items-center rounded-xl text-[#44574B] hover:bg-slate-50 hover:text-[#14261B] font-medium transition-colors min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] ${
+                  isCollapsed ? 'justify-center w-11 h-11 mx-auto p-0' : 'gap-3 w-full px-3 py-2 text-left'
+                }`}
+              >
+                <SecondaryIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                {!isCollapsed && <span className="text-xs font-semibold truncate">{secondaryAction.label}</span>}
+                <CollapsedTooltip label={secondaryAction.label} isCollapsed={isCollapsed} />
+              </button>
+            )
+          })()}
           <button
             type="button"
             onClick={() => setIsAccountOpen(true)}

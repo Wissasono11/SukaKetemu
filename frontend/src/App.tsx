@@ -71,11 +71,14 @@ function LaporRoute() {
   }
 
   const reportType: ReportType = searchParams.get('type') === 'found' ? 'found' : 'lost'
+  const rawReturnTo = searchParams.get('returnTo')
+  const returnPath =
+    rawReturnTo === '/operasional' || rawReturnTo === '/admin' ? rawReturnTo : '/dashboard'
   const state = location.state as { initialLocation?: InitialReportLocation } | null
   const initialLocation = state?.initialLocation
 
-  const handleBackToBeranda = () => {
-    navigate('/dashboard')
+  const handleReturn = () => {
+    navigate(returnPath)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -85,8 +88,8 @@ function LaporRoute() {
         key={`${reportType}-${initialLocation?.ruangan ?? ''}-${initialLocation?.posSatpam ?? ''}`}
         reportType={reportType}
         initialLocation={initialLocation}
-        onBack={handleBackToBeranda}
-        onSuccess={handleBackToBeranda}
+        onBack={handleReturn}
+        onSuccess={handleReturn}
       />
     </Suspense>
   )

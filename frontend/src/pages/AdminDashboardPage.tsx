@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { sileo } from 'sileo'
-import { BarChart3, Home, LogOut, MapPin, QrCode, RefreshCw } from 'lucide-react'
+import { BarChart3, Compass, LogOut, MapPin, MoreVertical, Plus, QrCode, RefreshCw } from 'lucide-react'
 import { useAuthSession } from '../hooks/useAuthSession'
 import { SukaKetemuLogo } from '../components/common/SukaKetemuLogo'
 import { DesktopSidebar, type SidebarNavItem } from '../components/layout/DesktopSidebar'
@@ -54,6 +54,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const [isRetryingVectors, setIsRetryingVectors] = useState(false)
   const [lastRetryMessage, setLastRetryMessage] = useState<string | null>(null)
   const [queueRefreshKey, setQueueRefreshKey] = useState(0)
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
 
   const handleToggleSidebar = () => {
     setIsSidebarCollapsed((prev) => {
@@ -198,9 +199,15 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       <DesktopSidebar<AdminTab>
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        onPlusClick={() => navigate('/dashboard')}
-        primaryActionLabel="Beranda Publik"
-        primaryActionIcon={Home}
+        showPrimaryCta={!isAdminMode}
+        onPlusClick={() => navigate('/lapor?type=found&returnTo=/operasional')}
+        primaryActionLabel="Catat Temuan Pos"
+        primaryActionIcon={Plus}
+        secondaryAction={{
+          label: 'Lihat Katalog',
+          icon: Compass,
+          onClick: () => navigate('/dashboard'),
+        }}
         navItems={navItems}
         showStaffShortcut={false}
         subtitle={isAdminMode ? 'Panel Admin' : 'Operasional Pos'}
@@ -225,33 +232,77 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                to="/dashboard"
-                className="lg:hidden min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-[#14261B] inline-flex items-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
-              >
-                Beranda
-              </Link>
+            <div className="flex items-center gap-2">
+              {!isAdminMode && (
+                <Link
+                  to="/lapor?type=found&returnTo=/operasional"
+                  className="lg:hidden min-h-[44px] px-3 py-2 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
+                >
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Catat Temuan</span>
+                </Link>
+              )}
 
               <button
                 type="button"
                 onClick={handleRefreshAll}
-                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-[#14261B] inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
+                aria-label="Muat Ulang Data"
+                className="min-h-[44px] min-w-[44px] px-2.5 lg:px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-[#14261B] inline-flex items-center justify-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
               >
                 <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Muat Ulang</span>
+                <span className="hidden lg:inline">Muat Ulang</span>
               </button>
 
-              {authSource === 'local' && (
+              <div className="relative lg:hidden">
                 <button
                   type="button"
-                  onClick={() => void logoutLocal()}
-                  className="lg:hidden min-h-[44px] px-3.5 py-2 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-bold text-[#B3261E] inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B3261E]"
+                  onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+                  aria-expanded={isMobileMenuOpen}
+                  aria-haspopup="menu"
+                  aria-label="Menu lainnya"
+                  className="min-h-[44px] min-w-[44px] rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-[#14261B] inline-flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
                 >
-                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Keluar</span>
+                  <MoreVertical className="w-4 h-4" aria-hidden="true" />
                 </button>
-              )}
+
+                {isMobileMenuOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-30"
+                      aria-hidden="true"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    />
+                    <div
+                      role="menu"
+                      className="absolute right-0 mt-1.5 w-44 rounded-xl border border-slate-200 bg-white shadow-lg p-1.5 z-40 flex flex-col gap-1"
+                    >
+                      <Link
+                        role="menuitem"
+                        to="/dashboard"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className="min-h-[44px] px-3 py-2 rounded-lg hover:bg-slate-50 text-xs font-semibold text-[#14261B] inline-flex items-center gap-2"
+                      >
+                        <Compass className="w-4 h-4 text-[#155E38]" aria-hidden="true" />
+                        <span>Lihat Katalog</span>
+                      </Link>
+                      {authSource === 'local' && (
+                        <button
+                          role="menuitem"
+                          type="button"
+                          onClick={() => {
+                            setIsMobileMenuOpen(false)
+                            void logoutLocal()
+                          }}
+                          className="min-h-[44px] px-3 py-2 rounded-lg hover:bg-red-50 text-xs font-bold text-[#B3261E] inline-flex items-center gap-2 text-left w-full"
+                        >
+                          <LogOut className="w-4 h-4" aria-hidden="true" />
+                          <span>Keluar</span>
+                        </button>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
           </div>
 
