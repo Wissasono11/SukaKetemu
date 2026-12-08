@@ -8,7 +8,7 @@ import {
   PackageSearch,
   QrCode,
   ShieldCheck,
-  Sparkles,
+  Database,
 } from 'lucide-react'
 import type { HotspotAnalyticsData } from '../../services/adminService'
 
@@ -248,7 +248,7 @@ export const HotspotsPanel: React.FC<HotspotsPanelProps> = ({
             >
               <div className="flex items-center gap-3 min-w-0">
                 <span className="w-9 h-9 rounded-xl bg-amber-50 text-[#A8540A] flex items-center justify-center shrink-0">
-                  <Sparkles className="w-4 h-4" aria-hidden="true" />
+                  <Database className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
                   <span className="text-xs font-bold text-[#14261B] block truncate">

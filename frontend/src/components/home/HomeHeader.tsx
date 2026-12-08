@@ -1,5 +1,6 @@
 import React from 'react'
-import { Bell } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Bell, ShieldCheck } from 'lucide-react'
 import { useAuthSession } from '../../hooks/useAuthSession'
 import type { TabId } from './BottomNav'
 
@@ -41,12 +42,15 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
 }) => {
   const { user } = useAuthSession()
   const desktopCopy = TAB_HEADER_COPY[activeTab]
+  const isStaff = user.role === 'ADMIN' || user.role === 'SATPAM'
+  const staffPath = user.role === 'ADMIN' ? '/admin' : '/operasional'
+  const staffLabel = user.role === 'ADMIN' ? 'Dasbor Admin' : 'Operasional'
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 py-3 transition-all text-left">
-      <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
+      <div className="max-w-6xl mx-auto flex items-center justify-between gap-2.5">
         {/* Mobile (< lg): Profil Simple Inisial + Sapaan */}
-        <div className="flex items-center gap-3 text-left lg:hidden">
+        <div className="flex items-center gap-2.5 flex-1 min-w-0 text-left lg:hidden">
           <div
             aria-hidden="true"
             className="w-10 h-10 rounded-full bg-[#E4F1E8] border border-[#C59B27]/50 text-[#0F4A2C] font-bold text-xs tracking-wider flex items-center justify-center flex-shrink-0 shadow-2xs"
@@ -54,11 +58,11 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
             {user.initials}
           </div>
 
-          <div className="flex flex-col text-left">
-            <span className="text-xs font-medium text-[#44574B] leading-tight">
+          <div className="flex flex-col min-w-0 text-left">
+            <span className="text-xs font-medium text-[#44574B] leading-tight truncate">
               Assalamu&apos;alaikum,
             </span>
-            <h1 className="text-sm font-bold text-[#14261B] tracking-tight mt-0.5 leading-tight">
+            <h1 className="text-sm font-bold text-[#14261B] tracking-tight mt-0.5 leading-tight truncate">
               {user.name}
             </h1>
           </div>
@@ -74,8 +78,17 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
           </p>
         </div>
 
-        {/* Right Action: Notification Only */}
-        <div className="flex items-center shrink-0">
+        {/* Right Action: Mobile Staff Return + Notification */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {isStaff && (
+            <Link
+              to={staffPath}
+              className="lg:hidden min-h-[44px] px-3 py-2 rounded-xl bg-[#E4F1E8] hover:bg-[#D5E9DC] border border-[#155E38]/30 text-[#0F4A2C] text-xs font-bold inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-[#155E38]" aria-hidden="true" />
+              <span>{staffLabel}</span>
+            </Link>
+          )}
           <button
             ref={notificationButtonRef}
             type="button"
