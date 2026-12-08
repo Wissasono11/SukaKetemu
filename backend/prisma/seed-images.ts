@@ -49,10 +49,9 @@ export async function ensureSeedImages(
     }
     const rawBuffer = Buffer.from(await res.arrayBuffer());
 
-    const [maskedPublicBuf, originalPrivateBuf] = await Promise.all([
-      maskImageForPublic(rawBuffer),
-      normalizeOriginalImage(rawBuffer),
-    ]);
+    const originalPrivateBuf = await normalizeOriginalImage(rawBuffer);
+    const publicUploadBuf =
+      theme === 'ktm' ? await maskImageForPublic(rawBuffer) : originalPrivateBuf;
 
     const supabase = createClient(supabaseUrl, serviceKey);
     const objectKey = `seed/${reportId}.webp`;
@@ -60,7 +59,7 @@ export async function ensureSeedImages(
     const [pubRes, privRes] = await Promise.all([
       supabase.storage
         .from(publicBucket)
-        .upload(objectKey, maskedPublicBuf, { contentType: 'image/webp', upsert: true }),
+        .upload(objectKey, publicUploadBuf, { contentType: 'image/webp', upsert: true }),
       supabase.storage
         .from(privateBucket)
         .upload(objectKey, originalPrivateBuf, { contentType: 'image/webp', upsert: true }),

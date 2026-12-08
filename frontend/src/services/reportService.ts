@@ -191,6 +191,7 @@ export async function submitReport(payload: CreateReportPayload): Promise<Report
 
   if (payload.photoFile) {
     formData.append('image', payload.photoFile)
+    formData.append('isPrivacyBlur', String(Boolean(payload.isPrivacyBlur)))
   }
 
   const res = await apiJson<{ message?: string; data: { id: string } }>('/reports', {

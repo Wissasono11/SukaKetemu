@@ -423,6 +423,26 @@ describe('SukaKetemu API integration tests', () => {
     expect(storageLib.uploadToPublicBucket).toHaveBeenCalledTimes(1);
     expect(storageLib.uploadToPrivateBucket).toHaveBeenCalledTimes(1);
 
+    // Non-sensitive item without isPrivacyBlur uploads unblurred public image (identical to normalized original)
+    vi.mocked(storageLib.uploadToPublicBucket).mockClear();
+    vi.mocked(storageLib.uploadToPrivateBucket).mockClear();
+    mockPrisma.room.findUnique.mockResolvedValueOnce({ id: roomId, isSecurity: false });
+    const crispRes = await request(app)
+      .post('/sukaketemu/api/reports')
+      .set('Cookie', [`skt_sid=${finderSid}`])
+      .field('type', ReportType.FOUND)
+      .field('category', ItemCategory.ELEKTRONIK)
+      .field('title', 'Kalkulator Casio Tidak Diblur')
+      .field('roomId', roomId)
+      .field('custodyStatus', CustodyStatus.DIBAWA_PENEMU)
+      .field('isPrivacyBlur', 'false')
+      .attach('image', samplePng, { filename: 'calc.png', contentType: 'image/png' });
+
+    expect(crispRes.status).toBe(201);
+    const pubBuf = vi.mocked(storageLib.uploadToPublicBucket).mock.calls[0][0];
+    const privBuf = vi.mocked(storageLib.uploadToPrivateBucket).mock.calls[0][0];
+    expect(pubBuf.equals(privBuf)).toBe(true);
+
     // Stranger tanpa klaim VERIFIED ditolak akses signed URL foto asli (403)
     mockPrisma.report.findUnique.mockResolvedValue({
       id: 'rep-found-1',

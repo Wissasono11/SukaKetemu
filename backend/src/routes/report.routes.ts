@@ -70,6 +70,12 @@ const createReportSchema = z.object({
   // Khusus laporan hilang (LOST - FR-02.2)
   secretFeatureQuestion: z.string().min(5).max(200).optional(),
   secretFeatureAnswer: z.string().min(2).max(200).optional(),
+
+  // Opsional: user memilih menyamarkan foto publik (selalu aktif untuk DOKUMEN_KTM)
+  isPrivacyBlur: z
+    .union([z.boolean(), z.enum(['true', 'false'])])
+    .optional()
+    .transform((v) => v === true || v === 'true'),
 });
 
 const listReportsQuerySchema = z.object({
@@ -147,18 +153,20 @@ router.post(
         }
       }
 
-      // Pipeline Visual Masking UU PDP (FR-05.1): Blur untuk publik, WebP asli untuk privat
+      // Pipeline Visual Masking UU PDP (FR-05.1): Blur publik hanya untuk kategori sensitif atau pilihan user
       let publicImgUrl: string | null = null;
       let privateImgUrl: string | null = null;
 
       if (req.file) {
-        const [maskedPublicBuf, originalPrivateBuf] = await Promise.all([
-          maskImageForPublic(req.file.buffer),
-          normalizeOriginalImage(req.file.buffer),
-        ]);
+        const shouldBlurPublic =
+          parsed.category === ItemCategory.DOKUMEN_KTM || Boolean(parsed.isPrivacyBlur);
+        const originalPrivateBuf = await normalizeOriginalImage(req.file.buffer);
+        const publicUploadBuf = shouldBlurPublic
+          ? await maskImageForPublic(req.file.buffer)
+          : originalPrivateBuf;
 
         const [publicUpload, privateUpload] = await Promise.all([
-          uploadToPublicBucket(maskedPublicBuf, 'image/webp'),
+          uploadToPublicBucket(publicUploadBuf, 'image/webp'),
           uploadToPrivateBucket(originalPrivateBuf, 'image/webp'),
         ]);
         publicImgUrl = publicUpload.url;
