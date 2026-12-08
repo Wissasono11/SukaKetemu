@@ -140,7 +140,7 @@ export const CampusMapTeaser: React.FC<CampusMapTeaserProps> = ({
                 color: ${isSelected ? '#155E38' : '#334155'};
                 padding: 1px 4px;
                 border-radius: 9999px;
-                font-size: 9px;
+                font-size: 10px;
                 font-weight: 800;
               ">${escapeHtml(cp.itemsCount)}</span>
             </div>

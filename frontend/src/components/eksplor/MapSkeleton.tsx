@@ -25,7 +25,7 @@ export const MapSkeleton: React.FC = () => {
       {/* Mini Controls Silhouette */}
       <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1 bg-white/90 px-2 py-1 rounded-md border border-slate-200">
         <Navigation className="w-3 h-3 text-slate-600" />
-        <span className="text-[9px] font-medium text-[#44574B]">GIS UIN Sunan Kalijaga</span>
+        <span className="text-[11px] font-medium text-[#44574B]">GIS UIN Sunan Kalijaga</span>
       </div>
     </div>
   )

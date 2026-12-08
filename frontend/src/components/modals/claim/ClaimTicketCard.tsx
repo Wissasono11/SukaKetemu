@@ -155,7 +155,7 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
                 level="M"
               />
             </div>
-            <span className="text-[9px] text-slate-600 font-mono mt-1">
+            <span className="text-[11px] text-slate-600 font-mono mt-1">
               SCANNER RESMI POS SATPAM
             </span>
           </div>
@@ -217,7 +217,7 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
               )}
             </div>
 
-            <span className="text-[9px] text-[#44574B]">
+            <span className="text-[11px] text-[#44574B]">
               *OTP 6-digit dinamis (TTL 5 mnt via Redis) untuk verifikasi satpam
             </span>
           </div>
@@ -247,7 +247,7 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
           {ticket.timeline.map((step) => (
             <div key={step.step} className="relative flex flex-col">
               <div
-                className={`absolute -left-[23px] top-0.5 w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold ${
+                className={`absolute -left-[23px] top-0.5 w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold ${
                   step.isDone
                     ? 'bg-[#155E38] text-white'
                     : step.isCurrent

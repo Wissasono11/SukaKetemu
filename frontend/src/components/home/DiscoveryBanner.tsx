@@ -16,14 +16,14 @@ export const DiscoveryBanner: React.FC<DiscoveryBannerProps> = ({
             <div className="inline-flex items-center gap-1.5 w-fit px-2.5 py-0.5 rounded-full bg-[#C59B27]/25 border border-[#C59B27]/30 backdrop-blur-sm">
               <MapPin className="w-3 h-3 text-[#FFDF98]" aria-hidden="true" />
               <span className="text-xs font-bold text-[#FFDF98] tracking-wide">
-                Location-Aware Discovery
+                Lokasi Barang di Kampus
               </span>
             </div>
             <h2 className="text-sm font-bold text-white tracking-tight mt-0.5 leading-snug">
-              Lacak Titik Keberadaan Barang
+              Lihat Posisi Barang Temuan
             </h2>
             <p className="text-xs text-[#E4F1E8]/90 leading-relaxed">
-              Cek apakah barang dititipkan di Pos Satpam atau masih dibawa penemu di gedung kampus.
+              Pantau barang yang dititipkan di Pos Satpam atau masih dipegang penemu.
             </p>
           </div>
 
