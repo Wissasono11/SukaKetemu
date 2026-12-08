@@ -16,7 +16,8 @@ interface ItemCardProps {
 }
 
 export const ItemCard: React.FC<ItemCardProps> = ({ item, priority = false, onClick }) => {
-  const [imgError, setImgError] = useState(false)
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null)
+  const imgError = Boolean(item.imageUrl) && failedImageUrl === item.imageUrl
   const isPosSatpam = item.custody === 'pos_satpam'
 
   return (
@@ -26,7 +27,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({ item, priority = false, onCl
         onClick={onClick}
         className="w-full h-full flex flex-col text-left active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#155E38]"
       >
-        <div className="relative w-full aspect-[4/3] bg-slate-100 overflow-hidden">
+        <div className="relative w-full shrink-0 aspect-[4/3] bg-slate-100 overflow-hidden">
           {!item.imageUrl || imgError ? (
             <div className="w-full h-full flex flex-col items-center justify-center bg-slate-100 text-slate-600 p-2 text-center">
               <Shapes className="w-8 h-8 opacity-60 mb-1" aria-hidden="true" />
@@ -40,7 +41,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({ item, priority = false, onCl
               fetchPriority={priority ? 'high' : undefined}
               width={400}
               height={300}
-              onError={() => setImgError(true)}
+              onError={() => setFailedImageUrl(item.imageUrl ?? null)}
               className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${
                 item.isPrivacySensitive ? 'blur-md scale-110' : ''
               }`}

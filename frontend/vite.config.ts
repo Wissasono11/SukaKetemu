@@ -54,6 +54,9 @@ export default defineConfig(({ isPreview }) => ({
         ],
       },
       workbox: {
+        cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         navigateFallbackDenylist: [/^\/sukaketemu\/sso-callback/, /^\/sukaketemu\/api\/sso/],
         runtimeCaching: [
@@ -94,7 +97,7 @@ export default defineConfig(({ isPreview }) => ({
                 maxEntries: 50,
                 maxAgeSeconds: 60 * 60 * 24,
               },
-              networkTimeoutSeconds: 5,
+              networkTimeoutSeconds: 10,
             },
           },
           {
