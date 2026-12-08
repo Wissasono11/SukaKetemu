@@ -134,3 +134,20 @@
 [data-sileo-toast] {
   filter: drop-shadow(0 10px 24px rgba(20, 38, 27, 0.24));
 }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .qr-sticker-print,
+  .qr-sticker-print * {
+    visibility: visible;
+  }
+  .qr-sticker-print {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: fit-content;
+    height: fit-content;
+  }
+}

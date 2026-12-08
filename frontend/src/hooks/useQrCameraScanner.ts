@@ -91,8 +91,23 @@ export function useQrCameraScanner({ enabled, onDecode }: UseQrCameraScannerOpti
   }, [enabled, scannerId])
 
   const scanFile = async (file: File): Promise<string> => {
-    const target = scannerRef.current ?? new Html5Qrcode(scannerId)
-    return target.scanFile(file, false)
+    const tempId = `${scannerId}-file-${Date.now()}`
+    const tempEl = document.createElement('div')
+    tempEl.id = tempId
+    tempEl.style.display = 'none'
+    document.body.appendChild(tempEl)
+    try {
+      const fileScanner = new Html5Qrcode(tempId)
+      const result = await fileScanner.scanFile(file, false)
+      try {
+        fileScanner.clear()
+      } catch {
+        // Ignore cleanup failure on detached file scanner
+      }
+      return result
+    } finally {
+      tempEl.remove()
+    }
   }
 
   return { scannerId, cameraStatus, scanFile }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import {
   X,
   Radar,
@@ -46,11 +46,15 @@ const NotificationDrawerContent: React.FC<NotificationDrawerProps> = ({
   const [isMarking, setIsMarking] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [popoverPos, setPopoverPos] = useState<{ top: number; right: number } | null>(null)
+  const markAllTimerRef = useRef<number | null>(null)
   const { containerRef, handleBackdropMouseDown } = useDialogA11y(true, onClose)
 
   useEffect(() => {
     const timer = window.setTimeout(() => setIsLoading(false), 200)
-    return () => window.clearTimeout(timer)
+    return () => {
+      window.clearTimeout(timer)
+      if (markAllTimerRef.current !== null) window.clearTimeout(markAllTimerRef.current)
+    }
   }, [])
 
   useEffect(() => {
@@ -77,7 +81,9 @@ const NotificationDrawerContent: React.FC<NotificationDrawerProps> = ({
 
   const handleMarkAll = () => {
     setIsMarking(true)
-    setTimeout(() => {
+    if (markAllTimerRef.current !== null) window.clearTimeout(markAllTimerRef.current)
+    markAllTimerRef.current = window.setTimeout(() => {
+      markAllTimerRef.current = null
       setIsMarking(false)
       onMarkAllAsRead()
     }, 300)

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react'
+import React, { useEffect, useState, useRef } from 'react'
 import {
   Camera,
   EyeOff,
@@ -46,6 +46,15 @@ export const PhotoUploadBox: React.FC<PhotoUploadBoxProps> = ({
   const cameraInputRef = useRef<HTMLInputElement>(null)
   const galleryInputRef = useRef<HTMLInputElement>(null)
   const rawFileRef = useRef<File | null>(null)
+  const lastPreviewUrlRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (lastPreviewUrlRef.current?.startsWith('blob:')) {
+        URL.revokeObjectURL(lastPreviewUrlRef.current)
+      }
+    }
+  }, [])
 
   const processFileWithPrivacy = async (file: File) => {
     setUploadError(null)
@@ -53,6 +62,10 @@ export const PhotoUploadBox: React.FC<PhotoUploadBoxProps> = ({
       setIsCompressing(true)
       // Server (Sharp) handles UU PDP Gaussian blur for public bucket while keeping original in private bucket
       const result = await compressReportImage(file)
+      if (lastPreviewUrlRef.current?.startsWith('blob:')) {
+        URL.revokeObjectURL(lastPreviewUrlRef.current)
+      }
+      lastPreviewUrlRef.current = result.previewUrl
       onPhotoChange(result.previewUrl)
       onPhotoFileChange?.(result.file)
       if (!isFound) onHasRefPhotoChange(true)
@@ -118,6 +131,10 @@ export const PhotoUploadBox: React.FC<PhotoUploadBoxProps> = ({
 
   const handleRemovePhoto = () => {
     rawFileRef.current = null
+    if (lastPreviewUrlRef.current?.startsWith('blob:')) {
+      URL.revokeObjectURL(lastPreviewUrlRef.current)
+      lastPreviewUrlRef.current = null
+    }
     setUploadError(null)
     onHasRefPhotoChange(false)
     onPhotoFileChange?.(null)

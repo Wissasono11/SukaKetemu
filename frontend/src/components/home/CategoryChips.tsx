@@ -41,6 +41,7 @@ export const CategoryChips: React.FC<CategoryChipsProps> = ({
             <button
               key={cat.id}
               type="button"
+              aria-pressed={isActive}
               onClick={() => onSelectCategory(cat.id)}
               className={`flex-shrink-0 min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-all active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] ${
                 isActive

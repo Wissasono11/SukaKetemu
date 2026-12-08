@@ -91,10 +91,7 @@ export async function addMyReportFromSubmission(
     description: payload.description,
     category: (payload.category as ItemCategory) || 'lainnya',
     categoryLabel: categoryLabels[payload.category] || 'Lainnya',
-    imageUrl:
-      payload.photoFile && URL.createObjectURL
-        ? URL.createObjectURL(payload.photoFile)
-        : undefined,
+    imageUrl: undefined,
     hasReferencePhoto: Boolean(payload.photoFile),
     locationDetail: `${payload.location.gedung} - ${payload.location.ruangan}`,
     reportedDate: new Date().toISOString(),

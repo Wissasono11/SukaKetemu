@@ -61,6 +61,7 @@ export const AiMatchHeroCard: React.FC<AiMatchHeroCardProps> = ({
   onReject,
 }) => {
   const [previewPhoto, setPreviewPhoto] = useState<PreviewPhoto | null>(null)
+  const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({})
   const dialogRef = useRef<HTMLDialogElement | null>(null)
   const isPosSatpam = item.custody === 'pos_satpam'
   const tier = getScoreTier(item.matchScore)
@@ -124,7 +125,12 @@ export const AiMatchHeroCard: React.FC<AiMatchHeroCardProps> = ({
                   alt={`Foto referensi ${item.lostItemTitle}`}
                   width={320}
                   height={240}
-                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
+                  onError={() =>
+                    setFailedUrls((prev) => ({ ...prev, [item.lostItemImageUrl!]: true }))
+                  }
+                  className={`w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200 ${
+                    failedUrls[item.lostItemImageUrl] ? 'hidden' : ''
+                  }`}
                 />
                 <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-[#14261B]/80 text-white text-[10px] font-semibold">
                   Laporan Anda
@@ -142,7 +148,7 @@ export const AiMatchHeroCard: React.FC<AiMatchHeroCardProps> = ({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              {!item.foundItemImageUrl ? (
+              {!item.foundItemImageUrl || failedUrls[item.foundItemImageUrl] ? (
                 <div className="aspect-4/3 rounded-lg bg-slate-100 border border-[#155E38]/40 flex flex-col items-center justify-center p-2 text-center text-slate-500 gap-1">
                   <Package className="w-6 h-6 opacity-60" aria-hidden="true" />
                   <span className="text-[11px] font-medium">Tanpa Foto</span>
@@ -185,6 +191,9 @@ export const AiMatchHeroCard: React.FC<AiMatchHeroCardProps> = ({
                     alt={item.foundItemTitle}
                     width={320}
                     height={240}
+                    onError={() =>
+                      setFailedUrls((prev) => ({ ...prev, [item.foundItemImageUrl]: true }))
+                    }
                     className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                   />
                   <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-[#155E38]/90 text-white text-[10px] font-semibold">
@@ -226,7 +235,7 @@ export const AiMatchHeroCard: React.FC<AiMatchHeroCardProps> = ({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              {!item.foundItemImageUrl ? (
+              {!item.foundItemImageUrl || failedUrls[item.foundItemImageUrl] ? (
                 <div className="aspect-16/10 rounded-lg bg-slate-100 border border-slate-200 flex flex-col items-center justify-center p-3 text-center text-slate-500 gap-1">
                   <Package className="w-7 h-7 opacity-60" aria-hidden="true" />
                   <span className="text-xs font-medium">Belum ada foto temuan</span>
@@ -269,6 +278,9 @@ export const AiMatchHeroCard: React.FC<AiMatchHeroCardProps> = ({
                     alt={item.foundItemTitle}
                     width={480}
                     height={300}
+                    onError={() =>
+                      setFailedUrls((prev) => ({ ...prev, [item.foundItemImageUrl]: true }))
+                    }
                     className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
                   />
                   <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-[#155E38]/90 text-white text-[10px] font-semibold">

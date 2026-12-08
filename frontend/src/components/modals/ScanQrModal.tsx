@@ -14,13 +14,12 @@ import {
   Loader2,
   Keyboard,
 } from 'lucide-react'
-import { Html5Qrcode } from 'html5-qrcode'
 import type { PosSatpamInfo } from '../../types/lostFound'
 import { POS_SATPAM_LIST } from '../../data/mockItems'
 import { fetchSecurityPosts, normalizeQrToken, resolveLocationByQr } from '../../services/locationService'
+import { fetchPublicReports } from '../../services/reportService'
 import { useDialogA11y } from '../../hooks/useDialogA11y'
-
-type CameraStatus = 'loading' | 'ready' | 'unavailable' | 'denied'
+import { useQrCameraScanner } from '../../hooks/useQrCameraScanner'
 
 interface ScanQrModalProps {
   isOpen: boolean
@@ -39,42 +38,45 @@ export const ScanQrModal: React.FC<ScanQrModalProps> = ({
   const [flashlightOn, setFlashlightOn] = useState(false)
   const [scannedPos, setScannedPos] = useState<PosSatpamInfo | null>(null)
   const [scanProgress, setScanProgress] = useState(false)
-  const [cameraStatus, setCameraStatus] = useState<CameraStatus>('loading')
   const [manualCode, setManualCode] = useState('')
   const [scanError, setScanError] = useState<string | null>(null)
   const [posList, setPosList] = useState<PosSatpamInfo[]>(POS_SATPAM_LIST)
-  const scannerRef = useRef<Html5Qrcode | null>(null)
+  const isResolvingRef = useRef(false)
+  const selectTimerRef = useRef<number | null>(null)
   const { containerRef, handleBackdropMouseDown } = useDialogA11y(isOpen, onClose)
 
   useEffect(() => {
     let active = true
-    void fetchSecurityPosts().then((loaded) => {
-      if (active && loaded.length > 0) setPosList(loaded)
+    void Promise.all([fetchSecurityPosts(), fetchPublicReports()]).then(([loaded, reports]) => {
+      if (!active || loaded.length === 0) return
+      const countsByPos: Record<string, number> = {}
+      for (const item of reports) {
+        if (item.posId) countsByPos[item.posId] = (countsByPos[item.posId] || 0) + 1
+      }
+      setPosList(
+        loaded.map((pos) => ({
+          ...pos,
+          storedItemsCount: countsByPos[pos.id] ?? pos.storedItemsCount,
+        }))
+      )
     })
     return () => {
       active = false
+      if (selectTimerRef.current !== null) window.clearTimeout(selectTimerRef.current)
     }
   }, [])
 
-  const stopScanner = useCallback(async () => {
-    if (scannerRef.current?.isScanning) {
-      await scannerRef.current.stop().catch(() => undefined)
-      scannerRef.current.clear()
-    }
-    scannerRef.current = null
-  }, [])
-
-  const selectPos = useCallback(async (pos: PosSatpamInfo) => {
+  const selectPos = useCallback((pos: PosSatpamInfo) => {
     setScanError(null)
-    await stopScanner()
-    setCameraStatus('loading')
     setScanProgress(true)
-    setTimeout(() => {
+    if (selectTimerRef.current !== null) window.clearTimeout(selectTimerRef.current)
+    selectTimerRef.current = window.setTimeout(() => {
+      selectTimerRef.current = null
       setScanProgress(false)
       setIsScanning(false)
       setScannedPos(pos)
     }, 350)
-  }, [stopScanner])
+  }, [])
 
   const parseQrText = useCallback(
     async (text: string): Promise<PosSatpamInfo | null> => {
@@ -102,68 +104,42 @@ export const ScanQrModal: React.FC<ScanQrModalProps> = ({
     [posList]
   )
 
-  useEffect(() => {
-    let mounted = true
-    if (!isOpen || !isScanning) {
-      void stopScanner()
-      return
-    }
-
-    const timer = setTimeout(async () => {
+  const handleDecode = useCallback(
+    async (text: string) => {
+      if (isResolvingRef.current) return false
+      isResolvingRef.current = true
       try {
-        if (mounted) setCameraStatus('loading')
-        const cameras = await Html5Qrcode.getCameras().catch(() => [])
-        if (!mounted) return
-
-        if (cameras.length === 0) {
-          setCameraStatus('unavailable')
-          return
+        const matched = await parseQrText(text)
+        if (!matched) {
+          setScanError('QR tidak dikenali sebagai checkpoint Pos Satpam resmi SukaKetemu.')
+          return false
         }
-
-        const preferredCamera =
-          cameras.find((c) => /back|rear|environment/i.test(c.label)) ?? cameras[0]
-
-        const scanner = new Html5Qrcode('pos-qr-reader')
-        scannerRef.current = scanner
-        await scanner.start(
-          preferredCamera.id,
-          { fps: 10, qrbox: { width: 190, height: 190 } },
-          (text) => {
-            if (!mounted) return
-            void parseQrText(text).then((matched) => {
-              if (!mounted) return
-              if (!matched) {
-                setScanError('QR tidak dikenali sebagai checkpoint Pos Satpam resmi SukaKetemu.')
-                return
-              }
-              void selectPos(matched)
-            })
-          },
-          () => undefined
-        )
-        if (mounted) setCameraStatus('ready')
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err)
-        const isDenied = /NotAllowedError|Permission|denied/i.test(msg)
-        if (mounted) setCameraStatus(isDenied ? 'denied' : 'unavailable')
+        selectPos(matched)
+        return true
+      } finally {
+        isResolvingRef.current = false
       }
-    }, 250)
+    },
+    [parseQrText, selectPos]
+  )
 
-    return () => {
-      mounted = false
-      clearTimeout(timer)
-      void stopScanner()
-    }
-  }, [isOpen, isScanning, selectPos, stopScanner, parseQrText])
+  const { scannerId, cameraStatus } = useQrCameraScanner({
+    enabled: isOpen && isScanning,
+    onDecode: handleDecode,
+  })
 
   if (!isOpen) return null
 
   const toggleTorch = async () => {
     const next = !flashlightOn
     setFlashlightOn(next)
+    const videoEl = document.querySelector<HTMLVideoElement>(`#${scannerId} video`)
+    const stream = videoEl?.srcObject as MediaStream | null
+    const track = stream?.getVideoTracks?.()[0]
+    if (!track) return
     try {
       // @ts-expect-error torch constraint
-      await scannerRef.current?.applyVideoConstraints({ advanced: [{ torch: next }] })
+      await track.applyConstraints({ advanced: [{ torch: next }] })
     } catch {
       // Torch constraint not supported by this camera
     }
@@ -240,7 +216,7 @@ export const ScanQrModal: React.FC<ScanQrModalProps> = ({
             {/* Viewfinder Box */}
             <div className="relative w-full aspect-square max-h-60 rounded-2xl bg-slate-950 overflow-hidden flex flex-col items-center justify-center border border-slate-800 shadow-inner">
               <div
-                id="pos-qr-reader"
+                id={scannerId}
                 className="w-full h-full [&_video]:w-full [&_video]:h-full [&_video]:object-cover [&_#qr-shaded-region]:!hidden"
               />
 

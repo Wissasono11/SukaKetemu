@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { EyeOff, ChevronRight, Package } from 'lucide-react'
 import type { AiMatchItem } from '../../types/lostFound'
 
@@ -19,6 +19,7 @@ export const AiMatchAlternativeItem: React.FC<AiMatchAlternativeItemProps> = ({
   isActive = false,
   onSelect,
 }) => {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
   const custodyLabel =
     item.custody === 'pos_satpam'
       ? (item.custodyPos || 'Pos Satpam').split('(')[0].trim()
@@ -45,12 +46,13 @@ export const AiMatchAlternativeItem: React.FC<AiMatchAlternativeItemProps> = ({
         </span>
 
         <div className="relative w-11 h-11 rounded-md overflow-hidden border border-slate-200 flex-shrink-0 bg-slate-100 flex items-center justify-center">
-          {item.foundItemImageUrl ? (
+          {item.foundItemImageUrl && failedUrl !== item.foundItemImageUrl ? (
             <img
               src={item.foundItemImageUrl}
               alt={item.foundItemTitle}
               width={44}
               height={44}
+              onError={() => setFailedUrl(item.foundItemImageUrl)}
               className={`w-full h-full object-cover ${
                 item.isPrivacySensitive ? 'blur-sm scale-110' : ''
               }`}

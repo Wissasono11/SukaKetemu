@@ -157,6 +157,7 @@ const FilterModalContent: React.FC<FilterModalProps> = ({
                   <button
                     key={cat.id}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => setTemp((prev) => ({ ...prev, category: cat.id }))}
                     className={`min-h-[44px] flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border transition-all text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] ${
                       isSelected
@@ -187,8 +188,9 @@ const FilterModalContent: React.FC<FilterModalProps> = ({
                   <button
                     key={opt.id}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => setTemp((prev) => ({ ...prev, posId: opt.id }))}
-                    className={`p-3 rounded-xl border flex items-center justify-between transition-all text-left ${
+                    className={`p-3 rounded-xl border flex items-center justify-between transition-all text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] ${
                       isSelected
                         ? 'border-[#155E38] bg-[#E4F1E8]/40 ring-1 ring-[#155E38]'
                         : 'border-slate-200 bg-white hover:bg-slate-50'
@@ -225,6 +227,7 @@ const FilterModalContent: React.FC<FilterModalProps> = ({
                   <button
                     key={opt.id}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => setTemp((prev) => ({ ...prev, custody: opt.id }))}
                     className={`${segmentBtnClass(isSelected)} flex items-center justify-center gap-1`}
                   >
@@ -247,6 +250,7 @@ const FilterModalContent: React.FC<FilterModalProps> = ({
                 <button
                   key={opt.id}
                   type="button"
+                  aria-pressed={temp.dateRange === opt.id}
                   onClick={() => setTemp((prev) => ({ ...prev, dateRange: opt.id }))}
                   className={`${segmentBtnClass(temp.dateRange === opt.id)} truncate`}
                 >
@@ -266,7 +270,7 @@ const FilterModalContent: React.FC<FilterModalProps> = ({
               onReset()
               onClose()
             }}
-            className="py-3 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all"
+            className="min-h-[44px] py-3 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
           >
             Reset
           </button>
@@ -276,7 +280,7 @@ const FilterModalContent: React.FC<FilterModalProps> = ({
               onApply(temp)
               onClose()
             }}
-            className="flex-1 py-3 px-4 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] text-white text-xs font-bold shadow-md shadow-[#155E38]/20 flex items-center justify-center gap-2 transition-all active:scale-[0.99]"
+            className="flex-1 min-h-[44px] py-3 px-4 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] text-white text-xs font-bold shadow-md shadow-[#155E38]/20 flex items-center justify-center gap-2 transition-all active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] focus-visible:ring-offset-2"
           >
             <span>Terapkan Filter</span>
             <span className="px-2 py-0.5 rounded-full bg-white/20 text-white text-[11px] font-semibold">

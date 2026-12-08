@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { sileo } from 'sileo'
 import type { ReportType } from '../types/lostFound'
 import { LaporHeader } from '../components/lapor/LaporHeader'
@@ -68,9 +68,19 @@ export const LaporBarang: React.FC<LaporBarangProps> = ({
   const [isSuccess, setIsSuccess] = useState(false)
   const [isOfflineSaved, setIsOfflineSaved] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const navTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (navTimerRef.current !== null) {
+        window.clearTimeout(navTimerRef.current)
+      }
+    }
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (isSubmitting || isSuccess) return
     setSubmitError(null)
 
     if (title.trim().length < 3) {
@@ -119,7 +129,9 @@ export const LaporBarang: React.FC<LaporBarangProps> = ({
         setIsOfflineSaved(false)
         setIsSuccess(true)
       }
-      setTimeout(() => {
+      if (navTimerRef.current !== null) window.clearTimeout(navTimerRef.current)
+      navTimerRef.current = window.setTimeout(() => {
+        navTimerRef.current = null
         if (!navigator.onLine) {
           sileo.info({
             title: 'Tersimpan di antrean offline',
@@ -147,7 +159,9 @@ export const LaporBarang: React.FC<LaporBarangProps> = ({
         await addMyReportFromSubmission(reportPayload, `OFFLINE-${offlineId}`)
         setIsOfflineSaved(true)
         setIsSuccess(true)
-        setTimeout(() => {
+        if (navTimerRef.current !== null) window.clearTimeout(navTimerRef.current)
+        navTimerRef.current = window.setTimeout(() => {
+          navTimerRef.current = null
           sileo.info({
             title: 'Disimpan ke antrean offline',
             description: 'Server belum terjangkau. Laporan aman di perangkat Anda.',

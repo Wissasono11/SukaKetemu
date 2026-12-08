@@ -39,6 +39,10 @@ export const CocokAiPage: React.FC<CocokAiPageProps> = ({
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const heroSectionRef = useRef<HTMLDivElement | null>(null)
+  const matchesRef = useRef(matches)
+  useEffect(() => {
+    matchesRef.current = matches
+  }, [matches])
 
   const activeMatches = liveMatches ?? matches
 
@@ -67,8 +71,15 @@ export const CocokAiPage: React.FC<CocokAiPageProps> = ({
         )
         applyLoadedReports(activeLost)
         const loadedMatches = await fetchMatchesForLostReports(activeLost)
-        if (active && loadedMatches.length > 0) {
-          setLiveMatches(loadedMatches)
+        if (active) {
+          const rejectedIds = new Set(
+            matchesRef.current.filter((m) => m.status === 'rejected').map((m) => m.id)
+          )
+          setLiveMatches(
+            loadedMatches.map((m) =>
+              rejectedIds.has(m.id) ? { ...m, status: 'rejected' as const } : m
+            )
+          )
         }
         setLoadError(null)
       })

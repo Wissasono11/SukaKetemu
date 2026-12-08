@@ -218,7 +218,7 @@ export const WizardStep3: React.FC<WizardStep3Props> = ({
       <div className="flex flex-col gap-2 mt-2">
         <button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || isSuccess}
           className={`w-full py-3.5 px-4 rounded-xl text-xs font-bold shadow-sm active:scale-[0.99] transition-all flex items-center justify-center gap-2 ${isSuccess
             ? 'bg-[#1B7A43] text-white'
             : isSubmitting

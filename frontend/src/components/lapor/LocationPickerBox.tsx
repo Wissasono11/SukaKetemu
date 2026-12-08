@@ -43,18 +43,21 @@ export const LocationPickerBox: React.FC<LocationPickerBoxProps> = ({
     void fetchLocationsHierarchy().then((loaded) => {
       if (!active || loaded.length === 0) return
       setLocations(loaded)
-      const current = loaded.find(
-        (l) => l.gedung === gedung && l.lantai === lantai && l.ruangan === ruangan
-      )
-      if (current?.roomId) {
-        onRoomIdChange?.(current.roomId)
-      }
     })
     return () => {
       active = false
       window.clearTimeout(noticeTimer.current)
     }
-  }, [gedung, lantai, ruangan, onRoomIdChange])
+  }, [])
+
+  useEffect(() => {
+    const current = locations.find(
+      (l) => l.gedung === gedung && l.lantai === lantai && l.ruangan === ruangan
+    )
+    if (current?.roomId) {
+      onRoomIdChange?.(current.roomId)
+    }
+  }, [locations, gedung, lantai, ruangan, onRoomIdChange])
 
   const gedungOptions = [...new Set(locations.map((l) => l.gedung))]
   const lantaiOptions = [...new Set(locations.filter((l) => l.gedung === gedung).map((l) => l.lantai))]

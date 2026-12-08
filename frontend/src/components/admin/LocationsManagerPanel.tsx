@@ -923,7 +923,7 @@ export const LocationsManagerPanel: React.FC<LocationsManagerPanelProps> = ({
               </button>
             </div>
 
-            <div className="rounded-xl border border-slate-200 p-5 flex flex-col items-center text-center gap-3 bg-white">
+            <div className="qr-sticker-print rounded-xl border border-slate-200 p-5 flex flex-col items-center text-center gap-3 bg-white">
               <span className="text-xs font-bold uppercase tracking-wider text-[#155E38]">
                 SukaKetemu FST UIN Suka
               </span>
