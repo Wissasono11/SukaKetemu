@@ -145,7 +145,7 @@ async function main() {
     await prisma.report.upsert({
       where: { id: '00000000-0000-4000-8000-000000000101' },
       update: {
-        publicImgUrl: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?q=75&w=400&auto=format&fit=crop',
+        publicImgUrl: null,
       },
       create: {
         id: '00000000-0000-4000-8000-000000000101',
@@ -153,7 +153,6 @@ async function main() {
         category: ItemCategory.BOTOL_MINUM,
         title: 'Botol Minum Corkcicle Hitam Matte',
         description: 'Ditemukan tertinggal di meja lobi FST lantai 1',
-        publicImgUrl: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?q=75&w=400&auto=format&fit=crop',
         custodyStatus: CustodyStatus.DITITIPKAN_POS,
         roomId: lobbyId,
         custodyRoomId: posId,
@@ -171,7 +170,6 @@ async function main() {
         category: ItemCategory.ELEKTRONIK,
         title: 'TWS Soundcore R50i Hitam',
         description: 'Earbud case hitam matte ditemukan di Ruang 101 setelah kelas pagi',
-        publicImgUrl: 'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?q=75&w=400&auto=format&fit=crop',
         custodyStatus: CustodyStatus.DITITIPKAN_POS,
         roomId: ruang101Id,
         custodyRoomId: posId,
@@ -189,7 +187,6 @@ async function main() {
         category: ItemCategory.DOKUMEN_KTM,
         title: 'KTM Mahasiswa FST (UIN Suka)',
         description: 'Kartu Tanda Mahasiswa ditemukan di meja kantin lantai 2',
-        publicImgUrl: 'https://images.unsplash.com/photo-1578328819058-b69f3a3b0f6b?q=75&w=400&auto=format&fit=crop',
         custodyStatus: CustodyStatus.DIBAWA_PENEMU,
         finderContact: '081234567890',
         roomId: kantinId,
@@ -207,7 +204,6 @@ async function main() {
         category: ItemCategory.TAS_DOMPET,
         title: 'Dompet Kulit Cokelat Lipat',
         description: 'Diamankan dari area mushola lantai 3, terdapat beberapa kartu di dalamnya',
-        publicImgUrl: 'https://images.unsplash.com/photo-1627123424574-724758594e93?q=75&w=400&auto=format&fit=crop',
         custodyStatus: CustodyStatus.DITITIPKAN_POS,
         roomId: musholaId,
         custodyRoomId: posId,
@@ -225,7 +221,6 @@ async function main() {
         category: ItemCategory.PERLENGKAPAN_IBADAH,
         title: 'Mukena Parasut Khaki + Pouch',
         description: 'Tertinggal di rak mukena mushola lantai 3',
-        publicImgUrl: 'https://images.unsplash.com/photo-1584286595398-a59f21d313f5?q=75&w=400&auto=format&fit=crop',
         custodyStatus: CustodyStatus.DITITIPKAN_POS,
         roomId: musholaId,
         custodyRoomId: posId,

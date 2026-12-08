@@ -39,7 +39,7 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
 
   if (!item) return null
 
-  const isImageLoading = loadedItemId !== item.id
+  const isImageLoading = Boolean(item.imageUrl) && loadedItemId !== item.id
 
   const isPosSatpam = item.custody === 'pos_satpam'
 
@@ -124,17 +124,24 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
                 <ImageIcon className="w-8 h-8 text-slate-400/70" />
               </div>
             )}
-            <img
-              src={item.imageUrl}
-              alt={item.imageAlt}
-              width={400}
-              height={300}
-              onLoad={() => setLoadedItemId(item.id)}
-              onError={() => setLoadedItemId(item.id)}
-              className={`w-full h-full object-cover transition-opacity duration-300 ${
-                isImageLoading ? 'opacity-0' : 'opacity-100'
-              } ${item.isPrivacySensitive ? 'blur-lg scale-110' : ''}`}
-            />
+            {item.imageUrl ? (
+              <img
+                src={item.imageUrl}
+                alt={item.imageAlt}
+                width={400}
+                height={300}
+                onLoad={() => setLoadedItemId(item.id)}
+                onError={() => setLoadedItemId(item.id)}
+                className={`w-full h-full object-cover transition-opacity duration-300 ${
+                  isImageLoading ? 'opacity-0' : 'opacity-100'
+                } ${item.isPrivacySensitive ? 'blur-lg scale-110' : ''}`}
+              />
+            ) : (
+              <div className="w-full h-full flex flex-col items-center justify-center bg-slate-100 text-slate-600 p-4 text-center gap-1.5">
+                <ImageIcon className="w-7 h-7 opacity-60" aria-hidden="true" />
+                <span className="text-xs font-medium">Foto Barang</span>
+              </div>
+            )}
             {item.isPrivacySensitive && (
               <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center p-4 text-center">
                 <EyeOff className="w-7 h-7 text-white mb-2" />

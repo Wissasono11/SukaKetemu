@@ -52,8 +52,7 @@ interface BackendTicketResponse {
   expired: boolean
 }
 
-const FALLBACK_IMAGE =
-  'https://images.unsplash.com/photo-1584286595398-a59f21d313f5?q=75&w=400&auto=format&fit=crop'
+const FALLBACK_IMAGE = ''
 
 function mapClaimStatus(status: BackendClaimRow['status']): {
   status: ClaimStatus

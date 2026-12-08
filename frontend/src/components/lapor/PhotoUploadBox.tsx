@@ -24,13 +24,6 @@ interface PhotoUploadBoxProps {
   onPrivacyBlurToggle: (blur: boolean) => void
 }
 
-const SAMPLE_PHOTOS = [
-  'https://images.unsplash.com/photo-1594980596870-8aa52a78d8cd?q=80&w=600&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?q=80&w=600&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1602143407151-7111542de6e8?q=80&w=600&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1578328819058-b69f3a3b0f6b?q=80&w=600&auto=format&fit=crop',
-]
-
 export const PhotoUploadBox: React.FC<PhotoUploadBoxProps> = ({
   isFound,
   photoUrl,
@@ -121,16 +114,6 @@ export const PhotoUploadBox: React.FC<PhotoUploadBoxProps> = ({
         }
       }
     }
-  }
-
-  const handleSamplePhoto = () => {
-    rawFileRef.current = null
-    setUploadError(null)
-    const nextIdx = (SAMPLE_PHOTOS.indexOf(photoUrl) + 1) % SAMPLE_PHOTOS.length
-    onPhotoChange(SAMPLE_PHOTOS[nextIdx >= 0 ? nextIdx : 0])
-    onPhotoFileChange?.(null)
-    setCompressionInfo(null)
-    if (!isFound) onHasRefPhotoChange(true)
   }
 
   const handleRemovePhoto = () => {
@@ -256,7 +239,7 @@ export const PhotoUploadBox: React.FC<PhotoUploadBoxProps> = ({
             </button>
           </div>
 
-          {/* Privacy Checkbox & Sample Link */}
+          {/* Privacy Checkbox */}
           <div className="flex items-center justify-between pt-1">
             {isFound ? (
               <label className="flex items-center gap-2 cursor-pointer select-none">
@@ -274,14 +257,6 @@ export const PhotoUploadBox: React.FC<PhotoUploadBoxProps> = ({
             ) : (
               <span className="text-[10px] text-[#44574B]">Format: JPG atau PNG &le; 1,5 MB</span>
             )}
-
-            <button
-              type="button"
-              onClick={handleSamplePhoto}
-              className="min-h-[44px] px-2 text-xs text-[#44574B] hover:text-[#155E38] underline rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
-            >
-              Gunakan Contoh Demo
-            </button>
           </div>
         </div>
       ) : (
@@ -340,14 +315,6 @@ export const PhotoUploadBox: React.FC<PhotoUploadBoxProps> = ({
               Pilih File Foto
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={handleSamplePhoto}
-            className="min-h-[44px] text-xs text-center text-[#44574B] hover:text-[#155E38] underline py-2 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
-          >
-            Atau gunakan foto sampel demo
-          </button>
         </div>
       )}
 

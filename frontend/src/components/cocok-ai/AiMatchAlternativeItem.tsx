@@ -1,5 +1,5 @@
 import React from 'react'
-import { EyeOff, ChevronRight } from 'lucide-react'
+import { EyeOff, ChevronRight, Package } from 'lucide-react'
 import type { AiMatchItem } from '../../types/lostFound'
 
 interface AiMatchAlternativeItemProps {
@@ -44,16 +44,20 @@ export const AiMatchAlternativeItem: React.FC<AiMatchAlternativeItemProps> = ({
           #{item.rank}
         </span>
 
-        <div className="relative w-11 h-11 rounded-md overflow-hidden border border-slate-200 flex-shrink-0 bg-slate-100">
-          <img
-            src={item.foundItemImageUrl}
-            alt={item.foundItemTitle}
-            width={44}
-            height={44}
-            className={`w-full h-full object-cover ${
-              item.isPrivacySensitive ? 'blur-sm scale-110' : ''
-            }`}
-          />
+        <div className="relative w-11 h-11 rounded-md overflow-hidden border border-slate-200 flex-shrink-0 bg-slate-100 flex items-center justify-center">
+          {item.foundItemImageUrl ? (
+            <img
+              src={item.foundItemImageUrl}
+              alt={item.foundItemTitle}
+              width={44}
+              height={44}
+              className={`w-full h-full object-cover ${
+                item.isPrivacySensitive ? 'blur-sm scale-110' : ''
+              }`}
+            />
+          ) : (
+            <Package className="w-4 h-4 text-slate-500" aria-hidden="true" />
+          )}
           {item.isPrivacySensitive && (
             <span
               className="absolute inset-0 bg-black/40 flex items-center justify-center"

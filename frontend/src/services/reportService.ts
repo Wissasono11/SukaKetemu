@@ -57,8 +57,7 @@ const BE_TO_FE_CATEGORY: Record<string, { id: ItemCategory; label: string }> = {
   LAINNYA: { id: 'lainnya', label: 'Lainnya' },
 }
 
-const FALLBACK_IMAGE =
-  'https://images.unsplash.com/photo-1584286595398-a59f21d313f5?q=75&w=400&auto=format&fit=crop'
+const FALLBACK_IMAGE = ''
 
 const ALLOWED_UPLOAD_MIME = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const MAX_UPLOAD_BYTES = 1.5 * 1024 * 1024

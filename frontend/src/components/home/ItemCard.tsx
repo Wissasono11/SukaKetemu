@@ -27,7 +27,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({ item, priority = false, onCl
         className="w-full h-full flex flex-col text-left active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#155E38]"
       >
         <div className="relative w-full aspect-[4/3] bg-slate-100 overflow-hidden">
-          {imgError ? (
+          {!item.imageUrl || imgError ? (
             <div className="w-full h-full flex flex-col items-center justify-center bg-slate-100 text-slate-600 p-2 text-center">
               <Shapes className="w-8 h-8 opacity-60 mb-1" aria-hidden="true" />
               <span className="text-xs text-slate-600 font-medium">Foto Barang</span>

@@ -8,6 +8,7 @@ import {
   Check,
   Clock,
   RefreshCw,
+  Package,
 } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import type { ClaimTicket } from '../../../types/lostFound'
@@ -105,13 +106,19 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
           </div>
 
           <div className="flex items-center gap-3">
-            <img
-              src={ticket.itemImageUrl}
-              alt={ticket.itemTitle}
-              width={56}
-              height={56}
-              className="w-14 h-14 rounded-xl object-cover border border-slate-200 flex-shrink-0"
-            />
+            {ticket.itemImageUrl ? (
+              <img
+                src={ticket.itemImageUrl}
+                alt={ticket.itemTitle}
+                width={56}
+                height={56}
+                className="w-14 h-14 rounded-xl object-cover border border-slate-200 flex-shrink-0"
+              />
+            ) : (
+              <div className="w-14 h-14 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-500 flex-shrink-0">
+                <Package className="w-5 h-5" aria-hidden="true" />
+              </div>
+            )}
             <div className="flex flex-col">
               <span className="text-xs font-bold text-[#14261B] line-clamp-1">
                 {ticket.itemTitle}

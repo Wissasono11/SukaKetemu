@@ -9,6 +9,7 @@ import {
   ZoomIn,
   X,
   ChevronDown,
+  Package,
 } from 'lucide-react'
 import type { AiMatchItem } from '../../types/lostFound'
 
@@ -141,7 +142,12 @@ export const AiMatchHeroCard: React.FC<AiMatchHeroCardProps> = ({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              {item.isPrivacySensitive ? (
+              {!item.foundItemImageUrl ? (
+                <div className="aspect-4/3 rounded-lg bg-slate-100 border border-[#155E38]/40 flex flex-col items-center justify-center p-2 text-center text-slate-500 gap-1">
+                  <Package className="w-6 h-6 opacity-60" aria-hidden="true" />
+                  <span className="text-[11px] font-medium">Tanpa Foto</span>
+                </div>
+              ) : item.isPrivacySensitive ? (
                 <div className="relative aspect-4/3 rounded-lg bg-slate-100 overflow-hidden border border-[#155E38]/40">
                   <img
                     src={item.foundItemImageUrl}
@@ -220,7 +226,12 @@ export const AiMatchHeroCard: React.FC<AiMatchHeroCardProps> = ({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              {item.isPrivacySensitive ? (
+              {!item.foundItemImageUrl ? (
+                <div className="aspect-16/10 rounded-lg bg-slate-100 border border-slate-200 flex flex-col items-center justify-center p-3 text-center text-slate-500 gap-1">
+                  <Package className="w-7 h-7 opacity-60" aria-hidden="true" />
+                  <span className="text-xs font-medium">Belum ada foto temuan</span>
+                </div>
+              ) : item.isPrivacySensitive ? (
                 <div className="relative aspect-16/10 rounded-lg bg-slate-100 overflow-hidden border border-slate-200">
                   <img
                     src={item.foundItemImageUrl}
