@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Html5Qrcode } from 'html5-qrcode'
 
 export type QrCameraStatus = 'loading' | 'ready' | 'unavailable' | 'denied'
@@ -11,15 +11,40 @@ interface UseQrCameraScannerOptions {
   onDecode: (text: string) => void | boolean | Promise<boolean | void>
 }
 
+function isCameraPermissionError(err: unknown): boolean {
+  const msg = err instanceof Error ? `${err.name} ${err.message}` : String(err)
+  return /NotAllowedError|PermissionDeniedError|Permission|denied|dismissed|SecurityError/i.test(msg)
+}
+
 export function useQrCameraScanner({ enabled, onDecode }: UseQrCameraScannerOptions) {
   const scannerId = useId().replace(/:/g, '')
   const [cameraStatus, setCameraStatus] = useState<QrCameraStatus>('loading')
+  const [retryToken, setRetryToken] = useState(0)
   const scannerRef = useRef<Html5Qrcode | null>(null)
   const onDecodeRef = useRef(onDecode)
 
   useEffect(() => {
     onDecodeRef.current = onDecode
   }, [onDecode])
+
+  const requestCamera = useCallback(async () => {
+    if (navigator.mediaDevices?.getUserMedia) {
+      try {
+        // Panggil getUserMedia langsung dalam handler klik agar browser selalu memicu popup izin kamera
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: 'environment' },
+        })
+        stream.getTracks().forEach((track) => track.stop())
+      } catch (err) {
+        if (isCameraPermissionError(err)) {
+          setCameraStatus('denied')
+          return
+        }
+      }
+    }
+    setRetryToken((n) => n + 1)
+  }, [])
 
   useEffect(() => {
     if (!enabled) return
@@ -29,32 +54,42 @@ export function useQrCameraScanner({ enabled, onDecode }: UseQrCameraScannerOpti
 
     const start = async () => {
       if (cancelled) return
+      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+        setCameraStatus('unavailable')
+        return
+      }
+
       setCameraStatus('loading')
       scanner = new Html5Qrcode(scannerId)
       scannerRef.current = scanner
 
-      try {
-        const cameras = await Html5Qrcode.getCameras().catch(() => [])
-        if (cancelled) return
-        if (cameras.length === 0) {
-          setCameraStatus('unavailable')
-          return
-        }
-        const preferred =
-          cameras.find((cam) => /back|rear|environment/i.test(cam.label)) ?? cameras[0]
+      const scanConfig = { fps: 10, qrbox: { width: 220, height: 220 }, aspectRatio: 1 }
+      const onSuccess = (decodedText: string) => {
+        if (cancelled || handled) return
+        handled = true
+        void Promise.resolve(onDecodeRef.current(decodedText)).then((accepted) => {
+          if (accepted === false) handled = false
+        })
+      }
 
-        await scanner.start(
-          preferred.id,
-          { fps: 10, qrbox: { width: 220, height: 220 }, aspectRatio: 1 },
-          (decodedText) => {
-            if (cancelled || handled) return
-            handled = true
-            void Promise.resolve(onDecodeRef.current(decodedText)).then((accepted) => {
-              if (accepted === false) handled = false
-            })
-          },
-          () => undefined
-        )
+      try {
+        try {
+          // Langsung start dengan facingMode environment agar memicu prompt izin kamera sekali jalan
+          await scanner.start({ facingMode: 'environment' }, scanConfig, onSuccess, () => undefined)
+        } catch (primaryErr) {
+          if (cancelled || isCameraPermissionError(primaryErr)) {
+            throw primaryErr
+          }
+          const cameras = await Html5Qrcode.getCameras()
+          if (cancelled) return
+          if (cameras.length === 0) {
+            setCameraStatus('unavailable')
+            return
+          }
+          const preferred =
+            cameras.find((cam) => /back|rear|environment/i.test(cam.label)) ?? cameras[0]
+          await scanner.start(preferred.id, scanConfig, onSuccess, () => undefined)
+        }
 
         if (cancelled && scanner.isScanning) {
           await scanner.stop()
@@ -64,8 +99,7 @@ export function useQrCameraScanner({ enabled, onDecode }: UseQrCameraScannerOpti
         }
       } catch (err) {
         if (!cancelled) {
-          const msg = err instanceof Error ? err.message : String(err)
-          setCameraStatus(/NotAllowedError|Permission|denied/i.test(msg) ? 'denied' : 'unavailable')
+          setCameraStatus(isCameraPermissionError(err) ? 'denied' : 'unavailable')
         }
       }
     }
@@ -88,7 +122,7 @@ export function useQrCameraScanner({ enabled, onDecode }: UseQrCameraScannerOpti
       })
       scannerQueue = cleanup.catch(() => undefined)
     }
-  }, [enabled, scannerId])
+  }, [enabled, scannerId, retryToken])
 
   const scanFile = async (file: File): Promise<string> => {
     const tempId = `${scannerId}-file-${Date.now()}`
@@ -110,5 +144,5 @@ export function useQrCameraScanner({ enabled, onDecode }: UseQrCameraScannerOpti
     }
   }
 
-  return { scannerId, cameraStatus, scanFile }
+  return { scannerId, cameraStatus, requestCamera, scanFile }
 }

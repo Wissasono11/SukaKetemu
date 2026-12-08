@@ -123,7 +123,7 @@ export const ScanQrModal: React.FC<ScanQrModalProps> = ({
     [parseQrText, selectPos]
   )
 
-  const { scannerId, cameraStatus } = useQrCameraScanner({
+  const { scannerId, cameraStatus, requestCamera } = useQrCameraScanner({
     enabled: isOpen && isScanning,
     onDecode: handleDecode,
   })
@@ -229,14 +229,26 @@ export const ScanQrModal: React.FC<ScanQrModalProps> = ({
                     {cameraStatus === 'loading'
                       ? 'Menghubungkan Sensor Kamera...'
                       : cameraStatus === 'denied'
-                        ? 'Izin kamera ditolak oleh browser'
+                        ? 'Izin kamera belum diaktifkan'
                         : 'Kamera tidak tersedia di perangkat ini'}
                   </span>
                   <span className="text-xs text-neutral-400 max-w-xs">
                     {cameraStatus === 'loading'
-                      ? 'Arahkan kamera ke stiker QR pos atau pilih pos di bawah.'
-                      : 'Gunakan input kode checkpoint atau pilih Pos Satpam secara manual di bawah.'}
+                      ? 'Izinkan akses kamera pada popup browser jika diminta, lalu arahkan ke QR pos.'
+                      : cameraStatus === 'denied'
+                        ? 'Izinkan akses kamera pada browser (ikon gembok/kamera di address bar), lalu tekan coba lagi.'
+                        : 'Pastikan situs dibuka lewat HTTPS dan kamera tidak dipakai aplikasi lain.'}
                   </span>
+                  {cameraStatus !== 'loading' && (
+                    <button
+                      type="button"
+                      onClick={() => void requestCamera()}
+                      className="mt-1 min-h-[44px] px-4 py-2 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    >
+                      <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{cameraStatus === 'denied' ? 'Izinkan Kamera' : 'Coba Aktifkan Kamera'}</span>
+                    </button>
+                  )}
                 </div>
               )}
 

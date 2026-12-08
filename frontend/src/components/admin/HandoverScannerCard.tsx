@@ -29,7 +29,7 @@ export const HandoverScannerCard: React.FC<HandoverScannerCardProps> = ({ onVeri
     window.setTimeout(() => otpInputRef.current?.focus(), 60)
   }, [])
 
-  const { scannerId, cameraStatus } = useQrCameraScanner({
+  const { scannerId, cameraStatus, requestCamera } = useQrCameraScanner({
     enabled: isCameraOpen,
     onDecode: handleDecode,
   })
@@ -98,11 +98,21 @@ export const HandoverScannerCard: React.FC<HandoverScannerCardProps> = ({ onVeri
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-col items-center gap-2">
           <div id={scannerId} className="w-full max-w-xs overflow-hidden rounded-lg" />
           {(cameraStatus === 'unavailable' || cameraStatus === 'denied') && (
-            <p role="alert" className="text-xs font-medium text-[#B3261E]">
-              {cameraStatus === 'denied'
-                ? 'Izin kamera ditolak. Masukkan token QR secara manual.'
-                : 'Kamera tidak tersedia. Masukkan token QR secara manual.'}
-            </p>
+            <div className="flex flex-col items-center gap-2 text-center">
+              <p role="alert" className="text-xs font-medium text-[#B3261E]">
+                {cameraStatus === 'denied'
+                  ? 'Izin kamera belum diaktifkan. Klik Izinkan Kamera atau masukkan token manual.'
+                  : 'Kamera tidak tersedia. Pastikan memakai HTTPS atau masukkan token QR manual.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => void requestCamera()}
+                className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{cameraStatus === 'denied' ? 'Izinkan Kamera' : 'Coba Aktifkan Kamera'}</span>
+              </button>
+            </div>
           )}
         </div>
       )}
