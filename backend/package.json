@@ -3,11 +3,14 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "test": "vitest run",
     "dev": "tsx watch src/index.ts",
     "build": "prisma generate && tsc",
-    "postinstall": "prisma generate && (prisma skills sync || exit 0)",
+    "postinstall": "prisma generate",
     "prisma:generate": "prisma generate"
   },
   "prisma": {
