@@ -21,6 +21,10 @@
       "destination": "https://sukaketemu-be.vercel.app/api/$1"
     },
     {
+      "source": "/sukaketemu/sso-start",
+      "destination": "https://sukaketemu-be.vercel.app/sukaketemu/sso-start"
+    },
+    {
       "source": "/sukaketemu/sso-callback",
       "destination": "https://sukaketemu-be.vercel.app/sukaketemu/sso-callback"
     },

@@ -1,15 +1,18 @@
 import { Router, Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
-import { AuthSource, Prisma, Role } from '@prisma/client';
+import { AuthSource, ClaimStatus, Prisma, ReportStatus, ReportType, Role } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { redis, REDIS_KEYS } from '../lib/redis';
 import {
   exchangeAuthorizationCode,
   generatePkceTransaction,
+  getSsoConfig,
   SsoError,
+  timingSafeMatch,
   verifyBackchannelLogoutJwt,
   verifyHandoffJwt,
+  verifyWidgetJwt,
 } from '../lib/mysuka-sso';
 import {
   ABSOLUTE_LIFETIME_SEC,
@@ -21,7 +24,7 @@ import {
   revokeSsoSessionsBySub,
   SESSION_COOKIE_PATH,
 } from '../lib/session';
-import { authenticate, AuthRequest, rateLimit } from '../middlewares/auth.middleware';
+import { authenticate, AuthRequest, rateLimit, resolveSession } from '../middlewares/auth.middleware';
 
 const router = Router();
 const TX_COOKIE = process.env.SSO_TX_COOKIE_NAME || 'skt_sso_tx';
@@ -34,44 +37,48 @@ export function sanitizeInternalReturnTo(raw: unknown): string {
     raw.startsWith('/sukaketemu/') &&
     !raw.startsWith('//') &&
     !raw.includes('://') &&
-    !raw.includes('\\')
+    !raw.includes('\\') &&
+    !/[\u0000-\u001f]/.test(raw)
   ) {
     return raw;
   }
   return fallback;
 }
 
-// 1. Memulai alur Authorization Code + PKCE (S256)
+// 1. Memulai alur Authorization Code + PKCE (S256) — dipasang di /sukaketemu/sso-start & /api/auth/sso/login
+export async function ssoLoginHandler(req: Request, res: Response) {
+  const { state, codeVerifier, codeChallenge, txBinding } = generatePkceTransaction();
+  const returnTo = sanitizeInternalReturnTo(req.query.return_to ?? req.query.next);
+
+  await redis.set(
+    REDIS_KEYS.ssoTx(state),
+    { codeVerifier, txBinding, returnTo },
+    { ex: 300 } // Transaksi PKCE valid 5 menit
+  );
+
+  res.cookie(TX_COOKIE, txBinding, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production' || process.env.VERCEL === '1',
+    sameSite: 'lax',
+    path: SESSION_COOKIE_PATH,
+    maxAge: 300 * 1000,
+  });
+
+  const { issuer, clientId, callbackUrl } = getSsoConfig();
+  const launchUrl = new URL('/api/sso/launch', issuer);
+  launchUrl.searchParams.set('app', clientId);
+  launchUrl.searchParams.set('state', state);
+  launchUrl.searchParams.set('code_challenge', codeChallenge);
+  launchUrl.searchParams.set('code_challenge_method', 'S256');
+  launchUrl.searchParams.set('redirect_uri', callbackUrl);
+
+  return res.redirect(launchUrl.toString());
+}
+
 router.get(
   '/sso/login',
   rateLimit({ bucket: 'sso_login', max: 30, windowSec: 60 }),
-  async (req: Request, res: Response) => {
-    const { state, codeVerifier, codeChallenge, txBinding } = generatePkceTransaction();
-    const returnTo = sanitizeInternalReturnTo(req.query.return_to);
-
-    await redis.set(
-      REDIS_KEYS.ssoTx(state),
-      { codeVerifier, txBinding, returnTo },
-      { ex: 300 } // Transaksi PKCE valid 5 menit
-    );
-
-    res.cookie(TX_COOKIE, txBinding, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: SESSION_COOKIE_PATH,
-      maxAge: 300 * 1000,
-    });
-
-    const issuer = process.env.MYSUKA_ISSUER || 'https://mysuka.web.id';
-    const launchUrl = new URL('/api/sso/launch', issuer);
-    launchUrl.searchParams.set('app', process.env.MYSUKA_CLIENT_ID || 'sukaketemu');
-    launchUrl.searchParams.set('state', state);
-    launchUrl.searchParams.set('code_challenge', codeChallenge);
-    launchUrl.searchParams.set('code_challenge_method', 'S256');
-
-    return res.redirect(launchUrl.toString());
-  }
+  ssoLoginHandler
 );
 
 // 2. Callback Handler: pasang di /sukaketemu/sso-callback
@@ -95,7 +102,7 @@ export async function ssoCallbackHandler(req: Request, res: Response) {
     await redis.del(txKey);
     res.clearCookie(TX_COOKIE, { path: SESSION_COOKIE_PATH });
 
-    if (!tx || tx.txBinding !== txCookie) {
+    if (!tx || !timingSafeMatch(tx.txBinding, txCookie)) {
       return res.redirect('/sukaketemu/auth-error?reason=invalid_token');
     }
 
@@ -186,44 +193,121 @@ export async function ssoCallbackHandler(req: Request, res: Response) {
 }
 
 // 3. Back-Channel Logout (Server-to-Server dari My-SUKA)
+export async function backchannelLogoutHandler(req: Request, res: Response) {
+  try {
+    const authHeader = req.headers.authorization;
+    const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : undefined;
+    const logoutToken = req.body?.logout_token || req.body?.token || bearerToken;
+
+    if (!logoutToken || typeof logoutToken !== 'string') {
+      return res.status(400).json({
+        error: 'invalid_request',
+        error_description: 'Logout token tidak ditemukan.',
+      });
+    }
+
+    const claims = await verifyBackchannelLogoutJwt(logoutToken);
+
+    // Proses idempotent: cek jti agar event berulang tetap mengembalikan 200 OK
+    const logoutJtiTtl = Math.max(claims.exp - Math.floor(Date.now() / 1000), 60);
+    const isNewEvent = await redis.set(REDIS_KEYS.ssoJti(`logout:${claims.jti}`), '1', {
+      nx: true,
+      ex: logoutJtiTtl,
+    });
+
+    if (isNewEvent) {
+      await revokeSsoSessionsBySub(claims.sub, claims.sid);
+    }
+
+    return res.status(200).json({ status: 'ok' });
+  } catch {
+    return res.status(400).json({
+      error: 'invalid_grant',
+      error_description: 'Logout token tidak valid.',
+    });
+  }
+}
+
 router.post(
   '/backchannel-logout',
   rateLimit({ bucket: 'backchannel_logout', max: 60, windowSec: 60 }),
-  async (req: Request, res: Response) => {
-    try {
-      const authHeader = req.headers.authorization;
-      const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : undefined;
-      const logoutToken = req.body?.logout_token || req.body?.token || bearerToken;
+  backchannelLogoutHandler
+);
 
-      if (!logoutToken || typeof logoutToken !== 'string') {
-        return res.status(400).json({
-          error: 'invalid_request',
-          error_description: 'Logout token tidak ditemukan.',
+// 3b. Widget Summary untuk Portal My-SUKA (Bearer Widget JWT atau sesi lokal aktif)
+export async function widgetSummaryHandler(req: AuthRequest, res: Response) {
+  let localUserId: string | null = null;
+
+  const authHeader = req.headers.authorization;
+  if (authHeader?.startsWith('Bearer ')) {
+    const token = authHeader.slice(7).trim();
+    try {
+      const claims = await verifyWidgetJwt(token);
+      const user = await prisma.user.findUnique({
+        where: { mysukaUserId: claims.sub },
+        select: { id: true, isActive: true },
+      });
+      if (user && !user.isActive) {
+        return res.status(403).json({
+          error: 'access_denied',
+          message: 'Akun pengguna tidak aktif.',
         });
       }
-
-      const claims = await verifyBackchannelLogoutJwt(logoutToken);
-
-      // Proses idempotent: cek jti agar event berulang tetap mengembalikan 200 OK
-      const logoutJtiTtl = Math.max(claims.exp - Math.floor(Date.now() / 1000), 60);
-      const isNewEvent = await redis.set(REDIS_KEYS.ssoJti(`logout:${claims.jti}`), '1', {
-        nx: true,
-        ex: logoutJtiTtl,
-      });
-
-      if (isNewEvent) {
-        await revokeSsoSessionsBySub(claims.sub, claims.sid);
-      }
-
-      return res.status(200).json({ status: 'ok' });
-    } catch {
-      return res.status(400).json({
-        error: 'invalid_grant',
-        error_description: 'Logout token tidak valid.',
+      localUserId = user?.id ?? null;
+    } catch (err) {
+      const status = err instanceof SsoError ? (err.statusCode === 403 ? 403 : 401) : 401;
+      return res.status(status).json({
+        error: status === 403 ? 'access_denied' : 'invalid_grant',
+        message: 'Widget token tidak valid.',
       });
     }
+  } else {
+    const session = await resolveSession(req, res);
+    if (!session) {
+      return res.status(401).json({
+        error: 'invalid_client',
+        message: 'Autentikasi widget diperlukan.',
+      });
+    }
+    localUserId = session.userId;
   }
-);
+
+  const [openFoundCount, openLostCount, myActiveReportsCount, myActiveClaimsCount] =
+    await Promise.all([
+      prisma.report.count({
+        where: { type: ReportType.FOUND, status: { not: ReportStatus.SELESAI } },
+      }),
+      prisma.report.count({
+        where: { type: ReportType.LOST, status: { not: ReportStatus.SELESAI } },
+      }),
+      localUserId
+        ? prisma.report.count({
+            where: { userId: localUserId, status: { not: ReportStatus.SELESAI } },
+          })
+        : Promise.resolve(0),
+      localUserId
+        ? prisma.claim.count({
+            where: {
+              claimantId: localUserId,
+              status: { in: [ClaimStatus.PENDING, ClaimStatus.VERIFIED] },
+            },
+          })
+        : Promise.resolve(0),
+    ]);
+
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(200).json({
+    service: 'sukaketemu',
+    authenticated: true,
+    summary: {
+      openFoundCount,
+      openLostCount,
+      myActiveReportsCount,
+      myActiveClaimsCount,
+    },
+    generatedAt: new Date().toISOString(),
+  });
+}
 
 // 4. Autentikasi Lokal khusus akun operasional (SATPAM & ADMIN)
 const localLoginSchema = z.object({

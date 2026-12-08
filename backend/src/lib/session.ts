@@ -49,11 +49,11 @@ export async function createLocalSession(
     await redis.expire(REDIS_KEYS.userSessions(params.mysukaUserId), ABSOLUTE_LIFETIME_SEC);
   }
 
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
   res.cookie(process.env.SESSION_COOKIE_NAME || 'skt_sid', sid, {
     httpOnly: true,
     secure: isProd,
-    sameSite: 'lax', // Diperlukan agar cookie ikut saat redirect callback satu domain
+    sameSite: 'lax', // Tanpa Domain agar cookie host-only saat proxy / satu domain
     path: SESSION_COOKIE_PATH,
     maxAge: ABSOLUTE_LIFETIME_SEC * 1000,
   });

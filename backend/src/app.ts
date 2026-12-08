@@ -5,7 +5,12 @@ import cookieParser from 'cookie-parser';
 import { prisma } from './lib/prisma';
 import { openApiSpec, swaggerDocsHtml } from './lib/openapi';
 import { csrfOriginCheck, getAllowedOrigins, rateLimit } from './middlewares/auth.middleware';
-import authRoutes, { ssoCallbackHandler } from './routes/auth.routes';
+import authRoutes, {
+  backchannelLogoutHandler,
+  ssoCallbackHandler,
+  ssoLoginHandler,
+  widgetSummaryHandler,
+} from './routes/auth.routes';
 import locationRoutes from './routes/location.routes';
 import reportRoutes from './routes/report.routes';
 import claimRoutes from './routes/claim.routes';
@@ -28,7 +33,12 @@ app.use(cookieParser());
 app.use(express.json({ limit: '4mb' })); // Mengamankan batas payload serverless Vercel (4.5 MB)
 app.use(csrfOriginCheck);
 
-// Callback SSO My-SUKA (sesuai kontrak /sukaketemu/sso-callback)
+// Entry & Callback SSO My-SUKA (sesuai kontrak /sukaketemu/sso-start & /sukaketemu/sso-callback)
+app.get(
+  '/sukaketemu/sso-start',
+  rateLimit({ bucket: 'sso_login', max: 30, windowSec: 60 }),
+  ssoLoginHandler
+);
 app.get(
   '/sukaketemu/sso-callback',
   rateLimit({ bucket: 'sso_callback', max: 30, windowSec: 60 }),
@@ -56,6 +66,16 @@ apiRouter.get('/health', async (_req: Request, res: Response) => {
 });
 
 apiRouter.use('/auth', authRoutes);
+apiRouter.post(
+  '/backchannel-logout',
+  rateLimit({ bucket: 'backchannel_logout', max: 60, windowSec: 60 }),
+  backchannelLogoutHandler
+);
+apiRouter.get(
+  '/widget/summary',
+  rateLimit({ bucket: 'widget_summary', max: 60, windowSec: 60 }),
+  widgetSummaryHandler
+);
 apiRouter.use('/locations', locationRoutes);
 apiRouter.use('/reports', reportRoutes);
 apiRouter.use('/analytics', analyticsRoutes);

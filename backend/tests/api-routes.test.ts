@@ -30,6 +30,7 @@ const { redisStore, redisSets, mockPrisma } = vi.hoisted(() => ({
       findUnique: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
+      count: vi.fn(),
     },
     claim: {
       findFirst: vi.fn(),
@@ -97,6 +98,7 @@ vi.mock('../src/lib/mysuka-sso', async () => {
     ...actual,
     exchangeAuthorizationCode: vi.fn(),
     verifyHandoffJwt: vi.fn(),
+    verifyWidgetJwt: vi.fn(),
     verifyBackchannelLogoutJwt: vi.fn(),
   };
 });
@@ -214,6 +216,8 @@ describe('SukaKetemu API integration tests', () => {
     const sidCookie = cookies.find((c) => c.startsWith('skt_sid='));
     expect(sidCookie).toBeDefined();
     expect(sidCookie).toContain('HttpOnly');
+    expect(sidCookie).toContain('SameSite=Lax');
+    expect(sidCookie).not.toContain('Domain=');
     expect(sidCookie).toContain('Path=/sukaketemu');
 
     // Sesi SSO dilarang memanggil local-logout (wajib pakai Kembali ke My-SUKA)
@@ -223,6 +227,79 @@ describe('SukaKetemu API integration tests', () => {
       .set('Cookie', [sidValue]);
     expect(logoutRes.status).toBe(403);
     expect(logoutRes.body.error).toBe('access_denied');
+  });
+
+  it('starts PKCE SSO flow at /sukaketemu/sso-start and serves widget summary and root backchannel-logout', async () => {
+    const startRes = await request(app).get('/sukaketemu/sso-start?return_to=/sukaketemu/lapor');
+    expect(startRes.status).toBe(302);
+    const launchUrl = new URL(startRes.headers.location);
+    expect(launchUrl.pathname).toBe('/api/sso/launch');
+    expect(launchUrl.searchParams.get('app')).toBe('sukaketemu');
+    expect(launchUrl.searchParams.get('code_challenge_method')).toBe('S256');
+    expect(launchUrl.searchParams.get('redirect_uri')).toBeTruthy();
+
+    const startCookies = startRes.headers['set-cookie'] as unknown as string[];
+    const txCookie = startCookies.find((c) => c.startsWith('skt_sso_tx='));
+    expect(txCookie).toBeDefined();
+    expect(txCookie).toContain('HttpOnly');
+    expect(txCookie).toContain('SameSite=Lax');
+    expect(txCookie).not.toContain('Domain=');
+
+    const unauthWidget = await request(app).get('/sukaketemu/api/widget/summary');
+    expect(unauthWidget.status).toBe(401);
+
+    const sub = '2b9f7e8a-5e4d-4a73-a87f-6b8c0d1f1234';
+    vi.mocked(ssoLib.verifyWidgetJwt).mockResolvedValue({
+      iss: 'https://mysuka.web.id',
+      aud: 'sukaketemu',
+      sub,
+      iat: Math.floor(Date.now() / 1000),
+      exp: Math.floor(Date.now() / 1000) + 60,
+      jti: 'widget-jti-1234',
+      typ: 'mysuka_widget',
+      service_id: 'sukaketemu',
+      profile: {
+        email: 'rozin@student.uin-suka.ac.id',
+        name: 'Rozin Gunagraha',
+        role: 'MAHASISWA',
+        status: 'active',
+      },
+    });
+    mockPrisma.user.findUnique.mockResolvedValue({ id: 'u-widget-1', isActive: true });
+    mockPrisma.report.count
+      .mockResolvedValueOnce(4)
+      .mockResolvedValueOnce(2)
+      .mockResolvedValueOnce(1);
+    mockPrisma.claim.count.mockResolvedValueOnce(3);
+
+    const widgetRes = await request(app)
+      .get('/sukaketemu/api/widget/summary')
+      .set('Authorization', 'Bearer mock-widget-jwt');
+    expect(widgetRes.status).toBe(200);
+    expect(widgetRes.body.summary).toEqual({
+      openFoundCount: 4,
+      openLostCount: 2,
+      myActiveReportsCount: 1,
+      myActiveClaimsCount: 3,
+    });
+
+    const now = Math.floor(Date.now() / 1000);
+    vi.mocked(ssoLib.verifyBackchannelLogoutJwt).mockResolvedValue({
+      iss: 'https://mysuka.web.id',
+      aud: 'sukaketemu',
+      sub,
+      iat: now,
+      exp: now + 60,
+      jti: 'logout-root-jti-1234',
+      typ: 'mysuka_backchannel_logout',
+      sid: 'idp-root-1',
+    });
+
+    const rootLogoutRes = await request(app)
+      .post('/sukaketemu/api/backchannel-logout')
+      .send({ logout_token: 'mock-logout-jwt' });
+    expect(rootLogoutRes.status).toBe(200);
+    expect(rootLogoutRes.body.status).toBe('ok');
   });
 
   it('revokes SSO sessions idempotently on backchannel-logout without deleting OTP keys', async () => {

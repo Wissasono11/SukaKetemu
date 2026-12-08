@@ -6,6 +6,7 @@ import {
   SsoError,
   validateBackchannelLogoutClaims,
   validateHandoffClaims,
+  validateWidgetClaims,
 } from '../src/lib/mysuka-sso';
 import { isSessionExpired, LocalSession } from '../src/lib/session';
 import { sanitizeInternalReturnTo } from '../src/routes/auth.routes';
@@ -66,6 +67,14 @@ describe('My-SUKA SSO helpers & session policy', () => {
     expect(() =>
       validateHandoffClaims({ ...validPayload, iat: now + 120 })
     ).toThrow(SsoError);
+
+    expect(() =>
+      validateHandoffClaims({ ...validPayload, exp: now + 120 })
+    ).toThrow(SsoError);
+
+    expect(
+      validateWidgetClaims({ ...validPayload, typ: 'mysuka_widget' }).typ
+    ).toBe('mysuka_widget');
   });
 
   it('validates backchannel logout claims', () => {

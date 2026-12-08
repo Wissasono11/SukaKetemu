@@ -22,8 +22,18 @@ export interface AuthRequest extends Request {
 const SID_COOKIE = process.env.SESSION_COOKIE_NAME || 'skt_sid';
 const IDP_CHECK_INTERVAL_SEC = Number(process.env.IDP_SESSION_CHECK_INTERVAL_SEC || 120);
 
+function getSessionSyncUrl(explicit: string | undefined, path: string): string | null {
+  if (explicit) return explicit;
+  if (!process.env.MYSUKA_CLIENT_SECRET) return null;
+  const issuer = (process.env.MYSUKA_ISSUER || 'https://mysuka.web.id').replace(/\/+$/, '');
+  return `${issuer}${path}`;
+}
+
 async function checkCentralIdpSessionActive(session: LocalSession): Promise<boolean> {
-  const statusUrl = process.env.MYSUKA_SESSION_STATUS_URL;
+  const statusUrl = getSessionSyncUrl(
+    process.env.MYSUKA_SESSION_CHECK_URL || process.env.MYSUKA_SESSION_STATUS_URL,
+    '/api/sso/session/check'
+  );
   if (!statusUrl || session.authSource !== AuthSource.mysuka || !session.mysukaUserId) {
     return true;
   }
@@ -32,6 +42,7 @@ async function checkCentralIdpSessionActive(session: LocalSession): Promise<bool
     const response = await fetch(statusUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      redirect: 'error',
       body: JSON.stringify({
         client_id: process.env.MYSUKA_CLIENT_ID || 'sukaketemu',
         client_secret: process.env.MYSUKA_CLIENT_SECRET,
@@ -48,14 +59,17 @@ async function checkCentralIdpSessionActive(session: LocalSession): Promise<bool
       return true; // Toleransi gangguan jaringan sementara sampai interval berikutnya
     }
     const data = (await response.json()) as { active?: boolean };
-    return data.active !== false;
+    return data.active === true;
   } catch {
     return true;
   }
 }
 
 function notifyIdpActivity(session: LocalSession) {
-  const activityUrl = process.env.MYSUKA_ACTIVITY_URL;
+  const activityUrl = getSessionSyncUrl(
+    process.env.MYSUKA_SESSION_ACTIVITY_URL || process.env.MYSUKA_ACTIVITY_URL,
+    '/api/sso/session/activity'
+  );
   if (!activityUrl || session.authSource !== AuthSource.mysuka || !session.mysukaUserId) {
     return;
   }
@@ -63,6 +77,7 @@ function notifyIdpActivity(session: LocalSession) {
   fetch(activityUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    redirect: 'error',
     body: JSON.stringify({
       client_id: process.env.MYSUKA_CLIENT_ID || 'sukaketemu',
       client_secret: process.env.MYSUKA_CLIENT_SECRET,
@@ -73,7 +88,7 @@ function notifyIdpActivity(session: LocalSession) {
   }).catch(() => {});
 }
 
-async function resolveSession(req: AuthRequest, res: Response): Promise<LocalSession | null> {
+export async function resolveSession(req: AuthRequest, res: Response): Promise<LocalSession | null> {
   const sid = req.cookies?.[SID_COOKIE];
   if (!sid) return null;
 
@@ -203,7 +218,10 @@ function addOriginVariants(origins: Set<string>, rawValue?: string) {
 
 export function getAllowedOrigins(): Set<string> {
   const origins = new Set<string>();
-  addOriginVariants(origins, process.env.FRONTEND_ORIGIN || 'https://mysuka.web.id');
+  addOriginVariants(
+    origins,
+    process.env.FRONTEND_ORIGIN || 'https://mysuka.web.id,https://sukaketemu.vercel.app'
+  );
   addOriginVariants(origins, process.env.ALLOWED_ORIGINS);
   addOriginVariants(origins, process.env.MYSUKA_ISSUER || 'https://mysuka.web.id');
 

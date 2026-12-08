@@ -58,7 +58,11 @@ export default defineConfig(({ isPreview }) => ({
         skipWaiting: true,
         clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
-        navigateFallbackDenylist: [/^\/sukaketemu\/sso-callback/, /^\/sukaketemu\/api\/sso/],
+        navigateFallbackDenylist: [
+          /^\/sukaketemu\/sso-start/,
+          /^\/sukaketemu\/sso-callback/,
+          /^\/sukaketemu\/api\/sso/,
+        ],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname === '/sukaketemu/api/reports',
@@ -122,6 +126,10 @@ export default defineConfig(({ isPreview }) => ({
       : {}),
     proxy: {
       '/sukaketemu/api': {
+        target: process.env.VITE_BACKEND_URL || 'https://sukaketemu-be.vercel.app',
+        changeOrigin: true,
+      },
+      '/sukaketemu/sso-start': {
         target: process.env.VITE_BACKEND_URL || 'https://sukaketemu-be.vercel.app',
         changeOrigin: true,
       },
