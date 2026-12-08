@@ -1,4 +1,30 @@
 {
+  "rewrites": [
+    {
+      "source": "/sukaketemu/api/(.*)",
+      "destination": "https://sukaketemu-be.vercel.app/sukaketemu/api/$1"
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": "https://sukaketemu-be.vercel.app/api/$1"
+    },
+    {
+      "source": "/sukaketemu/sso-callback",
+      "destination": "https://sukaketemu-be.vercel.app/sukaketemu/sso-callback"
+    },
+    {
+      "source": "/sukaketemu/(assets/.*|favicon\\.svg|sukaketemu\\.svg|manifest\\.webmanifest|sw\\.js|registerSW\\.js|workbox-.*|pwa-.*|maskable-.*|robots\\.txt)",
+      "destination": "/$1"
+    },
+    {
+      "source": "/sukaketemu/(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/",
+      "destination": "/index.html"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

@@ -715,11 +715,11 @@ export const LocationsManagerPanel: React.FC<LocationsManagerPanelProps> = ({
           aria-modal="true"
           aria-labelledby="edit-room-title"
         >
-          <form
-            ref={editDialogRef as React.RefObject<HTMLFormElement>}
-            onSubmit={handleUpdateRoom}
-            className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-5 border border-slate-200 shadow-lg flex flex-col gap-4 text-left"
+          <div
+            ref={editDialogRef}
+            className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-5 border border-slate-200 shadow-lg text-left"
           >
+            <form onSubmit={handleUpdateRoom} className="flex flex-col gap-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h2 id="edit-room-title" className="text-sm font-bold text-[#14261B]">
                 Edit Ruangan / Pos Satpam
@@ -836,7 +836,8 @@ export const LocationsManagerPanel: React.FC<LocationsManagerPanelProps> = ({
                 {isUpdating ? 'Menyimpan...' : 'Simpan Perubahan'}
               </button>
             </div>
-          </form>
+            </form>
+          </div>
         </div>
       )}
 
