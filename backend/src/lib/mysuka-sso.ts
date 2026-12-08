@@ -1,12 +1,20 @@
 import crypto from 'crypto';
-import { createRemoteJWKSet, jwtVerify, JWTPayload } from 'jose';
+import type { JWTPayload } from 'jose';
 import { z } from 'zod';
 import { redis, REDIS_KEYS } from './redis';
 
-let cachedJwks: ReturnType<typeof createRemoteJWKSet> | null = null;
+// Dipertahankan hanya untuk static file-tracing Vercel (@vercel/nft) tanpa dieksekusi saat runtime CJS
+if (process.env.VERCEL_NFT_TRACE_NEVER === '1') {
+  void import('jose');
+}
 
-function getJwks() {
+const loadJose = new Function('return import("jose")') as () => Promise<typeof import('jose')>;
+
+let cachedJwks: ReturnType<typeof import('jose').createRemoteJWKSet> | null = null;
+
+async function getJwks() {
   if (!cachedJwks) {
+    const { createRemoteJWKSet } = await loadJose();
     const jwksUrl = process.env.MYSUKA_JWKS_URL || 'https://mysuka.web.id/.well-known/jwks.json';
     cachedJwks = createRemoteJWKSet(new URL(jwksUrl));
   }
@@ -124,7 +132,8 @@ export async function verifyHandoffJwt(token: string): Promise<VerifiedHandoffCl
 
   let payload: JWTPayload;
   try {
-    const verified = await jwtVerify(token, getJwks(), {
+    const [{ jwtVerify }, jwks] = await Promise.all([loadJose(), getJwks()]);
+    const verified = await jwtVerify(token, jwks, {
       algorithms: ['RS256'],
       issuer,
       audience: clientId,
@@ -182,7 +191,8 @@ export async function verifyBackchannelLogoutJwt(token: string) {
   const issuer = process.env.MYSUKA_ISSUER || 'https://mysuka.web.id';
   const clientId = process.env.MYSUKA_CLIENT_ID || 'sukaketemu';
 
-  const { payload } = await jwtVerify(token, getJwks(), {
+  const [{ jwtVerify }, jwks] = await Promise.all([loadJose(), getJwks()]);
+  const { payload } = await jwtVerify(token, jwks, {
     algorithms: ['RS256'],
     issuer,
     audience: clientId,
