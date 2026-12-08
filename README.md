@@ -16,6 +16,8 @@ Kunci API tidak perlu untuk lokal. Nanti saat deploy, alamat dan kunci diganti
 tanpa mengubah kode backend.
 
 
+link model (sekitar 800 mb) : https://drive.google.com/file/d/16wQRS5jugDaAZ3HWgQhs3ellUyocNB38/view?usp=drive_link
+
 
 
 
