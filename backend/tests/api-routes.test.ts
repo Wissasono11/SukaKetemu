@@ -30,6 +30,7 @@ const { redisStore, redisSets, mockPrisma } = vi.hoisted(() => ({
       findUnique: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
+      delete: vi.fn(),
       count: vi.fn(),
     },
     claim: {
@@ -40,6 +41,7 @@ const { redisStore, redisSets, mockPrisma } = vi.hoisted(() => ({
       update: vi.fn(),
       updateMany: vi.fn(),
       delete: vi.fn(),
+      deleteMany: vi.fn(),
       count: vi.fn(),
     },
   },
@@ -119,6 +121,7 @@ vi.mock('../src/lib/storage', async () => {
       url: 'originals/priv.webp',
     })),
     getPrivateImageSignedUrl: vi.fn(async () => 'https://supabase.test/signed/priv.webp'),
+    deleteUploadedImages: vi.fn(async () => undefined),
   };
 });
 
@@ -862,5 +865,138 @@ describe('SukaKetemu API integration tests', () => {
     expect(satpamQueueRes.body.data).toHaveLength(1);
     expect(satpamQueueRes.body.data[0].report.hasPrivateImage).toBe(true);
     expect(satpamQueueRes.body.data[0].report.privateImgUrl).toBeUndefined();
+  });
+
+  it('supports PATCH /reports/:id (owner update & 403 non-owner) and DELETE /reports/:id (owner delete & 409 on VERIFIED claim)', async () => {
+    const now = Date.now();
+    const ownerSid = 'sid-report-owner-1';
+    const otherSid = 'sid-report-other-2';
+
+    redisStore.set(`sess:data:${ownerSid}`, {
+      value: {
+        sid: ownerSid,
+        userId: 'owner-user-1',
+        mysukaUserId: null,
+        role: Role.USER,
+        authSource: AuthSource.local,
+        createdAt: now,
+        lastActivityAt: now,
+        lastIdpCheckAt: now,
+      },
+      ttl: 3600,
+    });
+
+    redisStore.set(`sess:data:${otherSid}`, {
+      value: {
+        sid: otherSid,
+        userId: 'other-user-2',
+        mysukaUserId: null,
+        role: Role.USER,
+        authSource: AuthSource.local,
+        createdAt: now,
+        lastActivityAt: now,
+        lastIdpCheckAt: now,
+      },
+      ttl: 3600,
+    });
+
+    // 1. Non-owner PATCH returns 403
+    mockPrisma.report.findUnique.mockResolvedValueOnce({
+      id: 'rep-edit-1',
+      userId: 'owner-user-1',
+      type: ReportType.LOST,
+      status: ReportStatus.OPEN,
+      title: 'Dompet Kulit Coklat',
+      description: 'Hilang di kantin',
+      category: ItemCategory.TAS_DOMPET,
+      roomId: 'room-1',
+      custodyStatus: null,
+      custodyRoomId: null,
+      finderContact: null,
+    });
+    const forbiddenPatchRes = await request(app)
+      .patch('/sukaketemu/api/reports/rep-edit-1')
+      .set('Cookie', [`skt_sid=${otherSid}`])
+      .send({ title: 'Dompet Diubah Pihak Lain' });
+    expect(forbiddenPatchRes.status).toBe(403);
+
+    // 2. Owner PATCH updates title and resets vectorStatus to PENDING_VECTOR
+    mockPrisma.report.findUnique.mockResolvedValueOnce({
+      id: 'rep-edit-1',
+      userId: 'owner-user-1',
+      type: ReportType.LOST,
+      status: ReportStatus.OPEN,
+      title: 'Dompet Kulit Coklat',
+      description: 'Hilang di kantin',
+      category: ItemCategory.TAS_DOMPET,
+      roomId: 'room-1',
+      custodyStatus: null,
+      custodyRoomId: null,
+      finderContact: null,
+    });
+    mockPrisma.report.update.mockResolvedValueOnce({
+      id: 'rep-edit-1',
+      type: ReportType.LOST,
+      category: ItemCategory.TAS_DOMPET,
+      title: 'Dompet Kulit Hitam',
+      description: 'Hilang di kantin',
+      custodyStatus: null,
+      custodyRoomId: null,
+      finderContact: null,
+      status: ReportStatus.OPEN,
+      vectorStatus: VectorStatus.PENDING_VECTOR,
+      roomId: 'room-1',
+      updatedAt: new Date(),
+    });
+    const ownerPatchRes = await request(app)
+      .patch('/sukaketemu/api/reports/rep-edit-1')
+      .set('Cookie', [`skt_sid=${ownerSid}`])
+      .send({ title: 'Dompet Kulit Hitam' });
+    expect(ownerPatchRes.status).toBe(200);
+    expect(ownerPatchRes.body.data.title).toBe('Dompet Kulit Hitam');
+    expect(ownerPatchRes.body.data.vectorStatus).toBe(VectorStatus.PENDING_VECTOR);
+    expect(mockPrisma.report.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'rep-edit-1' },
+        data: expect.objectContaining({
+          title: 'Dompet Kulit Hitam',
+          vectorStatus: VectorStatus.PENDING_VECTOR,
+        }),
+      })
+    );
+
+    // 3. DELETE /reports/:id returns 409 when VERIFIED claim exists
+    mockPrisma.report.findUnique.mockResolvedValueOnce({
+      id: 'rep-del-1',
+      userId: 'owner-user-1',
+      publicImgUrl: 'https://supabase.test/storage/v1/object/public/sukaketemu-public/reports/pub.webp',
+      privateImgUrl: 'originals/priv.webp',
+    });
+    mockPrisma.claim.findFirst.mockResolvedValueOnce({ id: 'claim-verified-1' });
+    const conflictDelRes = await request(app)
+      .delete('/sukaketemu/api/reports/rep-del-1')
+      .set('Cookie', [`skt_sid=${ownerSid}`]);
+    expect(conflictDelRes.status).toBe(409);
+
+    // 4. Owner DELETE succeeds when no VERIFIED/COMPLETED claim exists and cleans up storage
+    mockPrisma.report.findUnique.mockResolvedValueOnce({
+      id: 'rep-del-1',
+      userId: 'owner-user-1',
+      publicImgUrl: 'https://supabase.test/storage/v1/object/public/sukaketemu-public/reports/pub.webp',
+      privateImgUrl: 'originals/priv.webp',
+    });
+    mockPrisma.claim.findFirst.mockResolvedValueOnce(null);
+    mockPrisma.claim.deleteMany.mockResolvedValueOnce({ count: 1 });
+    mockPrisma.report.delete.mockResolvedValueOnce({ id: 'rep-del-1' });
+    const ownerDelRes = await request(app)
+      .delete('/sukaketemu/api/reports/rep-del-1')
+      .set('Cookie', [`skt_sid=${ownerSid}`]);
+    expect(ownerDelRes.status).toBe(200);
+    expect(mockPrisma.claim.deleteMany).toHaveBeenCalledWith({ where: { reportId: 'rep-del-1' } });
+    expect(mockPrisma.report.delete).toHaveBeenCalledWith({ where: { id: 'rep-del-1' } });
+    expect(storageLib.deleteUploadedImages).toHaveBeenCalledWith(
+      'reports/pub.webp',
+      'originals/priv.webp'
+    );
   });
 });

@@ -38,6 +38,14 @@ export interface ReportSubmitResponse {
   message?: string
 }
 
+export interface UpdateMyReportPayload {
+  title?: string
+  description?: string | null
+  category?: ItemCategory | string
+  finderContact?: string | null
+  status?: 'SELESAI'
+}
+
 const FE_TO_BE_CATEGORY: Record<string, string> = {
   elektronik: 'ELEKTRONIK',
   dokumen: 'DOKUMEN_KTM',
@@ -326,4 +334,30 @@ export async function fetchMatchesForLostReports(
     })
   )
   return results.flat()
+}
+
+export async function updateMyReport(
+  id: string,
+  payload: UpdateMyReportPayload
+): Promise<{ message?: string }> {
+  const body: Record<string, unknown> = {}
+  if (payload.title !== undefined) body.title = payload.title
+  if (payload.description !== undefined) body.description = payload.description
+  if (payload.category !== undefined) {
+    body.category = FE_TO_BE_CATEGORY[payload.category] || payload.category
+  }
+  if (payload.finderContact !== undefined) body.finderContact = payload.finderContact
+  if (payload.status !== undefined) body.status = payload.status
+
+  return apiJson<{ message?: string }>(`/reports/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export async function deleteMyReport(id: string): Promise<{ message?: string }> {
+  return apiJson<{ message?: string }>(`/reports/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
 }

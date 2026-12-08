@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { sileo } from 'sileo'
-import { Check, ChevronDown, ChevronUp, MapPin, Shield, X } from 'lucide-react'
+import { Check, CheckCircle2, ChevronDown, ChevronUp, MapPin, Pencil, Shield, Trash2, X } from 'lucide-react'
 import type { UserReportItem } from '../../types/lostFound'
 import {
   fetchReportClaims,
@@ -14,6 +14,10 @@ interface MyReportCardProps {
   onOpenAiMatch?: () => void
   onNavigateToPos?: (posName: string) => void
   onReportUpdated?: () => void
+  onEdit?: (item: UserReportItem) => void
+  onCloseReport?: (item: UserReportItem) => void
+  onDelete?: (item: UserReportItem) => void
+  isClosing?: boolean
 }
 
 function formatReportedDate(rawDate: string): string {
@@ -34,9 +38,15 @@ export const MyReportCard: React.FC<MyReportCardProps> = ({
   onOpenAiMatch,
   onNavigateToPos,
   onReportUpdated,
+  onEdit,
+  onCloseReport,
+  onDelete,
+  isClosing = false,
 }) => {
   const isLost = item.type === 'lost'
   const canManageClaims = !isLost && item.status !== 'selesai'
+  const canEditOrDelete = item.status !== 'selesai'
+  const canMarkComplete = isLost && item.status !== 'selesai'
   const [showClaims, setShowClaims] = useState(false)
   const [claims, setClaims] = useState<ReportIncomingClaim[]>([])
   const [loadingClaims, setLoadingClaims] = useState(false)
@@ -204,6 +214,42 @@ export const MyReportCard: React.FC<MyReportCardProps> = ({
             <span>Klaim Masuk</span>
             {showClaims ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
+        )}
+
+        {(canEditOrDelete || canMarkComplete) && (
+          <div className="flex flex-wrap items-center gap-1.5 ml-auto">
+            {canMarkComplete && onCloseReport && (
+              <button
+                type="button"
+                disabled={isClosing}
+                onClick={() => onCloseReport(item)}
+                className="min-h-[44px] px-3 py-1.5 rounded-lg bg-[#E4F1E8] hover:bg-[#D4E8DC] text-xs font-bold text-[#155E38] inline-flex items-center gap-1.5 transition-colors disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{isClosing ? 'Menyimpan...' : 'Tandai Selesai'}</span>
+              </button>
+            )}
+            {canEditOrDelete && onEdit && (
+              <button
+                type="button"
+                onClick={() => onEdit(item)}
+                className="min-h-[44px] px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#155E38] inline-flex items-center gap-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
+              >
+                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Edit</span>
+              </button>
+            )}
+            {canEditOrDelete && onDelete && (
+              <button
+                type="button"
+                onClick={() => onDelete(item)}
+                className="min-h-[44px] px-3 py-1.5 rounded-lg border border-red-200 bg-red-50/70 hover:bg-red-100 text-xs font-semibold text-[#B3261E] inline-flex items-center gap-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B3261E]"
+              >
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Hapus</span>
+              </button>
+            )}
+          </div>
         )}
       </div>
 

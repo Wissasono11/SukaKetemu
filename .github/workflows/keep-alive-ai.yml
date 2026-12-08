@@ -1,0 +1,21 @@
+name: Keep-Alive AI Service
+
+on:
+  schedule:
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping-ai-health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping AI service /health endpoint
+        env:
+          AI_SERVICE_URL: ${{ secrets.AI_SERVICE_URL }}
+        run: |
+          if [ -z "$AI_SERVICE_URL" ]; then
+            echo "::notice::AI_SERVICE_URL secret is not configured; skipping keep-alive ping."
+            exit 0
+          fi
+
+          curl -fsS --max-time 15 "${AI_SERVICE_URL%/}/health"

@@ -93,6 +93,34 @@ const listReportsQuerySchema = z.object({
   offset: z.coerce.number().int().min(0).default(0),
 });
 
+const updateReportSchema = z.object({
+  title: z.string().min(3, 'Judul minimal 3 karakter').max(120).optional(),
+  description: z.string().max(1000).nullable().optional(),
+  category: z.nativeEnum(ItemCategory).optional(),
+  roomId: z.string().uuid('ID ruangan tidak valid').optional(),
+  custodyStatus: z.nativeEnum(CustodyStatus).optional(),
+  custodyRoomId: z.string().uuid('ID ruangan penitipan tidak valid').nullable().optional(),
+  finderContact: z.string().max(50).nullable().optional(),
+  status: z.literal(ReportStatus.SELESAI).optional(),
+});
+
+function extractPublicStorageKey(publicImgUrl: string | null): string | null {
+  if (!publicImgUrl) return null;
+  if (!publicImgUrl.startsWith('http://') && !publicImgUrl.startsWith('https://')) {
+    return publicImgUrl;
+  }
+  const bucket = process.env.SUPABASE_PUBLIC_BUCKET;
+  if (bucket) {
+    const marker = `/${bucket}/`;
+    const idx = publicImgUrl.indexOf(marker);
+    if (idx !== -1) {
+      return publicImgUrl.slice(idx + marker.length).split('?')[0] || null;
+    }
+  }
+  const match = publicImgUrl.match(/\/object\/public\/[^/]+\/(.+?)(?:\?.*)?$/);
+  return match?.[1] ?? null;
+}
+
 // 1. POST /reports — Pembuatan Laporan Temuan & Hilang
 router.post(
   '/',
@@ -607,5 +635,195 @@ router.get(
     }
   }
 );
+
+// 8. PATCH /reports/:id — Edit atau Tutup Laporan ke SELESAI (Pemilik / Admin)
+router.patch('/:id', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const reportId = String(req.params.id || '');
+    const report = await prisma.report.findUnique({
+      where: { id: reportId },
+      select: {
+        id: true,
+        userId: true,
+        type: true,
+        status: true,
+        title: true,
+        description: true,
+        category: true,
+        roomId: true,
+        custodyStatus: true,
+        custodyRoomId: true,
+        finderContact: true,
+      },
+    });
+
+    if (!report) {
+      return res.status(404).json({ message: 'Laporan tidak ditemukan' });
+    }
+
+    if (report.userId !== req.user!.userId && req.user!.role !== Role.ADMIN) {
+      return res.status(403).json({
+        error: 'access_denied',
+        message: 'Anda tidak berwenang mengubah laporan ini',
+      });
+    }
+
+    if (report.status === ReportStatus.SELESAI) {
+      return res.status(409).json({
+        message: 'Laporan yang sudah selesai tidak dapat diubah',
+      });
+    }
+
+    const parsed = updateReportSchema.parse(req.body);
+
+    if (parsed.status === ReportStatus.SELESAI && report.type === ReportType.FOUND) {
+      const verifiedClaim = await prisma.claim.findFirst({
+        where: {
+          reportId: report.id,
+          status: ClaimStatus.VERIFIED,
+        },
+        select: { id: true },
+      });
+      if (verifiedClaim) {
+        return res.status(409).json({
+          message:
+            'Laporan dengan klaim terverifikasi harus diselesaikan melalui verifikasi OTP serah terima',
+        });
+      }
+    }
+
+    if (parsed.roomId) {
+      const room = await prisma.room.findUnique({ where: { id: parsed.roomId } });
+      if (!room) {
+        return res.status(404).json({ message: 'Titik ruangan tidak ditemukan' });
+      }
+    }
+
+    const nextCustodyStatus = parsed.custodyStatus ?? report.custodyStatus;
+    if (parsed.custodyRoomId) {
+      const custodyRoom = await prisma.room.findUnique({
+        where: { id: parsed.custodyRoomId },
+      });
+      if (!custodyRoom) {
+        return res.status(404).json({ message: 'Titik lokasi penitipan tidak ditemukan' });
+      }
+      if (
+        nextCustodyStatus === CustodyStatus.DITITIPKAN_POS &&
+        !custodyRoom.isSecurity
+      ) {
+        return res.status(400).json({
+          message: 'Titik penitipan DITITIPKAN_POS harus berupa Pos Satpam',
+        });
+      }
+    }
+
+    const textFieldsChanged =
+      (parsed.title !== undefined && parsed.title !== report.title) ||
+      (parsed.description !== undefined && parsed.description !== report.description) ||
+      (parsed.category !== undefined && parsed.category !== report.category);
+
+    const updated = await prisma.report.update({
+      where: { id: report.id },
+      data: {
+        ...(parsed.title !== undefined ? { title: parsed.title } : {}),
+        ...(parsed.description !== undefined ? { description: parsed.description } : {}),
+        ...(parsed.category !== undefined ? { category: parsed.category } : {}),
+        ...(parsed.roomId !== undefined ? { roomId: parsed.roomId } : {}),
+        ...(parsed.custodyStatus !== undefined ? { custodyStatus: parsed.custodyStatus } : {}),
+        ...(parsed.custodyRoomId !== undefined ? { custodyRoomId: parsed.custodyRoomId } : {}),
+        ...(parsed.finderContact !== undefined ? { finderContact: parsed.finderContact } : {}),
+        ...(parsed.status !== undefined ? { status: parsed.status } : {}),
+        ...(textFieldsChanged ? { vectorStatus: VectorStatus.PENDING_VECTOR } : {}),
+      },
+      select: {
+        id: true,
+        type: true,
+        category: true,
+        title: true,
+        description: true,
+        custodyStatus: true,
+        custodyRoomId: true,
+        finderContact: true,
+        status: true,
+        vectorStatus: true,
+        roomId: true,
+        updatedAt: true,
+      },
+    });
+
+    return res.status(200).json({
+      message: 'Laporan berhasil diperbarui',
+      data: updated,
+    });
+  } catch (error) {
+    if (error instanceof ZodError) {
+      return res.status(400).json({
+        message: error.issues[0]?.message || 'Input pembaruan laporan tidak valid',
+      });
+    }
+    return res.status(500).json({
+      message: 'Gagal memperbarui laporan',
+    });
+  }
+});
+
+// 9. DELETE /reports/:id — Hapus Laporan (Pemilik / Admin, dilarang jika ada klaim VERIFIED/COMPLETED)
+router.delete('/:id', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const reportId = String(req.params.id || '');
+    const report = await prisma.report.findUnique({
+      where: { id: reportId },
+      select: {
+        id: true,
+        userId: true,
+        publicImgUrl: true,
+        privateImgUrl: true,
+      },
+    });
+
+    if (!report) {
+      return res.status(404).json({ message: 'Laporan tidak ditemukan' });
+    }
+
+    if (report.userId !== req.user!.userId && req.user!.role !== Role.ADMIN) {
+      return res.status(403).json({
+        error: 'access_denied',
+        message: 'Anda tidak berwenang menghapus laporan ini',
+      });
+    }
+
+    const protectedClaim = await prisma.claim.findFirst({
+      where: {
+        reportId: report.id,
+        status: { in: [ClaimStatus.VERIFIED, ClaimStatus.COMPLETED] },
+      },
+      select: { id: true },
+    });
+
+    if (protectedClaim) {
+      return res.status(409).json({
+        message: 'Laporan yang sudah memiliki klaim terverifikasi/selesai tidak dapat dihapus',
+      });
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.claim.deleteMany({ where: { reportId: report.id } });
+      await tx.report.delete({ where: { id: report.id } });
+    });
+
+    const publicKey = extractPublicStorageKey(report.publicImgUrl);
+    if (publicKey || report.privateImgUrl) {
+      await deleteUploadedImages(publicKey, report.privateImgUrl);
+    }
+
+    return res.status(200).json({
+      message: 'Laporan berhasil dihapus',
+    });
+  } catch {
+    return res.status(500).json({
+      message: 'Gagal menghapus laporan',
+    });
+  }
+});
 
 export default router;

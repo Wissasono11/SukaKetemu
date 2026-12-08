@@ -10,11 +10,21 @@ import { ProfileHelpCard } from '../components/profile/ProfileHelpCard'
 import { ClaimTicketCard } from '../components/modals/claim/ClaimTicketCard'
 import { ClaimHistoryCard } from '../components/modals/claim/ClaimHistoryCard'
 import { ClaimTicketSkeleton } from '../components/modals/claim/ClaimTicketSkeleton'
-import type { ClaimTicket, UserReportItem } from '../types/lostFound'
+import type { ClaimTicket, ItemCategory, UserReportItem } from '../types/lostFound'
 import { getClaimTickets, getMyReports, updateClaimTicketStatus } from '../services/userDataService'
 import { cancelPendingClaim, verifyHandoverOtp } from '../services/claimService'
+import { deleteMyReport, updateMyReport } from '../services/reportService'
 import { useAuthSession } from '../hooks/useAuthSession'
 import { useDialogA11y } from '../hooks/useDialogA11y'
+
+const REPORT_CATEGORY_OPTIONS: { value: Exclude<ItemCategory, 'all'>; label: string }[] = [
+  { value: 'elektronik', label: 'Elektronik' },
+  { value: 'dokumen', label: 'Dokumen / KTM' },
+  { value: 'tas', label: 'Tas / Dompet' },
+  { value: 'botol', label: 'Botol Minum' },
+  { value: 'ibadah', label: 'Perlengkapan Ibadah' },
+  { value: 'lainnya', label: 'Lainnya' },
+]
 
 interface ProfilePageProps {
   onNavigateToLapor?: (type: 'lost' | 'found') => void
@@ -40,6 +50,26 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [cancelTargetId, setCancelTargetId] = useState<string | null>(null)
   const { containerRef: cancelDialogRef, handleBackdropMouseDown: handleCancelBackdrop } =
     useDialogA11y(Boolean(cancelTargetId), () => setCancelTargetId(null))
+
+  const [editTarget, setEditTarget] = useState<UserReportItem | null>(null)
+  const [editTitle, setEditTitle] = useState('')
+  const [editDescription, setEditDescription] = useState('')
+  const [editCategory, setEditCategory] = useState<Exclude<ItemCategory, 'all'>>('lainnya')
+  const [editFinderContact, setEditFinderContact] = useState('')
+  const [isSavingEdit, setIsSavingEdit] = useState(false)
+  const { containerRef: editDialogRef, handleBackdropMouseDown: handleEditBackdrop } =
+    useDialogA11y(Boolean(editTarget), () => {
+      if (!isSavingEdit) setEditTarget(null)
+    })
+
+  const [deleteTarget, setDeleteTarget] = useState<UserReportItem | null>(null)
+  const [isDeletingReport, setIsDeletingReport] = useState(false)
+  const { containerRef: deleteDialogRef, handleBackdropMouseDown: handleDeleteBackdrop } =
+    useDialogA11y(Boolean(deleteTarget), () => {
+      if (!isDeletingReport) setDeleteTarget(null)
+    })
+
+  const [closingReportId, setClosingReportId] = useState<string | null>(null)
 
   const loadProfileData = useCallback(async () => {
     const [loadedReports, loadedTickets] = await Promise.all([
@@ -147,6 +177,84 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       })
     } finally {
       setIsVerifyingHandover(false)
+    }
+  }
+
+  const openEditModal = (report: UserReportItem) => {
+    setEditTarget(report)
+    setEditTitle(report.title)
+    setEditDescription(report.description ?? '')
+    setEditCategory(report.category === 'all' ? 'lainnya' : report.category)
+    setEditFinderContact('')
+  }
+
+  const handleSubmitEdit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editTarget) return
+    const trimmedTitle = editTitle.trim()
+    if (trimmedTitle.length < 3) {
+      sileo.error({ title: 'Judul laporan minimal 3 karakter' })
+      return
+    }
+    setIsSavingEdit(true)
+    try {
+      await updateMyReport(editTarget.id, {
+        title: trimmedTitle,
+        description: editDescription.trim() || null,
+        category: editCategory,
+        ...(editTarget.type === 'found' &&
+        editTarget.custody === 'dibawa_penemu' &&
+        editFinderContact.trim()
+          ? { finderContact: editFinderContact.trim() }
+          : {}),
+      })
+      sileo.success({ title: 'Laporan berhasil diperbarui' })
+      setEditTarget(null)
+      await loadProfileData()
+    } catch (err) {
+      sileo.error({
+        title: 'Gagal memperbarui laporan',
+        description: err instanceof Error ? err.message : 'Coba beberapa saat lagi.',
+      })
+    } finally {
+      setIsSavingEdit(false)
+    }
+  }
+
+  const handleCloseReportToSelesai = async (report: UserReportItem) => {
+    setClosingReportId(report.id)
+    try {
+      await updateMyReport(report.id, { status: 'SELESAI' })
+      sileo.success({
+        title: 'Laporan ditandai selesai',
+        description: 'Laporan telah dipindahkan ke status selesai.',
+      })
+      await loadProfileData()
+    } catch (err) {
+      sileo.error({
+        title: 'Gagal menandai selesai',
+        description: err instanceof Error ? err.message : 'Coba beberapa saat lagi.',
+      })
+    } finally {
+      setClosingReportId(null)
+    }
+  }
+
+  const handleConfirmDeleteReport = async () => {
+    if (!deleteTarget) return
+    setIsDeletingReport(true)
+    try {
+      await deleteMyReport(deleteTarget.id)
+      sileo.success({ title: 'Laporan berhasil dihapus' })
+      setDeleteTarget(null)
+      await loadProfileData()
+    } catch (err) {
+      sileo.error({
+        title: 'Gagal menghapus laporan',
+        description: err instanceof Error ? err.message : 'Coba beberapa saat lagi.',
+      })
+    } finally {
+      setIsDeletingReport(false)
     }
   }
 
@@ -345,6 +453,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   onOpenAiMatch={onOpenAiMatch}
                   onNavigateToPos={onNavigateToPos}
                   onReportUpdated={() => void loadProfileData()}
+                  onEdit={openEditModal}
+                  onCloseReport={(item) => void handleCloseReportToSelesai(item)}
+                  onDelete={setDeleteTarget}
+                  isClosing={closingReportId === report.id}
                 />
               ))}
             </div>
@@ -446,6 +558,158 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 className="min-h-[44px] px-4 py-2 rounded-lg bg-[#B3261E] hover:bg-[#8C1D18] text-white text-xs font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B3261E] focus-visible:ring-offset-2"
               >
                 Batalkan Klaim
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Edit Laporan */}
+      {editTarget && (
+        <div
+          onMouseDown={handleEditBackdrop}
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-report-title"
+        >
+          <div
+            ref={editDialogRef}
+            className="bg-[#F8FAFC] rounded-2xl max-w-md w-full p-5 border border-slate-200 text-left shadow-xl"
+          >
+            <form onSubmit={handleSubmitEdit} className="flex flex-col gap-3.5">
+            <div className="flex flex-col gap-0.5">
+              <h3 id="edit-report-title" className="text-sm font-bold text-[#14261B]">
+                Edit Laporan
+              </h3>
+              <p className="text-xs text-[#44574B]">
+                Perbarui informasi laporan agar lebih akurat untuk pencocokan.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="edit-report-name" className="text-xs font-bold text-[#14261B]">
+                Nama Barang
+              </label>
+              <input
+                id="edit-report-name"
+                type="text"
+                required
+                minLength={3}
+                maxLength={120}
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-[#14261B] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="edit-report-category" className="text-xs font-bold text-[#14261B]">
+                Kategori
+              </label>
+              <select
+                id="edit-report-category"
+                value={editCategory}
+                onChange={(e) => setEditCategory(e.target.value as Exclude<ItemCategory, 'all'>)}
+                className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-[#14261B] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
+              >
+                {REPORT_CATEGORY_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="edit-report-desc" className="text-xs font-bold text-[#14261B]">
+                Deskripsi Tambahan
+              </label>
+              <textarea
+                id="edit-report-desc"
+                rows={3}
+                maxLength={1000}
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+                placeholder="Tambahkan ciri fisik atau detail lokasi..."
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-[#14261B] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
+              />
+            </div>
+
+            {editTarget.type === 'found' && editTarget.custody === 'dibawa_penemu' && (
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="edit-report-contact" className="text-xs font-bold text-[#14261B]">
+                  Kontak Penemu (Opsional)
+                </label>
+                <input
+                  id="edit-report-contact"
+                  type="text"
+                  maxLength={50}
+                  value={editFinderContact}
+                  onChange={(e) => setEditFinderContact(e.target.value)}
+                  placeholder="Isi untuk memperbarui nomor WhatsApp/kontak"
+                  className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-[#14261B] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
+                />
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+              <button
+                type="button"
+                disabled={isSavingEdit}
+                onClick={() => setEditTarget(null)}
+                className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold text-[#44574B] hover:bg-slate-200/70 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={isSavingEdit}
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] text-white text-xs font-bold transition-colors disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] focus-visible:ring-offset-2"
+              >
+                {isSavingEdit ? 'Menyimpan...' : 'Simpan Perubahan'}
+              </button>
+            </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Dialog Konfirmasi Hapus Laporan (2-Step) */}
+      {deleteTarget && (
+        <div
+          onMouseDown={handleDeleteBackdrop}
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-report-title"
+        >
+          <div
+            ref={deleteDialogRef}
+            className="bg-[#F8FAFC] rounded-2xl max-w-sm w-full p-5 border border-slate-200 flex flex-col gap-3 text-left shadow-xl"
+          >
+            <h3 id="delete-report-title" className="text-sm font-bold text-[#14261B]">
+              Hapus Laporan Ini?
+            </h3>
+            <p className="text-xs text-[#44574B] leading-relaxed">
+              Laporan <strong>{deleteTarget.title}</strong> beserta foto dan riwayat klaim tertunda akan dihapus permanen dan tidak dapat dipulihkan.
+            </p>
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+              <button
+                type="button"
+                disabled={isDeletingReport}
+                onClick={() => setDeleteTarget(null)}
+                className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold text-[#44574B] hover:bg-slate-200/70 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={isDeletingReport}
+                onClick={() => void handleConfirmDeleteReport()}
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-[#B3261E] hover:bg-[#8C1D18] text-white text-xs font-bold transition-colors disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B3261E] focus-visible:ring-offset-2"
+              >
+                {isDeletingReport ? 'Menghapus...' : 'Ya, Hapus Laporan'}
               </button>
             </div>
           </div>
