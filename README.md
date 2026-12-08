@@ -1,84 +1,56 @@
-# SukaKetemu
+<p align="center">
+  <img src="./frontend/public/sukaketemu.svg" width="88" alt="Logo SukaKetemu" />
+</p>
 
-> Platform pelaporan dan penelusuran barang hilang di lingkungan kampus UIN Sunan Kalijaga Yogyakarta.
+<h1 align="center">SukaKetemu</h1>
 
-SukaKetemu adalah platform terpusat untuk pelaporan, pencarian, pencocokan multimodal (gambar dan teks), serta serah terima barang hilang dan temuan di lingkungan kampus UIN Sunan Kalijaga Yogyakarta.
-
----
-
-## Masalah yang Diselesaikan
-
-Penyebaran informasi barang hilang di kampus sebelumnya banyak bergantung pada grup WhatsApp dan media sosial, yang menimbulkan beberapa kendala:
-
-- Lokasi keberadaan barang tidak tercatat jelas (apakah sudah dititipkan di pos satpam tertentu atau masih dibawa penemu).
-- Laporan cepat tenggelam tanpa pencocokan otomatis antara laporan kehilangan dan barang temuan.
-- Foto dokumen atau kartu identitas (seperti KTM) rawan tersebar bebas dan memicu klaim palsu.
-
-SukaKetemu mengatasi hal tersebut melalui pencatatan lokasi terstruktur, penyamaran foto publik, verifikasi ciri rahasia, dan serah terima berbasis QR serta OTP.
+<p align="center">
+  Platform pelaporan, pencocokan AI multimodal, dan serah terima QR barang hilang kampus<br />
+  <strong>UIN Sunan Kalijaga Yogyakarta</strong>
+</p>
 
 ---
 
-## Alur Kerja & Fitur Utama
+## Cara Kerja
 
-1. **Pelaporan Barang:** Pengguna mengunggah foto barang (dikompresi di sisi klien), memilih titik lokasi melalui pemindaian QR lokasi atau peta kampus, serta mencatat status penguasaan barang (dititipkan di pos satpam atau dibawa penemu).
-2. **Pencocokan AI:** Memanfaatkan layanan inferensi embedding multimodal untuk menghitung kemiripan laporan kehilangan dan temuan.
-3. **Verifikasi Identitas:** Pemilik barang menjawab pertanyaan verifikasi terkait ciri rahasia terenkripsi sebelum detail pengambilan dibuka.
-4. **Serah Terima QR & OTP:** Sistem menerbitkan tiket klaim QR dan kode OTP 6-digit dinamis via Redis yang diverifikasi oleh petugas satpam atau penemu saat penyerahan barang.
-5. **Dashboard Admin & Satpam:** Pengelolaan master data lokasi kampus, pemetaan titik rawan (*hotspots*), dan pemindaian serah terima barang.
+1. **Pelaporan & Lokasi QR** — Unggah foto barang (kompresi sisi klien), pilih lokasi lewat pemindaian QR atau peta kampus, dan catat status penguasaan (pos satpam atau dibawa penemu).
+2. **Pencocokan AI** — Layanan embedding multimodal membandingkan kemiripan visual dan teks antara laporan kehilangan dan temuan.
+3. **Verifikasi Ciri Rahasia** — Pemilik menjawab pertanyaan verifikasi terenkripsi sebelum detail pengambilan dibuka.
+4. **Serah Terima QR & OTP** — Tiket QR dan kode OTP 6-digit dinamis via Redis diverifikasi oleh petugas satpam atau penemu.
 
 ---
 
 ## Tech Stack
 
-| Komponen | Teknologi |
-| :--- | :--- |
-| **Frontend** | React 19, TypeScript, Vite, Tailwind CSS v4, Radix UI, Leaflet, `html5-qrcode`, Dexie.js, Workbox (`vite-plugin-pwa`) |
-| **Backend** | Express.js 5 (TypeScript), Prisma ORM, Zod, Sharp, `jose`, Helmet, Vitest |
-| **Database & Cache** | PostgreSQL (`pgvector`), Supabase, Upstash Redis |
-| **SSO & Auth** | Integrasi SSO My-SUKA (`/sukaketemu/sso-callback`) & sesi staf operasional |
-| **AI Inference** | Layanan embedding eksternal (lihat branch `ai`) |
+<p align="center">
+  <img src="https://skillicons.dev/icons?i=react,ts,vite,tailwind,express,prisma,postgres,supabase,redis,vercel,vitest" alt="Tech Stack SukaKetemu: React, TypeScript, Vite, Tailwind CSS, Express, Prisma, PostgreSQL, Supabase, Redis, Vercel, Vitest" />
+</p>
+
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Radix UI, Leaflet, `html5-qrcode`, Dexie.js, Workbox (`vite-plugin-pwa`)
+- **Backend:** Express.js 5, Prisma ORM, Zod, Sharp, `jose` (SSO My-SUKA), Helmet, Vitest
+- **Data & Infra:** PostgreSQL (`pgvector`), Supabase, Upstash Redis, Vercel, serta layanan inferensi AI pada branch `ai`
 
 ---
 
-## Struktur Direktori (`main`)
-
-```text
-SukaKetemu/
-├── backend/     # REST API Express.js, schema & seed Prisma, dan unit/route tests
-└── frontend/    # Aplikasi web PWA React + Vite (base path: /sukaketemu/)
-```
-
----
-
-## Menjalankan Secara Lokal
+## Menjalankan Lokal
 
 Prasyarat: **Node.js 20+** dan **Git**.
-
-### 1. Kloning Repositori
 
 ```bash
 git clone https://github.com/Wissasono11/SukaKetemu.git
 cd SukaKetemu
 ```
 
-### 2. Menjalankan Backend
+**Backend** (`http://localhost:3001`, endpoint `/api` dan `/sukaketemu/api`):
 
 ```bash
 cd backend
 npm install
-# Siapkan file .env (database, Redis, SSO, AI service, dll.)
+# Siapkan .env (database, Redis, SSO, AI service)
 npm run dev
 ```
 
-Secara default server backend berjalan di `http://localhost:3001` dengan endpoint utama di `/api` dan `/sukaketemu/api` (health check di `/api/health`, dan dokumentasi OpenAPI non-production di `/docs`).
-
-Untuk menjalankan test backend:
-
-```bash
-npm test
-```
-
-### 3. Menjalankan Frontend
+**Frontend** (base path `/sukaketemu/`, start URL `/sukaketemu/dashboard`):
 
 ```bash
 cd ../frontend
@@ -86,13 +58,23 @@ npm install
 npm run dev
 ```
 
-Aplikasi frontend dikonfigurasi dengan base path `/sukaketemu/` (start URL `/sukaketemu/dashboard`).
+Untuk menjalankan test backend: `cd backend && npm test`.
+
+---
+
+## Struktur Direktori
+
+```text
+SukaKetemu/
+├── backend/     # REST API Express.js, Prisma schema & seed, tests
+└── frontend/    # Aplikasi web PWA React + Vite
+```
 
 ---
 
 ## Tim Pengembang
 
-Proyek ini dikembangkan oleh mahasiswa Program Studi Informatika, Fakultas Sains dan Teknologi, UIN Sunan Kalijaga Yogyakarta:
+Mahasiswa Program Studi Informatika, Fakultas Sains dan Teknologi, UIN Sunan Kalijaga Yogyakarta:
 
 | Nama Anggota | NIM | Divisi | Peran |
 | :--- | :---: | :---: | :--- |
