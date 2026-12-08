@@ -188,11 +188,25 @@ export function authorizeRoles(...allowedRoles: Role[]) {
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
+function addOriginVariants(origins: Set<string>, rawValue?: string) {
+  if (!rawValue) return;
+  for (const part of rawValue.split(',')) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    try {
+      origins.add(new URL(trimmed).origin);
+    } catch {
+      // Abaikan entri origin yang bukan URL valid
+    }
+  }
+}
+
 export function getAllowedOrigins(): Set<string> {
-  const origins = new Set<string>([
-    process.env.FRONTEND_ORIGIN || 'https://mysuka.web.id',
-    process.env.MYSUKA_ISSUER || 'https://mysuka.web.id',
-  ]);
+  const origins = new Set<string>();
+  addOriginVariants(origins, process.env.FRONTEND_ORIGIN || 'https://mysuka.web.id');
+  addOriginVariants(origins, process.env.ALLOWED_ORIGINS);
+  addOriginVariants(origins, process.env.MYSUKA_ISSUER || 'https://mysuka.web.id');
+
   if (process.env.NODE_ENV !== 'production') {
     for (const port of ['5173', '5174', '4173']) {
       origins.add(`http://localhost:${port}`);

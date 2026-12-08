@@ -17,7 +17,10 @@ app.set('trust proxy', 1);
 app.use(helmet());
 app.use(
   cors({
-    origin: Array.from(getAllowedOrigins()),
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      callback(null, getAllowedOrigins().has(origin));
+    },
     credentials: true,
   })
 );

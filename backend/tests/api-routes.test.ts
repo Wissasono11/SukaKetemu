@@ -579,6 +579,26 @@ describe('SukaKetemu API integration tests', () => {
       .set('Cookie', [`skt_sid=${sid}`]);
     expect(csrfRes.status).toBe(403);
 
+    // 1b. Comma-separated FRONTEND_ORIGIN with trailing slash is normalized and allowed
+    const prevFrontendOrigin = process.env.FRONTEND_ORIGIN;
+    process.env.FRONTEND_ORIGIN = 'https://sukaketemu.vercel.app/, https://mysuka.web.id';
+    try {
+      const allowedOriginRes = await request(app)
+        .post('/sukaketemu/api/auth/refresh')
+        .set('Origin', 'https://sukaketemu.vercel.app')
+        .set('Cookie', [`skt_sid=${sid}`]);
+      expect(allowedOriginRes.status).toBe(200);
+      expect(allowedOriginRes.headers['access-control-allow-origin']).toBe(
+        'https://sukaketemu.vercel.app'
+      );
+    } finally {
+      if (prevFrontendOrigin === undefined) {
+        delete process.env.FRONTEND_ORIGIN;
+      } else {
+        process.env.FRONTEND_ORIGIN = prevFrontendOrigin;
+      }
+    }
+
     // 2. SVG upload rejected with 400 JSON (not 500)
     const svgRes = await request(app)
       .post('/sukaketemu/api/reports')
