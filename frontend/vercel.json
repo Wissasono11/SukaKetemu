@@ -1,4 +1,16 @@
 {
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/sukaketemu/dashboard",
+      "permanent": false
+    },
+    {
+      "source": "/sukaketemu",
+      "destination": "/sukaketemu/dashboard",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/sukaketemu/api/(.*)",
@@ -18,10 +30,6 @@
     },
     {
       "source": "/sukaketemu/(.*)",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/",
       "destination": "/index.html"
     }
   ],
