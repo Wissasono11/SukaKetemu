@@ -1,6 +1,6 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { API_BASE_URL, MYSUKA_DASHBOARD_URL } from '../config/portal'
+import { API_BASE_URL } from '../config/portal'
 import { SukaKetemuLogo } from '../components/common/SukaKetemuLogo'
 
 export const UnauthenticatedPage: React.FC = () => {
@@ -26,21 +26,12 @@ export const UnauthenticatedPage: React.FC = () => {
           Gunakan akun <span className="font-semibold text-[#14261B]">My-SUKA</span> (mahasiswa, dosen, atau staf) untuk melaporkan barang temuan, memantau kehilangan, dan mengajukan klaim.
         </p>
 
-        <div className="flex flex-col gap-2.5">
-          <a
-            href={ssoLoginUrl}
-            className="inline-flex w-full min-h-[44px] items-center justify-center rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] px-5 py-2.5 text-sm font-bold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] focus-visible:ring-offset-2"
-          >
-            Masuk dengan My-SUKA
-          </a>
-
-          <a
-            href={MYSUKA_DASHBOARD_URL}
-            className="inline-flex w-full min-h-[44px] items-center justify-center rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-4 py-2 text-xs font-semibold text-[#44574B] hover:text-[#14261B] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] focus-visible:ring-offset-2"
-          >
-            Kembali ke Portal My-SUKA
-          </a>
-        </div>
+        <a
+          href={ssoLoginUrl}
+          className="inline-flex w-full min-h-[44px] items-center justify-center rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] px-5 py-2.5 text-sm font-bold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] focus-visible:ring-offset-2"
+        >
+          Masuk dengan My-SUKA
+        </a>
 
         <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
           <span className="text-xs text-[#44574B]">Petugas Pos Satpam / Admin?</span>
