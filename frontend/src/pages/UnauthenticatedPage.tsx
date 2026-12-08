@@ -1,10 +1,10 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { API_BASE_URL } from '../config/portal'
+import { MYSUKA_SSO_START_URL } from '../config/portal'
 import { SukaKetemuLogo } from '../components/common/SukaKetemuLogo'
 
 export const UnauthenticatedPage: React.FC = () => {
-  const ssoLoginUrl = `${API_BASE_URL}/auth/sso/login`
+  const ssoLoginUrl = MYSUKA_SSO_START_URL
 
   return (
     <main className="min-h-screen bg-[#F8FAFC] text-[#14261B] font-['Plus_Jakarta_Sans',sans-serif] flex items-center justify-center px-4 py-10">

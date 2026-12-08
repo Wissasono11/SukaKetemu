@@ -61,7 +61,7 @@ export default defineConfig(({ isPreview }) => ({
         navigateFallbackDenylist: [
           /^\/sukaketemu\/sso-start/,
           /^\/sukaketemu\/sso-callback/,
-          /^\/sukaketemu\/api\/sso/,
+          /^\/sukaketemu\/api\//,
         ],
         runtimeCaching: [
           {
