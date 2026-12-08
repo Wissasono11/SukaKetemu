@@ -20,6 +20,7 @@ const { redisStore, redisSets, mockPrisma } = vi.hoisted(() => ({
     $transaction: vi.fn(),
     user: {
       findUnique: vi.fn(),
+      findMany: vi.fn(async () => []),
       update: vi.fn(),
       create: vi.fn(),
     },
@@ -28,14 +29,16 @@ const { redisStore, redisSets, mockPrisma } = vi.hoisted(() => ({
     },
     report: {
       findUnique: vi.fn(),
+      findMany: vi.fn(async () => []),
       create: vi.fn(),
       update: vi.fn(),
       delete: vi.fn(),
       count: vi.fn(),
+      groupBy: vi.fn(async () => []),
     },
     claim: {
       findFirst: vi.fn(),
-      findMany: vi.fn(),
+      findMany: vi.fn(async () => []),
       findUnique: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
@@ -43,6 +46,14 @@ const { redisStore, redisSets, mockPrisma } = vi.hoisted(() => ({
       delete: vi.fn(),
       deleteMany: vi.fn(),
       count: vi.fn(),
+    },
+    notification: {
+      findMany: vi.fn(async () => []),
+      findUnique: vi.fn(),
+      create: vi.fn(async () => ({})),
+      update: vi.fn(),
+      updateMany: vi.fn(async () => ({ count: 0 })),
+      count: vi.fn(async () => 0),
     },
   },
 }));
@@ -998,5 +1009,96 @@ describe('SukaKetemu API integration tests', () => {
       'reports/pub.webp',
       'originals/priv.webp'
     );
+  });
+
+  it('supports admin staff management, notifications API, and date-filtered analytics', async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const adminSid = 'sid-admin-p2';
+    const userSid = 'sid-user-p2';
+
+    redisStore.set(`sess:data:${adminSid}`, {
+      value: {
+        sid: adminSid,
+        userId: 'admin-p2-1',
+        mysukaUserId: null,
+        role: Role.ADMIN,
+        authSource: AuthSource.local,
+        createdAt: now,
+        lastActivityAt: now,
+        lastIdpCheckAt: now,
+      },
+      ttl: 3600,
+    });
+    redisStore.set(`sess:data:${userSid}`, {
+      value: {
+        sid: userSid,
+        userId: 'user-p2-1',
+        mysukaUserId: 'sub-user-p2-1',
+        role: Role.USER,
+        authSource: AuthSource.mysuka,
+        createdAt: now,
+        lastActivityAt: now,
+        lastIdpCheckAt: now,
+      },
+      ttl: 3600,
+    });
+
+    // 1. /admin/staff rejects non-ADMIN with 403 and returns sanitized staff list to ADMIN
+    const nonAdminStaffRes = await request(app)
+      .get('/sukaketemu/api/admin/staff')
+      .set('Cookie', [`skt_sid=${userSid}`]);
+    expect(nonAdminStaffRes.status).toBe(403);
+
+    mockPrisma.user.findMany.mockResolvedValueOnce([
+      {
+        id: 'satpam-p2-1',
+        name: 'Petugas Pos',
+        email: 'satpam@sukaketemu.local',
+        role: Role.SATPAM,
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    ]);
+    const adminStaffRes = await request(app)
+      .get('/sukaketemu/api/admin/staff')
+      .set('Cookie', [`skt_sid=${adminSid}`]);
+    expect(adminStaffRes.status).toBe(200);
+    expect(adminStaffRes.body.data).toHaveLength(1);
+    expect(adminStaffRes.body.data[0].passwordHash).toBeUndefined();
+
+    // 2. /notifications returns user's notifications & unreadCount
+    mockPrisma.notification.findMany.mockResolvedValueOnce([
+      {
+        id: 'notif-1',
+        type: 'CLAIM_VERIFIED',
+        title: 'Klaim Disetujui',
+        message: 'Tiket QR siap digunakan',
+        reportId: 'rep-1',
+        claimId: 'claim-1',
+        isRead: false,
+        createdAt: new Date(),
+      },
+    ]);
+    mockPrisma.notification.count.mockResolvedValueOnce(1);
+
+    const notifRes = await request(app)
+      .get('/sukaketemu/api/notifications')
+      .set('Cookie', [`skt_sid=${userSid}`]);
+    expect(notifRes.status).toBe(200);
+    expect(notifRes.body.unreadCount).toBe(1);
+    expect(notifRes.body.data[0].id).toBe('notif-1');
+
+    // 3. /analytics/hotspots rejects invalid date range and serves valid range
+    const badRangeRes = await request(app)
+      .get('/sukaketemu/api/analytics/hotspots?from=2026-12-10&to=2026-12-01')
+      .set('Cookie', [`skt_sid=${adminSid}`]);
+    expect(badRangeRes.status).toBe(400);
+
+    mockPrisma.$queryRaw.mockResolvedValue([]);
+    const okRangeRes = await request(app)
+      .get('/sukaketemu/api/analytics/hotspots?from=2026-12-01&to=2026-12-08')
+      .set('Cookie', [`skt_sid=${adminSid}`]);
+    expect(okRangeRes.status).toBe(200);
   });
 });

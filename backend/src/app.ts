@@ -15,6 +15,8 @@ import locationRoutes from './routes/location.routes';
 import reportRoutes from './routes/report.routes';
 import claimRoutes from './routes/claim.routes';
 import analyticsRoutes from './routes/analytics.routes';
+import adminRoutes from './routes/admin.routes';
+import notificationRoutes from './routes/notification.routes';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -80,6 +82,8 @@ apiRouter.get(
 apiRouter.use('/locations', locationRoutes);
 apiRouter.use('/reports', reportRoutes);
 apiRouter.use('/analytics', analyticsRoutes);
+apiRouter.use('/admin', adminRoutes);
+apiRouter.use('/notifications', notificationRoutes);
 apiRouter.use('/', claimRoutes);
 
 const sendDocsHtml = (_req: Request, res: Response) => {

@@ -88,6 +88,7 @@ model User {
   reports        Report[]   @relation("UserReports")
   claims         Claim[]    @relation("ClaimantClaims")
   verifiedClaims Claim[]    @relation("HandoverVerifier")
+  notifications  Notification[]
 
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
@@ -189,4 +190,27 @@ model Claim {
   updatedAt       DateTime    @updatedAt
 
   @@index([reportId, status])
+}
+
+enum NotificationType {
+  CLAIM_SUBMITTED
+  CLAIM_VERIFIED
+  CLAIM_REJECTED
+  AI_MATCH_FOUND
+  HANDOVER_COMPLETED
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  message   String
+  reportId  String?
+  claimId   String?
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  @@index([userId, isRead, createdAt])
 }

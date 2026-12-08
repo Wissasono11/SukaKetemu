@@ -478,9 +478,20 @@ export const PosQueuePanel: React.FC<PosQueuePanelProps> = ({
 
             {/* 2. Jawaban Ciri Khas Pemohon */}
             <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-bold text-[#14261B]">
-                Jawaban Ciri Khas Pemohon
-              </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#14261B]">
+                  Jawaban Ciri Khas Pemohon
+                </span>
+                {selected.secretFeatureMatch === true ? (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#E4F1E8] text-[#155E38] text-[11px] font-bold">
+                    Cocok dengan Ciri Rahasia
+                  </span>
+                ) : selected.secretFeatureMatch === false ? (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[#92400E] text-[11px] font-bold">
+                    Belum Cocok dengan Laporan Hilang
+                  </span>
+                ) : null}
+              </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-[#14261B] leading-relaxed">
                 {selected.challengeAnswer}
               </div>

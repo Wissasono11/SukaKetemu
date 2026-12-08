@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { sileo } from 'sileo'
-import { BarChart3, Compass, LogOut, MapPin, MoreVertical, Plus, QrCode, RefreshCw } from 'lucide-react'
+import { BarChart3, Compass, LogOut, MapPin, MoreVertical, Plus, QrCode, RefreshCw, Users } from 'lucide-react'
 import { useAuthSession } from '../hooks/useAuthSession'
 import { SukaKetemuLogo } from '../components/common/SukaKetemuLogo'
 import { DesktopSidebar, type SidebarNavItem } from '../components/layout/DesktopSidebar'
@@ -19,10 +19,11 @@ import { HotspotsPanel } from '../components/admin/HotspotsPanel'
 import { LocationsManagerPanel } from '../components/admin/LocationsManagerPanel'
 import { HandoverScannerCard } from '../components/admin/HandoverScannerCard'
 import { PosQueuePanel } from '../components/admin/PosQueuePanel'
+import { StaffManagerPanel } from '../components/admin/StaffManagerPanel'
 
 const SIDEBAR_STORAGE_KEY = 'sukaketemu:sidebar_collapsed'
 
-type AdminTab = 'hotspots' | 'locations' | 'operations'
+type AdminTab = 'hotspots' | 'locations' | 'operations' | 'staff'
 
 interface AdminDashboardPageProps {
   mode?: 'admin' | 'satpam'
@@ -185,6 +186,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         { id: 'hotspots', label: 'Analitik & Hotspot', icon: BarChart3 },
         { id: 'locations', label: 'Master Lokasi & QR', icon: MapPin },
         { id: 'operations', label: 'Operasional & AI', icon: QrCode },
+        { id: 'staff', label: 'Akun Petugas', icon: Users },
       ]
     : [
         { id: 'operations', label: 'Serah Terima Pos', icon: QrCode },
@@ -381,6 +383,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               )}
             </div>
           )}
+
+          {activeTab === 'staff' && isAdminMode && (
+            <StaffManagerPanel currentUserId={user.id} />
+          )}
         </main>
       </div>
 
@@ -399,9 +405,11 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   ? 'Hotspot'
                   : tab.id === 'locations'
                     ? 'Lokasi & QR'
-                    : isAdminMode
-                      ? 'Operasional'
-                      : 'Serah Terima'
+                    : tab.id === 'staff'
+                      ? 'Petugas'
+                      : isAdminMode
+                        ? 'Operasional'
+                        : 'Serah Terima'
 
               return (
                 <React.Fragment key={tab.id}>

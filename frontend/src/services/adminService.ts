@@ -26,8 +26,20 @@ export interface HotspotAnalyticsData {
   }[]
 }
 
-export async function fetchHotspotsAnalytics(): Promise<HotspotAnalyticsData> {
-  const res = await apiJson<{ data: HotspotAnalyticsData }>('/analytics/hotspots')
+export interface HotspotsQueryParams {
+  from?: string
+  to?: string
+}
+
+export async function fetchHotspotsAnalytics(
+  params?: HotspotsQueryParams
+): Promise<HotspotAnalyticsData> {
+  const searchParams = new URLSearchParams()
+  if (params?.from) searchParams.set('from', params.from)
+  if (params?.to) searchParams.set('to', params.to)
+  const query = searchParams.toString()
+  const path = query ? `/analytics/hotspots?${query}` : '/analytics/hotspots'
+  const res = await apiJson<{ data: HotspotAnalyticsData }>(path)
   return res.data
 }
 

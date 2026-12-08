@@ -22,6 +22,12 @@ import { StewardshipCard } from '../components/home/StewardshipCard'
 import { BottomNav, type TabId } from '../components/home/BottomNav'
 import { DesktopSidebar } from '../components/layout/DesktopSidebar'
 import { getClaimTickets, saveClaimTicket, updateClaimTicketStatus } from '../services/userDataService'
+import {
+  fetchMyNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from '../services/notificationService'
+import { isNetworkError } from '../services/apiClient'
 import type { AppNotification } from '../components/modals/NotificationDrawer'
 import { AiMatchSkeleton } from '../components/cocok-ai/AiMatchSkeleton'
 
@@ -123,12 +129,14 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
     return window.sessionStorage.getItem(BANNER_DISMISSED_KEY) !== 'true'
   })
   const [readNotificationIds, setReadNotificationIds] = useState<Set<string>>(() => new Set())
+  const [apiNotifications, setApiNotifications] = useState<AppNotification[] | null>(null)
+  const [useDemoNotificationsFallback, setUseDemoNotificationsFallback] = useState<boolean>(false)
   const [claimTickets, setClaimTickets] = useState<ClaimTicket[]>(
     IS_DEMO_MODE ? INITIAL_CLAIM_TICKETS : []
   )
   const notificationButtonRef = useRef<HTMLButtonElement | null>(null)
 
-  const notifications: AppNotification[] = [
+  const demoNotifications: AppNotification[] = [
     ...aiMatches
       .filter((m) => m.status === 'unresolved')
       .slice(0, 3)
@@ -156,6 +164,13 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
         actionTarget: 'claim',
       })),
   ]
+
+  const notifications: AppNotification[] =
+    apiNotifications !== null
+      ? apiNotifications
+      : useDemoNotificationsFallback
+        ? demoNotifications
+        : []
 
   useEffect(() => {
     const handlePopState = () => {
@@ -222,6 +237,20 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
       })
       .catch(() => {
         // Offline / backend unmounted: retain fallback matches
+      })
+    void fetchMyNotifications(true)
+      .then((loaded) => {
+        if (!active) return
+        setApiNotifications(loaded.notifications)
+        setUseDemoNotificationsFallback(false)
+      })
+      .catch((err) => {
+        if (!active) return
+        const isOffline =
+          (typeof navigator !== 'undefined' && !navigator.onLine) || isNetworkError(err)
+        if (IS_DEMO_MODE && isOffline) {
+          setUseDemoNotificationsFallback(true)
+        }
       })
     return () => {
       active = false
@@ -484,11 +513,29 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
               onClose={() => setModal(null)}
               anchorRef={notificationButtonRef}
               notifications={notifications}
-              onMarkAllAsRead={() =>
-                setReadNotificationIds(new Set(notifications.map((n) => n.id)))
-              }
+              onMarkAllAsRead={() => {
+                if (apiNotifications !== null) {
+                  setApiNotifications((prev) =>
+                    prev ? prev.map((n) => ({ ...n, isRead: true })) : prev
+                  )
+                  void markAllNotificationsRead().catch(() => {})
+                } else {
+                  setReadNotificationIds(new Set(notifications.map((n) => n.id)))
+                }
+              }}
               onSelectNotification={(item) => {
-                setReadNotificationIds((prev) => new Set(prev).add(item.id))
+                if (apiNotifications !== null) {
+                  if (!item.isRead) {
+                    setApiNotifications((prev) =>
+                      prev
+                        ? prev.map((n) => (n.id === item.id ? { ...n, isRead: true } : n))
+                        : prev
+                    )
+                    void markNotificationRead(item.id).catch(() => {})
+                  }
+                } else {
+                  setReadNotificationIds((prev) => new Set(prev).add(item.id))
+                }
                 if (item.actionTarget === 'aimatch') {
                   setModal(null)
                   handleTabChange('cocok-ai')

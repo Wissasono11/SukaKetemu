@@ -289,6 +289,7 @@ export interface PosQueueItem {
   id: string
   status: 'PENDING' | 'VERIFIED'
   challengeAnswer: string
+  secretFeatureMatch?: boolean | null
   createdAt: string
   claimant: { id: string; name: string; nimNip: string | null }
   report: {

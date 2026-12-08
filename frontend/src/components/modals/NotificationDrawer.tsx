@@ -20,6 +20,8 @@ export interface AppNotification {
   isRead: boolean
   actionLabel?: string
   actionTarget?: 'aimatch' | 'claim'
+  reportId?: string | null
+  claimId?: string | null
 }
 
 interface NotificationDrawerProps {

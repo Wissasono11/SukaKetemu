@@ -1,16 +1,20 @@
-import React from 'react'
+import React, { useRef, useState } from 'react'
 import {
   AlertCircle,
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
+  Database,
+  Download,
   MapPin,
   PackageSearch,
   QrCode,
   ShieldCheck,
-  Database,
 } from 'lucide-react'
-import type { HotspotAnalyticsData } from '../../services/adminService'
+import {
+  fetchHotspotsAnalytics,
+  type HotspotAnalyticsData,
+} from '../../services/adminService'
 
 interface HotspotsPanelProps {
   data: HotspotAnalyticsData | null
@@ -35,6 +39,45 @@ const CATEGORY_LABELS: Record<string, string> = {
   LAINNYA: 'Lainnya',
 }
 
+type PeriodPreset = '7d' | '30d' | 'all'
+
+const PERIOD_PRESETS: { id: PeriodPreset; label: string; exportLabel: string }[] = [
+  { id: '7d', label: '7 Hari', exportLabel: '7 Hari Terakhir' },
+  { id: '30d', label: '30 Hari', exportLabel: '30 Hari Terakhir' },
+  { id: 'all', label: 'Semua', exportLabel: 'Semua Waktu' },
+]
+
+const FORMULA_PREFIX_REGEX = /^[=+\-@\t\r]/
+
+function formatLocalDate(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function getPresetRange(preset: PeriodPreset): { from?: string; to?: string } {
+  if (preset === 'all') return {}
+  const end = new Date()
+  const start = new Date(end)
+  const days = preset === '7d' ? 7 : 30
+  start.setDate(start.getDate() - days)
+  return {
+    from: formatLocalDate(start),
+    to: formatLocalDate(end),
+  }
+}
+
+function escapeCsvCell(value: string | number | null | undefined): string {
+  const raw = String(value ?? '')
+  const neutralized = FORMULA_PREFIX_REGEX.test(raw) ? `'${raw}` : raw
+  return `"${neutralized.replace(/"/g, '""')}"`
+}
+
+function buildCsvRow(cells: (string | number | null | undefined)[]): string {
+  return cells.map(escapeCsvCell).join(',')
+}
+
 function getCount(rows: { count: number }[], match: (row: { count: number }) => boolean): number {
   return rows.find(match)?.count ?? 0
 }
@@ -51,6 +94,109 @@ export const HotspotsPanel: React.FC<HotspotsPanelProps> = ({
   onOpenOperations,
   onOpenLocations,
 }) => {
+  const [period, setPeriod] = useState<PeriodPreset>('all')
+  const [filteredData, setFilteredData] = useState<HotspotAnalyticsData | null>(null)
+  const [isFilterLoading, setIsFilterLoading] = useState(false)
+  const [filterError, setFilterError] = useState<string | null>(null)
+  const requestIdRef = useRef(0)
+
+  const handleSelectPeriod = async (nextPeriod: PeriodPreset) => {
+    setPeriod(nextPeriod)
+    setFilterError(null)
+    const reqId = ++requestIdRef.current
+    setIsFilterLoading(true)
+
+    try {
+      const range = getPresetRange(nextPeriod)
+      const nextData = await fetchHotspotsAnalytics(range)
+      if (requestIdRef.current === reqId) {
+        setFilteredData(nextData)
+      }
+    } catch (err) {
+      if (requestIdRef.current === reqId) {
+        if (nextPeriod === 'all' && data) {
+          setFilteredData(null)
+        } else {
+          setFilterError(
+            err instanceof Error ? err.message : 'Gagal memuat analitik untuk periode terpilih.'
+          )
+        }
+      }
+    } finally {
+      if (requestIdRef.current === reqId) {
+        setIsFilterLoading(false)
+      }
+    }
+  }
+
+  const activeData = period === 'all' ? (filteredData ?? data) : filteredData
+
+  const handleExportCsv = () => {
+    if (!activeData) return
+
+    const todayStr = formatLocalDate(new Date())
+    const periodLabel = PERIOD_PRESETS.find((p) => p.id === period)?.exportLabel ?? 'Semua Waktu'
+
+    const exportLost = getCount(
+      activeData.summary.byType as { type: string; count: number }[],
+      (r) => (r as { type: string; count: number }).type === 'LOST'
+    )
+    const exportFound = getCount(
+      activeData.summary.byType as { type: string; count: number }[],
+      (r) => (r as { type: string; count: number }).type === 'FOUND'
+    )
+    const exportCompleted = getCount(
+      activeData.summary.byStatus as { status: string; count: number }[],
+      (r) => (r as { status: string; count: number }).status === 'SELESAI'
+    )
+    const exportInPos = getCount(
+      activeData.summary.byCustody as { custodyStatus: string | null; count: number }[],
+      (r) => (r as { custodyStatus: string | null; count: number }).custodyStatus === 'DITITIPKAN_POS'
+    )
+
+    const lines: string[] = [
+      buildCsvRow(['Laporan Analitik SukaKetemu']),
+      buildCsvRow(['Periode', periodLabel]),
+      buildCsvRow(['Tanggal Ekspor', todayStr]),
+      '',
+      buildCsvRow(['Ringkasan Utama']),
+      buildCsvRow(['Metrik', 'Jumlah']),
+      buildCsvRow(['Barang Hilang', exportLost]),
+      buildCsvRow(['Barang Temuan', exportFound]),
+      buildCsvRow(['Kasus Selesai', exportCompleted]),
+      buildCsvRow(['Dititipkan di Pos', exportInPos]),
+      '',
+      buildCsvRow(['Hotspot per Gedung']),
+      buildCsvRow(['Kode Gedung', 'Nama Gedung', 'Hilang', 'Temuan', 'Selesai', 'Total Laporan']),
+      ...activeData.buildingHotspots.map((b) =>
+        buildCsvRow([b.buildingCode, b.buildingName, b.lostCount, b.foundCount, b.completedCount, b.totalReports])
+      ),
+      '',
+      buildCsvRow(['Top 10 Ruangan & Titik Rawan']),
+      buildCsvRow(['Peringkat', 'Ruangan', 'Lantai', 'Gedung', 'Total Laporan']),
+      ...activeData.roomHotspots.map((room, index) =>
+        buildCsvRow([index + 1, room.roomName, room.floorNumber, room.buildingName, room.totalReports])
+      ),
+      '',
+      buildCsvRow(['Sebaran Kategori Barang']),
+      buildCsvRow(['Kategori', 'Jumlah Laporan']),
+      ...[...activeData.summary.byCategory]
+        .sort((a, b) => b.count - a.count)
+        .map((item) => buildCsvRow([CATEGORY_LABELS[item.category] ?? item.category, item.count])),
+    ]
+
+    const csvContent = `\uFEFF${lines.join('\r\n')}`
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.setAttribute('download', `sukaketemu-analitik-${todayStr}.csv`)
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+  }
+
   if (isLoading) {
     return (
       <div className="flex flex-col gap-4" aria-busy="true">
@@ -67,7 +213,7 @@ export const HotspotsPanel: React.FC<HotspotsPanelProps> = ({
     )
   }
 
-  if (error || !data) {
+  if (error || (!data && period === 'all' && !isFilterLoading && !filterError)) {
     return (
       <section
         role="alert"
@@ -91,24 +237,109 @@ export const HotspotsPanel: React.FC<HotspotsPanelProps> = ({
     )
   }
 
+  const filterToolbar = (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div
+        role="group"
+        aria-label="Filter periode analitik"
+        className="flex flex-wrap items-center gap-2"
+      >
+        {PERIOD_PRESETS.map((preset) => {
+          const isActive = period === preset.id
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              aria-pressed={isActive}
+              onClick={() => handleSelectPeriod(preset.id)}
+              className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] ${
+                isActive
+                  ? 'bg-[#155E38] text-white'
+                  : 'border border-slate-200 bg-white text-[#44574B] hover:border-[#155E38]/40 hover:bg-[#F8FAFC]'
+              }`}
+            >
+              {preset.label}
+            </button>
+          )
+        })}
+      </div>
+
+      <button
+        type="button"
+        onClick={handleExportCsv}
+        disabled={!activeData || isFilterLoading}
+        className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 bg-white hover:border-[#155E38]/40 hover:bg-[#F8FAFC] text-[#14261B] text-xs font-bold inline-flex items-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
+      >
+        <Download className="w-4 h-4 text-[#155E38]" aria-hidden="true" />
+        <span>Export CSV</span>
+      </button>
+    </div>
+  )
+
+  if (isFilterLoading) {
+    return (
+      <div className="flex flex-col gap-5 text-left" aria-busy="true">
+        {filterToolbar}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {[0, 1, 2, 3].map((idx) => (
+            <div
+              key={idx}
+              className="h-24 rounded-2xl border border-slate-200 bg-white p-4"
+            />
+          ))}
+        </div>
+        <div className="h-64 rounded-2xl border border-slate-200 bg-white" />
+      </div>
+    )
+  }
+
+  if (filterError || !activeData) {
+    return (
+      <div className="flex flex-col gap-5 text-left">
+        {filterToolbar}
+        <section
+          role="alert"
+          className="rounded-2xl border border-red-200 bg-white p-5 flex flex-col gap-3 text-left"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="w-5 h-5 text-[#B3261E] shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="flex flex-col gap-1">
+              <h2 className="text-sm font-bold text-[#14261B]">Analitik Gagal Dimuat</h2>
+              <p className="text-xs text-[#44574B]">
+                {filterError || 'Data analitik tidak tersedia.'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleSelectPeriod(period)}
+            className="self-start min-h-[44px] px-4 py-2 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] text-white text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
+          >
+            Muat Ulang Analitik
+          </button>
+        </section>
+      </div>
+    )
+  }
+
   const lostTotal = getCount(
-    data.summary.byType as { type: string; count: number }[],
+    activeData.summary.byType as { type: string; count: number }[],
     (r) => (r as { type: string; count: number }).type === 'LOST'
   )
   const foundTotal = getCount(
-    data.summary.byType as { type: string; count: number }[],
+    activeData.summary.byType as { type: string; count: number }[],
     (r) => (r as { type: string; count: number }).type === 'FOUND'
   )
   const completedTotal = getCount(
-    data.summary.byStatus as { status: string; count: number }[],
+    activeData.summary.byStatus as { status: string; count: number }[],
     (r) => (r as { status: string; count: number }).status === 'SELESAI'
   )
   const inPosTotal = getCount(
-    data.summary.byCustody as { custodyStatus: string | null; count: number }[],
+    activeData.summary.byCustody as { custodyStatus: string | null; count: number }[],
     (r) => (r as { custodyStatus: string | null; count: number }).custodyStatus === 'DITITIPKAN_POS'
   )
 
-  const categories = [...data.summary.byCategory].sort((a, b) => b.count - a.count)
+  const categories = [...activeData.summary.byCategory].sort((a, b) => b.count - a.count)
   const maxCategoryCount = categories[0]?.count ?? 1
 
   const totalAll = lostTotal + foundTotal
@@ -148,6 +379,7 @@ export const HotspotsPanel: React.FC<HotspotsPanelProps> = ({
 
   return (
     <div className="flex flex-col gap-5 text-left">
+      {filterToolbar}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {metrics.map((metric) => {
           const Icon = metric.icon
@@ -281,7 +513,7 @@ export const HotspotsPanel: React.FC<HotspotsPanelProps> = ({
             </p>
           </div>
 
-          {data.buildingHotspots.length === 0 ? (
+          {activeData.buildingHotspots.length === 0 ? (
             <p className="text-xs text-[#44574B] py-4">Belum ada data gedung tercatat.</p>
           ) : (
             <>
@@ -297,7 +529,7 @@ export const HotspotsPanel: React.FC<HotspotsPanelProps> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-xs">
-                    {data.buildingHotspots.map((b) => (
+                    {activeData.buildingHotspots.map((b) => (
                       <tr key={b.buildingId}>
                         <td className="py-3 pr-3 font-medium text-[#14261B]">
                           <span className="font-bold mr-1.5">{b.buildingCode}</span>
@@ -322,7 +554,7 @@ export const HotspotsPanel: React.FC<HotspotsPanelProps> = ({
               </div>
 
               <ul className="md:hidden divide-y divide-slate-100">
-                {data.buildingHotspots.map((b) => (
+                {activeData.buildingHotspots.map((b) => (
                   <li key={b.buildingId} className="py-3 flex flex-col gap-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-[#14261B]">
@@ -354,11 +586,11 @@ export const HotspotsPanel: React.FC<HotspotsPanelProps> = ({
               <p className="text-xs text-[#44574B]">Lokasi spesifik dengan laporan terbanyak</p>
             </div>
 
-            {data.roomHotspots.length === 0 ? (
+            {activeData.roomHotspots.length === 0 ? (
               <p className="text-xs text-[#44574B] py-2">Belum ada titik ruangan dengan laporan.</p>
             ) : (
               <ol className="divide-y divide-slate-100">
-                {data.roomHotspots.map((room, index) => (
+                {activeData.roomHotspots.map((room, index) => (
                   <li key={room.roomId} className="py-2.5 flex items-center justify-between gap-3">
                     <div className="flex items-baseline gap-2.5 min-w-0">
                       <span className="text-xs font-bold text-[#44574B] tabular-nums w-5 shrink-0">

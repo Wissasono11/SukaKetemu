@@ -1,10 +1,19 @@
 import crypto from 'crypto';
 import { Router, Response } from 'express';
 import { z, ZodError } from 'zod';
-import { ClaimStatus, CustodyStatus, ReportStatus, ReportType, Role } from '@prisma/client';
+import {
+  ClaimStatus,
+  CustodyStatus,
+  ItemCategory,
+  NotificationType,
+  ReportStatus,
+  ReportType,
+  Role,
+} from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { redis, REDIS_KEYS } from '../lib/redis';
 import { authenticate, AuthRequest, authorizeRoles, rateLimit } from '../middlewares/auth.middleware';
+import { decryptSecretFeature } from '../utils/encryption';
 
 const router = Router();
 const OTP_TTL_SEC = 5 * 60; // 5 menit (FR-05.3)
@@ -48,6 +57,104 @@ async function storeHandoverTicket(
   return { ...ticket, expiresInSeconds: OTP_TTL_SEC };
 }
 
+async function createNotificationBestEffort(data: {
+  userId: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  reportId?: string;
+  claimId?: string;
+}): Promise<void> {
+  try {
+    await prisma.notification.create({ data });
+  } catch (error) {
+    console.error('[notifications:create] Best-effort notification failed:', error);
+  }
+}
+
+function normalizeMatchText(text: string): string {
+  return text.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function extractMatchTokens(text: string): Set<string> {
+  const matches = normalizeMatchText(text).match(/[a-z0-9]+/g) ?? [];
+  return new Set(matches.filter((token) => token.length >= 3));
+}
+
+function isSecretFeatureMatch(challengeAnswer: string, decryptedSecret: string): boolean {
+  const normalizedAnswer = normalizeMatchText(challengeAnswer);
+  const normalizedSecret = normalizeMatchText(decryptedSecret);
+
+  if (!normalizedAnswer || !normalizedSecret) return false;
+  if (normalizedAnswer === normalizedSecret) return true;
+
+  const shorterLength = Math.min(normalizedAnswer.length, normalizedSecret.length);
+  if (
+    shorterLength >= 4 &&
+    (normalizedAnswer.includes(normalizedSecret) || normalizedSecret.includes(normalizedAnswer))
+  ) {
+    return true;
+  }
+
+  const answerTokens = extractMatchTokens(normalizedAnswer);
+  const secretTokens = extractMatchTokens(normalizedSecret);
+  if (answerTokens.size === 0 || secretTokens.size === 0) return false;
+
+  let overlapCount = 0;
+  let hasLongOverlap = false;
+  for (const token of secretTokens) {
+    if (answerTokens.has(token)) {
+      overlapCount += 1;
+      if (token.length >= 4) hasLongOverlap = true;
+    }
+  }
+
+  if (overlapCount >= 2) return true;
+  const minTokens = Math.min(answerTokens.size, secretTokens.size);
+  return overlapCount >= 1 && hasLongOverlap && overlapCount / minTokens >= 0.5;
+}
+
+async function computeSecretFeatureMatch(
+  claimantId: string,
+  reportCategory: ItemCategory,
+  challengeAnswer: string
+): Promise<boolean | null> {
+  try {
+    const lostReports = await prisma.report.findMany({
+      where: {
+        userId: claimantId,
+        type: ReportType.LOST,
+        category: reportCategory,
+        status: { not: ReportStatus.SELESAI },
+        secretFeatureEncrypted: { not: null },
+      },
+      select: { secretFeatureEncrypted: true },
+      take: 10,
+    });
+
+    if (lostReports.length === 0) {
+      return null;
+    }
+
+    for (const lostReport of lostReports) {
+      if (!lostReport.secretFeatureEncrypted) continue;
+      try {
+        const decrypted = decryptSecretFeature(lostReport.secretFeatureEncrypted);
+        if (isSecretFeatureMatch(challengeAnswer, decrypted)) {
+          return true;
+        }
+      } catch {
+        // Abaikan payload terenkripsi yang tidak valid agar verifikasi tetap berjalan
+      }
+    }
+
+    return false;
+  } catch (error) {
+    console.error('[claims:secretMatch] Error:', error);
+    return null;
+  }
+}
+
 // 1. POST /reports/:reportId/claims — Mengajukan klaim dengan deskripsi ciri khas (FR-05.2)
 const createClaimSchema = z.object({
   challengeAnswer: z
@@ -69,7 +176,7 @@ router.post(
 
       const report = await prisma.report.findUnique({
         where: { id: reportId },
-        select: { id: true, userId: true, type: true, status: true },
+        select: { id: true, userId: true, type: true, status: true, title: true },
       });
 
       if (!report) {
@@ -121,6 +228,15 @@ router.post(
         }
 
         return created;
+      });
+
+      await createNotificationBestEffort({
+        userId: report.userId,
+        type: NotificationType.CLAIM_SUBMITTED,
+        title: 'Klaim Baru Masuk',
+        message: `Seseorang mengajukan klaim untuk "${report.title}". Segera tinjau ciri khasnya.`,
+        reportId: report.id,
+        claimId: claim.id,
       });
 
       return res.status(201).json({
@@ -253,19 +369,29 @@ router.get(
         },
       });
 
-      const data = rows.map(({ report, ...rest }) => ({
-        ...rest,
-        report: {
-          id: report.id,
-          title: report.title,
-          category: report.category,
-          publicImgUrl: report.publicImgUrl,
-          hasPrivateImage: Boolean(report.privateImgUrl),
-          status: report.status,
-          createdAt: report.createdAt,
-          custodyRoom: report.custodyRoom,
-        },
-      }));
+      const data = await Promise.all(
+        rows.map(async ({ report, ...rest }) => {
+          const secretFeatureMatch = await computeSecretFeatureMatch(
+            rest.claimant.id,
+            report.category,
+            rest.challengeAnswer
+          );
+          return {
+            ...rest,
+            secretFeatureMatch,
+            report: {
+              id: report.id,
+              title: report.title,
+              category: report.category,
+              publicImgUrl: report.publicImgUrl,
+              hasPrivateImage: Boolean(report.privateImgUrl),
+              status: report.status,
+              createdAt: report.createdAt,
+              custodyRoom: report.custodyRoom,
+            },
+          };
+        })
+      );
 
       return res.status(200).json({ data });
     } catch (error) {
@@ -284,7 +410,7 @@ router.get(
       const reportId = String(req.params.reportId || '');
       const report = await prisma.report.findUnique({
         where: { id: reportId },
-        select: { id: true, userId: true },
+        select: { id: true, userId: true, category: true },
       });
 
       if (!report) {
@@ -318,7 +444,18 @@ router.get(
         },
       });
 
-      return res.status(200).json({ data: claims });
+      const claimsWithMatch = await Promise.all(
+        claims.map(async (c) => ({
+          ...c,
+          secretFeatureMatch: await computeSecretFeatureMatch(
+            c.claimant.id,
+            report.category,
+            c.challengeAnswer
+          ),
+        }))
+      );
+
+      return res.status(200).json({ data: claimsWithMatch });
     } catch {
       return res.status(500).json({ message: 'Gagal memuat klaim laporan' });
     }
@@ -342,7 +479,7 @@ router.patch(
         where: { id: claimId },
         include: {
           report: {
-            select: { id: true, userId: true, status: true, custodyStatus: true },
+            select: { id: true, userId: true, status: true, custodyStatus: true, title: true },
           },
         },
       });
@@ -399,6 +536,15 @@ router.patch(
           return rejected;
         });
 
+        await createNotificationBestEffort({
+          userId: claim.claimantId,
+          type: NotificationType.CLAIM_REJECTED,
+          title: 'Klaim Ditolak',
+          message: `Klaim Anda untuk "${claim.report.title}" ditolak karena ciri khas tidak sesuai.`,
+          reportId: claim.reportId,
+          claimId: claim.id,
+        });
+
         return res.status(200).json({
           message: 'Klaim ditolak',
           data: updated,
@@ -408,7 +554,7 @@ router.patch(
       // APPROVE -> cek & kunci status atomik di dalam transaksi DB untuk mencegah TOCTOU
       const ticketValues = generateHandoverTicketValues();
 
-      const updatedClaim = await prisma.$transaction(async (db) => {
+      const { verified: updatedClaim, competingPendingClaims } = await prisma.$transaction(async (db) => {
         const existingVerified = await db.claim.findFirst({
           where: {
             reportId: claim.reportId,
@@ -427,25 +573,57 @@ router.patch(
           },
         });
 
-        // Tolak klaim pending lain pada laporan yang sama
-        await db.claim.updateMany({
+        const competing = await db.claim.findMany({
           where: {
             reportId: claim.reportId,
             id: { not: claim.id },
             status: ClaimStatus.PENDING,
           },
-          data: { status: ClaimStatus.REJECTED },
+          select: { id: true, claimantId: true },
         });
+
+        // Tolak klaim pending lain pada laporan yang sama
+        if (competing.length > 0) {
+          await db.claim.updateMany({
+            where: {
+              reportId: claim.reportId,
+              id: { not: claim.id },
+              status: ClaimStatus.PENDING,
+            },
+            data: { status: ClaimStatus.REJECTED },
+          });
+        }
 
         await db.report.update({
           where: { id: claim.reportId },
           data: { status: ReportStatus.READY_FOR_HANDOVER },
         });
 
-        return verified;
+        return { verified, competingPendingClaims: competing };
       });
 
       await storeHandoverTicket(claim.id, claim.reportId, claim.claimantId, ticketValues);
+
+      await Promise.all([
+        createNotificationBestEffort({
+          userId: claim.claimantId,
+          type: NotificationType.CLAIM_VERIFIED,
+          title: 'Klaim Disetujui — Tiket Siap',
+          message: `Klaim Anda untuk "${claim.report.title}" telah diverifikasi. Tunjukkan QR & OTP saat pengambilan.`,
+          reportId: claim.reportId,
+          claimId: claim.id,
+        }),
+        ...competingPendingClaims.map((competing) =>
+          createNotificationBestEffort({
+            userId: competing.claimantId,
+            type: NotificationType.CLAIM_REJECTED,
+            title: 'Klaim Ditolak',
+            message: `Klaim lain untuk "${claim.report.title}" telah diverifikasi dan disetujui.`,
+            reportId: claim.reportId,
+            claimId: competing.id,
+          })
+        ),
+      ]);
 
       return res.status(200).json({
         message: 'Klaim disetujui. Tiket QR dan OTP 6-digit (5 menit) telah diterbitkan untuk pemohon.',
@@ -584,7 +762,7 @@ router.post(
         where: qrTicketToken ? { qrTicketToken } : { id: claimId },
         include: {
           report: {
-            select: { id: true, userId: true, status: true, custodyStatus: true },
+            select: { id: true, userId: true, status: true, custodyStatus: true, title: true },
           },
         },
       });
@@ -665,6 +843,15 @@ router.post(
         });
 
         return updatedClaim;
+      });
+
+      await createNotificationBestEffort({
+        userId: claim.claimantId,
+        type: NotificationType.HANDOVER_COMPLETED,
+        title: 'Serah Terima Selesai',
+        message: `Serah terima barang "${claim.report.title}" telah dikonfirmasi selesai.`,
+        reportId: claim.reportId,
+        claimId: claim.id,
       });
 
       return res.status(200).json({
