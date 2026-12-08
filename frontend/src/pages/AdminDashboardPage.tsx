@@ -18,6 +18,7 @@ import {
 import { HotspotsPanel } from '../components/admin/HotspotsPanel'
 import { LocationsManagerPanel } from '../components/admin/LocationsManagerPanel'
 import { HandoverScannerCard } from '../components/admin/HandoverScannerCard'
+import { PosQueuePanel } from '../components/admin/PosQueuePanel'
 
 const SIDEBAR_STORAGE_KEY = 'sukaketemu:sidebar_collapsed'
 
@@ -52,6 +53,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const [pendingVectors, setPendingVectors] = useState<number | null>(null)
   const [isRetryingVectors, setIsRetryingVectors] = useState(false)
   const [lastRetryMessage, setLastRetryMessage] = useState<string | null>(null)
+  const [queueRefreshKey, setQueueRefreshKey] = useState(0)
 
   const handleToggleSidebar = () => {
     setIsSidebarCollapsed((prev) => {
@@ -153,6 +155,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
   const handleRefreshAll = () => {
     void loadHotspots()
+    setQueueRefreshKey((k) => k + 1)
     if (isAdminMode) {
       void loadLocations()
       void loadPendingCount()
@@ -297,7 +300,22 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
           {activeTab === 'operations' && (
             <div className="flex flex-col gap-5">
-              <HandoverScannerCard onVerified={() => void loadHotspots()} />
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <div className="lg:col-span-5 lg:sticky lg:top-24">
+                  <HandoverScannerCard
+                    onVerified={() => {
+                      void loadHotspots()
+                      setQueueRefreshKey((k) => k + 1)
+                    }}
+                  />
+                </div>
+                <div className="lg:col-span-7">
+                  <PosQueuePanel
+                    refreshKey={queueRefreshKey}
+                    onQueueChanged={() => void loadHotspots()}
+                  />
+                </div>
+              </div>
 
               {isAdminMode && (
                 <section

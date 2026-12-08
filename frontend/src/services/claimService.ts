@@ -285,6 +285,48 @@ export async function verifyReportClaim(
   })
 }
 
+export interface PosQueueItem {
+  id: string
+  status: 'PENDING' | 'VERIFIED'
+  challengeAnswer: string
+  createdAt: string
+  claimant: { id: string; name: string; nimNip: string | null }
+  report: {
+    id: string
+    title: string
+    category: string
+    publicImgUrl: string | null
+    hasPrivateImage: boolean
+    status: string
+    createdAt: string
+    custodyRoom: {
+      id: string
+      name: string
+      floor: { number: number; building: { name: string } }
+    } | null
+  }
+}
+
+export async function fetchPosClaimQueue(params?: {
+  status?: 'PENDING' | 'VERIFIED'
+  roomId?: string
+}): Promise<PosQueueItem[]> {
+  const qs = new URLSearchParams()
+  if (params?.status) qs.set('status', params.status)
+  if (params?.roomId) qs.set('roomId', params.roomId)
+  const suffix = qs.toString() ? `?${qs.toString()}` : ''
+  const res = await apiJson<{ data: PosQueueItem[] }>(`/claims/pos-queue${suffix}`)
+  return res.data
+}
+
+export async function fetchReportPrivateImageUrl(
+  reportId: string
+): Promise<{ signedUrl: string; expiresInSeconds: number }> {
+  return apiJson<{ signedUrl: string; expiresInSeconds: number }>(
+    `/reports/${encodeURIComponent(reportId)}/private-image`
+  )
+}
+
 export async function verifyHandoverOtp(payload: {
   qrTicketToken?: string
   claimId?: string

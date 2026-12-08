@@ -4,7 +4,7 @@ import { z, ZodError } from 'zod';
 import { ClaimStatus, CustodyStatus, ReportStatus, ReportType, Role } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { redis, REDIS_KEYS } from '../lib/redis';
-import { authenticate, AuthRequest, rateLimit } from '../middlewares/auth.middleware';
+import { authenticate, AuthRequest, authorizeRoles, rateLimit } from '../middlewares/auth.middleware';
 
 const router = Router();
 const OTP_TTL_SEC = 5 * 60; // 5 menit (FR-05.3)
@@ -193,6 +193,87 @@ router.get('/claims/mine', authenticate, async (req: AuthRequest, res: Response)
     return res.status(500).json({ message: 'Gagal memuat daftar klaim Anda' });
   }
 });
+
+// 2b. GET /claims/pos-queue — Antrean klaim aktif barang DITITIPKAN_POS (Khusus Satpam & Admin)
+const posQueueQuerySchema = z.object({
+  status: z.enum(['PENDING', 'VERIFIED']).optional(),
+  roomId: z.string().uuid().optional(),
+});
+
+router.get(
+  '/claims/pos-queue',
+  authenticate,
+  authorizeRoles(Role.SATPAM, Role.ADMIN),
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const parsed = posQueueQuerySchema.safeParse(req.query);
+      if (!parsed.success) {
+        return res.status(400).json({ message: 'Parameter filter antrean pos tidak valid' });
+      }
+
+      const { status, roomId } = parsed.data;
+      const rows = await prisma.claim.findMany({
+        where: {
+          status: status ? (status as ClaimStatus) : { in: [ClaimStatus.PENDING, ClaimStatus.VERIFIED] },
+          report: {
+            type: ReportType.FOUND,
+            custodyStatus: CustodyStatus.DITITIPKAN_POS,
+            status: { not: ReportStatus.SELESAI },
+            ...(roomId ? { custodyRoomId: roomId } : {}),
+          },
+        },
+        orderBy: { createdAt: 'asc' },
+        take: 100,
+        select: {
+          id: true,
+          status: true,
+          challengeAnswer: true,
+          createdAt: true,
+          claimant: {
+            select: { id: true, name: true, nimNip: true },
+          },
+          report: {
+            select: {
+              id: true,
+              title: true,
+              category: true,
+              publicImgUrl: true,
+              privateImgUrl: true,
+              status: true,
+              createdAt: true,
+              custodyRoom: {
+                select: {
+                  id: true,
+                  name: true,
+                  floor: { select: { number: true, building: { select: { name: true } } } },
+                },
+              },
+            },
+          },
+        },
+      });
+
+      const data = rows.map(({ report, ...rest }) => ({
+        ...rest,
+        report: {
+          id: report.id,
+          title: report.title,
+          category: report.category,
+          publicImgUrl: report.publicImgUrl,
+          hasPrivateImage: Boolean(report.privateImgUrl),
+          status: report.status,
+          createdAt: report.createdAt,
+          custodyRoom: report.custodyRoom,
+        },
+      }));
+
+      return res.status(200).json({ data });
+    } catch (error) {
+      console.error('[claims:pos-queue] Error:', error);
+      return res.status(500).json({ message: 'Gagal memuat antrean Pos Satpam' });
+    }
+  }
+);
 
 // 3. GET /reports/:reportId/claims — Daftar klaim masuk (Khusus Penemu pembuat laporan, Satpam, atau Admin)
 router.get(

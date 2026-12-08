@@ -34,6 +34,7 @@ const { redisStore, redisSets, mockPrisma } = vi.hoisted(() => ({
     },
     claim: {
       findFirst: vi.fn(),
+      findMany: vi.fn(),
       findUnique: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
@@ -824,5 +825,42 @@ describe('SukaKetemu API integration tests', () => {
       .set('Cookie', ['skt_sid=sid-satpam-self'])
       .send({ decision: 'APPROVE' });
     expect(selfApproveRes.status).toBe(403);
+
+    // 9. GET /claims/pos-queue blocks USER (403) and returns queue for SATPAM (200)
+    const userQueueRes = await request(app)
+      .get('/sukaketemu/api/claims/pos-queue')
+      .set('Cookie', [`skt_sid=${sid}`]);
+    expect(userQueueRes.status).toBe(403);
+
+    mockPrisma.claim.findMany.mockResolvedValueOnce([
+      {
+        id: 'claim-q-1',
+        status: ClaimStatus.PENDING,
+        challengeAnswer: 'Ada stiker FST di tutup botol',
+        createdAt: new Date(),
+        claimant: { id: 'u-1', name: 'Budi Santoso', nimNip: '23106050011' },
+        report: {
+          id: 'rep-q-1',
+          title: 'Botol Minum Hijau',
+          category: ItemCategory.BOTOL_MINUM,
+          publicImgUrl: 'https://supabase.test/public/botol.webp',
+          privateImgUrl: 'originals/botol.webp',
+          status: ReportStatus.IN_VERIFICATION,
+          createdAt: new Date(),
+          custodyRoom: {
+            id: 'pos-1',
+            name: 'Pos Satpam Utama',
+            floor: { number: 1, building: { name: 'Gedung FST' } },
+          },
+        },
+      },
+    ]);
+    const satpamQueueRes = await request(app)
+      .get('/sukaketemu/api/claims/pos-queue')
+      .set('Cookie', ['skt_sid=sid-satpam-self']);
+    expect(satpamQueueRes.status).toBe(200);
+    expect(satpamQueueRes.body.data).toHaveLength(1);
+    expect(satpamQueueRes.body.data[0].report.hasPrivateImage).toBe(true);
+    expect(satpamQueueRes.body.data[0].report.privateImgUrl).toBeUndefined();
   });
 });
