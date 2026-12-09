@@ -20,7 +20,7 @@ export interface HierarchyBuilding {
       id: string
       name: string
       isSecurity: boolean
-      qrCodeToken: string
+      qrCodeToken?: string
       latitude?: number | null
       longitude?: number | null
     }[]
@@ -30,7 +30,7 @@ export interface HierarchyBuilding {
 interface SecurityPostApiRow {
   id: string
   name: string
-  qrCodeToken: string
+  qrCodeToken?: string
   latitude?: number | null
   longitude?: number | null
   floor: {
@@ -73,7 +73,7 @@ export async function fetchLocationsHierarchy(): Promise<LocationOption[]> {
         const lantai = `Lantai ${f.number}`
         for (const r of f.rooms) {
           flattened.push({
-            id: r.qrCodeToken,
+            id: r.qrCodeToken ?? r.id,
             roomId: r.id,
             buildingId: b.id,
             gedung: b.name,
@@ -101,14 +101,14 @@ export async function fetchSecurityPosts(): Promise<PosSatpamInfo[]> {
     const mapped: PosSatpamInfo[] = res.data.map((post) => {
       const staticMatch = POS_SATPAM_LIST.find(
         (p) =>
-          p.code.toLowerCase() === post.qrCodeToken.toLowerCase() ||
+          (post.qrCodeToken && p.code.toLowerCase() === post.qrCodeToken.toLowerCase()) ||
           post.name.toLowerCase().includes(p.name.toLowerCase()) ||
           p.name.toLowerCase().includes(post.name.toLowerCase())
       )
       return {
         id: post.id,
         name: post.name,
-        code: post.qrCodeToken,
+        code: post.qrCodeToken ?? post.id,
         location: `Lantai ${post.floor.number}, ${post.floor.building.name}`,
         officer: staticMatch?.officer ?? 'Petugas Pos Satpam',
         shift: staticMatch?.shift ?? 'Shift Operasional',
