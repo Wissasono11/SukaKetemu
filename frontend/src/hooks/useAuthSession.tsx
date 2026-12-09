@@ -282,10 +282,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     const root = document.documentElement
+    const linkId = 'mysuka-cat-tokens'
+    const existing = document.getElementById(linkId)
+
     if (status === 'authenticated' && authSource === 'mysuka') {
       root.setAttribute('data-theme', 'mysuka')
+      if (!existing) {
+        const link = document.createElement('link')
+        link.id = linkId
+        link.rel = 'stylesheet'
+        link.href = '/assets/design/v1/tokens.css'
+        document.head.appendChild(link)
+      }
     } else {
       root.removeAttribute('data-theme')
+      existing?.remove()
     }
   }, [status, authSource])
 
