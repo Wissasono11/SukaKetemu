@@ -109,6 +109,11 @@ export async function findTop5Matches(sourceReportId: string) {
       AND r.status = 'OPEN'
       AND r."vectorStatus" = 'COMPLETED'
       AND r.embedding IS NOT NULL
+      AND (
+        r.category = src.category
+        OR src.category = 'LAINNYA'::"ItemCategory"
+        OR r.category = 'LAINNYA'::"ItemCategory"
+      )
     ORDER BY r.embedding <=> src.embedding ASC
     LIMIT 20
   `;
@@ -118,7 +123,10 @@ export async function findTop5Matches(sourceReportId: string) {
     ? { img: 0.4, txt: 0.3, loc: 0.2, time: 0.1 }
     : { img: 0.0, txt: 0.55, loc: 0.3, time: 0.15 };
 
-  const scored = candidates.map((cand) => {
+  const MIN_COSINE_SIM = 0.35;
+  const relevantCandidates = candidates.filter((cand) => cand.cosineSim >= MIN_COSINE_SIM);
+
+  const scored = relevantCandidates.map((cand) => {
     // Pada ruang vektor gabungan OpenCLIP/SigLIP, cosineSim merepresentasikan kemiripan semantik citra-teks
     const sSemantic = Math.max(0, Math.min(1, cand.cosineSim));
     const sImg = hasPhoto ? sSemantic : 0;
