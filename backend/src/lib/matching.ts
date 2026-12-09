@@ -105,6 +105,7 @@ export async function findTop5Matches(sourceReportId: string) {
     JOIN "Building" bl ON bl.id = fl."buildingId"
     LEFT JOIN "Room" crm ON crm.id = r."custodyRoomId"
     WHERE r.type = ${targetType}::"ReportType"
+      AND r."userId" <> src."userId"
       AND r.status = 'OPEN'
       AND r."vectorStatus" = 'COMPLETED'
       AND r.embedding IS NOT NULL

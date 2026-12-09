@@ -470,7 +470,18 @@ router.post(
     let processed = 0;
     for (const item of pendingReports) {
       const textForAi = `${item.category} ${item.title} ${item.description ?? ''}`.trim();
-      const aiResult = await requestMultimodalEmbedding({ text: textForAi });
+      let imageBase64: string | undefined;
+      if (item.publicImgUrl && /^https?:\/\//.test(item.publicImgUrl)) {
+        try {
+          const imgRes = await fetch(item.publicImgUrl, { signal: AbortSignal.timeout(3000) });
+          if (imgRes.ok) {
+            imageBase64 = Buffer.from(await imgRes.arrayBuffer()).toString('base64');
+          }
+        } catch {
+          // Fallback ke teks saja jika gagal mengunduh gambar
+        }
+      }
+      const aiResult = await requestMultimodalEmbedding({ text: textForAi, imageBase64 });
       if (aiResult) {
         await saveReportEmbedding(item.id, aiResult.embedding);
         processed++;
@@ -549,9 +560,17 @@ router.get('/:id', optionalAuthenticate, async (req: AuthRequest, res: Response)
 });
 
 // 6. GET /reports/:id/matches — Rekomendasi Top-5 Matches (Khusus Pembuat Laporan / Satpam / Admin)
-router.get('/:id/matches', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const reportId = String(req.params.id || '');
+router.get(
+  '/:id/matches',
+  authenticate,
+  rateLimit({ bucket: 'report_matches', max: 30, windowSec: 60 }),
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const idParsed = z.string().uuid().safeParse(req.params.id);
+      if (!idParsed.success) {
+        return res.status(400).json({ message: 'ID laporan tidak valid' });
+      }
+      const reportId = idParsed.data;
     const report = await prisma.report.findUnique({
       where: { id: reportId },
       select: { id: true, userId: true },
@@ -573,14 +592,15 @@ router.get('/:id/matches', authenticate, async (req: AuthRequest, res: Response)
       });
     }
 
-    const matches = await findTop5Matches(reportId);
-    return res.status(200).json({ data: matches });
-  } catch {
-    return res.status(500).json({
-      message: 'Gagal memuat rekomendasi kecocokan barang',
-    });
+      const matches = await findTop5Matches(reportId);
+      return res.status(200).json({ data: matches });
+    } catch {
+      return res.status(500).json({
+        message: 'Gagal memuat rekomendasi kecocokan barang',
+      });
+    }
   }
-});
+);
 
 // 7. GET /reports/:id/private-image — Signed URL Foto Asli (Berotorisasi UU PDP)
 router.get(

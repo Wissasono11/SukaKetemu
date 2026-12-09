@@ -266,7 +266,8 @@ demo = gr.Interface(
     description="Uji model CLIP ONNX (512 dimensi). Endpoint API aktif di POST /embed dan GET /health.",
 )
 
-app = gr.mount_gradio_app(app, demo, path="/")
+if os.getenv("ENABLE_GRADIO_UI", "0") == "1":
+    app = gr.mount_gradio_app(app, demo, path="/")
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=7860)
