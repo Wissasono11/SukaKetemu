@@ -54,10 +54,29 @@ export const LocationPickerBox: React.FC<LocationPickerBoxProps> = ({
     const current = locations.find(
       (l) => l.gedung === gedung && l.lantai === lantai && l.ruangan === ruangan
     )
-    if (current?.roomId) {
-      onRoomIdChange?.(current.roomId)
+    if (current) {
+      if (current.roomId) onRoomIdChange?.(current.roomId)
+      return
     }
-  }, [locations, gedung, lantai, ruangan, onRoomIdChange])
+    const fallback =
+      (isFound ? locations.find((l) => l.isSecurity) : undefined) ?? locations[0]
+    if (fallback) {
+      onGedungChange(fallback.gedung)
+      onLantaiChange(fallback.lantai)
+      onRuanganChange(fallback.ruangan)
+      onRoomIdChange?.(fallback.roomId)
+    }
+  }, [
+    locations,
+    gedung,
+    lantai,
+    ruangan,
+    isFound,
+    onGedungChange,
+    onLantaiChange,
+    onRuanganChange,
+    onRoomIdChange,
+  ])
 
   const gedungOptions = [...new Set(locations.map((l) => l.gedung))]
   const lantaiOptions = [...new Set(locations.filter((l) => l.gedung === gedung).map((l) => l.lantai))]
@@ -107,7 +126,7 @@ export const LocationPickerBox: React.FC<LocationPickerBoxProps> = ({
       onQrCheckpointChange?.(location.id)
       setShowQrScanner(false)
 
-      setScanNotice(`${location.ruangan} (${location.id}), ${location.gedung}, ${location.lantai}`)
+      setScanNotice(`${location.ruangan}, ${location.gedung}, ${location.lantai}`)
       window.clearTimeout(noticeTimer.current)
       noticeTimer.current = window.setTimeout(() => setScanNotice(''), 3500)
     },
@@ -162,18 +181,18 @@ export const LocationPickerBox: React.FC<LocationPickerBoxProps> = ({
       )}
 
       {showLocationPicker && (
-        <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 mt-1">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 mt-1">
           {[
             { label: 'Gedung', val: gedung, set: handleGedungChange, list: gedungOptions },
             { label: 'Lantai', val: lantai, set: handleLantaiChange, list: lantaiOptions },
             { label: 'Ruangan', val: ruangan, set: handleRuanganChange, list: ruanganOptions },
           ].map(({ label, val, set, list }) => (
-            <div key={label} className="flex flex-col">
+            <div key={label} className="flex flex-col min-w-0">
               <label className="text-[10px] font-bold text-[#44574B] mb-1">{label}</label>
               <select
                 value={val}
                 onChange={(e) => set(e.target.value)}
-                className="bg-white text-xs font-semibold rounded-lg p-1.5 border border-slate-200"
+                className="w-full truncate bg-white text-xs font-semibold rounded-lg p-1.5 border border-slate-200"
               >
                 {list.map((opt) => (
                   <option key={opt} value={opt}>

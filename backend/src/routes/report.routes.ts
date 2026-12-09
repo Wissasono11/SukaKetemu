@@ -315,7 +315,7 @@ router.post(
 );
 
 // 2. GET /reports — Katalog Publik & Filter Lokasi (FR-01.3 & Location Discovery)
-router.get('/', async (req, res: Response) => {
+router.get('/', optionalAuthenticate, async (req: AuthRequest, res: Response) => {
   try {
     const queryParsed = listReportsQuerySchema.safeParse(req.query);
     if (!queryParsed.success) {
@@ -328,10 +328,21 @@ router.get('/', async (req, res: Response) => {
     const { type, category, status, custodyStatus, buildingId, q, limit, offset } =
       queryParsed.data;
 
+    if (
+      type === ReportType.LOST &&
+      req.user?.role !== Role.SATPAM &&
+      req.user?.role !== Role.ADMIN
+    ) {
+      return res.status(403).json({
+        error: 'access_denied',
+        message: 'Hanya Satpam dan Admin yang dapat melihat daftar laporan kehilangan',
+      });
+    }
+
     const where = {
       ...(type ? { type } : {}),
       ...(category ? { category } : {}),
-      ...(status ? { status } : {}),
+      status: status ?? { not: ReportStatus.SELESAI },
       ...(custodyStatus ? { custodyStatus } : {}),
       ...(buildingId ? { room: { floor: { buildingId } } } : {}),
       ...(q

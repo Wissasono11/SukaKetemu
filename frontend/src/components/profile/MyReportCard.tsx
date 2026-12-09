@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { sileo } from 'sileo'
-import { Check, CheckCircle2, ChevronDown, ChevronUp, MapPin, Pencil, Shield, Trash2, X } from 'lucide-react'
+import { Check, CheckCircle2, ChevronDown, ChevronUp, MapPin, Package, Pencil, Shield, Trash2, X } from 'lucide-react'
 import type { UserReportItem } from '../../types/lostFound'
 import {
   fetchReportClaims,
@@ -127,7 +127,7 @@ export const MyReportCard: React.FC<MyReportCardProps> = ({
               className="w-full h-full object-cover"
             />
           ) : (
-            <span className="text-[11px] font-bold text-[#44574B]">TEKS</span>
+            <Package className="w-5 h-5 text-slate-400" aria-hidden="true" />
           )}
         </div>
 

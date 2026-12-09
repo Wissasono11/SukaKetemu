@@ -9,6 +9,7 @@ export function useLostFoundFilter(items: LostFoundItem[], posList: PosSatpamInf
   const [searchQuery, setSearchQueryState] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const timerRef = useRef<number | null>(null)
+  const requestSeqRef = useRef(0)
 
   useEffect(() => {
     return () => {
@@ -17,10 +18,13 @@ export function useLostFoundFilter(items: LostFoundItem[], posList: PosSatpamInf
   }, [])
 
   const triggerLoading = useCallback((durationMs = 280) => {
+    const seq = ++requestSeqRef.current
     setIsLoading(true)
     if (timerRef.current) window.clearTimeout(timerRef.current)
     timerRef.current = window.setTimeout(() => {
-      setIsLoading(false)
+      if (seq === requestSeqRef.current) {
+        setIsLoading(false)
+      }
       timerRef.current = null
     }, durationMs)
   }, [])

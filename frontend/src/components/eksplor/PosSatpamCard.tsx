@@ -48,9 +48,6 @@ export const PosSatpamCard: React.FC<PosSatpamCardProps> = ({
             <h4 className="text-xs font-bold text-[#14261B] leading-tight">
               {pos.name}
             </h4>
-            <span className="text-[11px] text-slate-500 mt-0.5">
-              Kode Pos: <span className="font-mono font-medium text-slate-700">{pos.code}</span>
-            </span>
           </div>
         </div>
 

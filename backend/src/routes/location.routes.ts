@@ -3,14 +3,15 @@ import { z, ZodError } from 'zod';
 import { randomUUID } from 'crypto';
 import { Prisma, Role } from '@prisma/client';
 import { prisma } from '../lib/prisma';
-import { authenticate, authorizeRoles, rateLimit } from '../middlewares/auth.middleware';
+import { authenticate, AuthRequest, authorizeRoles, optionalAuthenticate, rateLimit } from '../middlewares/auth.middleware';
 
 const router = Router();
 
 // 1. GET /locations/hierarchy
 // Mengambil pohon hierarki Gedung -> Lantai -> Ruangan / Pos Satpam (FR-03.2)
-router.get('/hierarchy', async (_req: Request, res: Response) => {
+router.get('/hierarchy', optionalAuthenticate, async (req: AuthRequest, res: Response) => {
   try {
+    const isStaff = req.user?.role === Role.SATPAM || req.user?.role === Role.ADMIN;
     const buildings = await prisma.building.findMany({
       orderBy: { code: 'asc' },
       include: {
@@ -23,7 +24,7 @@ router.get('/hierarchy', async (_req: Request, res: Response) => {
                 id: true,
                 name: true,
                 isSecurity: true,
-                qrCodeToken: true,
+                ...(isStaff ? { qrCodeToken: true } : {}),
                 latitude: true,
                 longitude: true,
               },
@@ -52,7 +53,6 @@ router.get('/security-posts', async (_req: Request, res: Response) => {
       select: {
         id: true,
         name: true,
-        qrCodeToken: true,
         latitude: true,
         longitude: true,
         floor: {

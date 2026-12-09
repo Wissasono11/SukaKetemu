@@ -26,6 +26,7 @@ export interface LostFoundItem {
   isPrivacySensitive?: boolean
   privacyReason?: string
   secretFeatureQuestion?: string | null
+  status?: string
 }
 
 export type DateRangeOption = 'all' | 'today' | '3days' | '7days' | '30days'

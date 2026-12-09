@@ -80,7 +80,7 @@ const FilterModalContent: React.FC<FilterModalProps> = ({
     ...posList.map((pos) => ({
       id: pos.id,
       name: pos.name,
-      detail: `${pos.code} • ${pos.location.split(',')[0]}`,
+      detail: pos.location.split(',')[0],
       icon: Shield,
     })),
     { id: 'dibawa_penemu', name: 'Masih Dibawa Penemu', detail: 'Belum diserahkan ke pos satpam', icon: User },
@@ -94,7 +94,7 @@ const FilterModalContent: React.FC<FilterModalProps> = ({
   return (
     <div
       onMouseDown={handleBackdropMouseDown}
-      className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-label="Filter Pencarian"

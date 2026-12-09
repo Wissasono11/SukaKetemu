@@ -9,7 +9,7 @@ export const ProfileHelpCard: React.FC = () => {
     >
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="font-bold text-[#14261B]">Pos Satpam Utama FST</h3>
-        <span className="text-[11px] font-medium text-[#44574B]">Siaga 24 Jam</span>
+        <span className="text-[11px] font-medium text-[#44574B]">07.00 - 21.00 WIB</span>
       </div>
 
       <p className="text-[11px] text-[#44574B] leading-relaxed">

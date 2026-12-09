@@ -217,7 +217,9 @@ export async function submitReport(payload: CreateReportPayload): Promise<Report
 export async function fetchPublicReports(): Promise<LostFoundItem[]> {
   try {
     const res = await apiJson<{ data: BackendReportRow[] }>('/reports?type=FOUND&limit=50')
-    return res.data.map((r) => {
+    return res.data
+      .filter((r) => r.status !== 'SELESAI')
+      .map((r) => {
       const cat = mapBackendCategory(r.category)
       const isPos = r.custodyStatus !== 'DIBAWA_PENEMU'
       const locSummary = isPos && r.custodyRoom

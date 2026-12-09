@@ -124,7 +124,7 @@ const CekKlaimModalContent: React.FC<CekKlaimModalProps> = ({
   return (
     <div
       onMouseDown={handleBackdropMouseDown}
-      className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-label="Tiket & Status Klaim"
@@ -213,7 +213,7 @@ const CekKlaimModalContent: React.FC<CekKlaimModalProps> = ({
         {cancelModalTicketId && (
           <div
             onMouseDown={handleCancelBackdrop}
-            className="fixed inset-0 z-60 bg-black/50 flex items-center justify-center p-4"
+            className="fixed inset-0 z-60 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"
             aria-labelledby="cek-klaim-cancel-title"

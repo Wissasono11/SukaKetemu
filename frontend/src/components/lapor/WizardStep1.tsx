@@ -50,6 +50,10 @@ export const WizardStep1: React.FC<WizardStep1Props> = ({
   const [stepError, setStepError] = useState<string | null>(null)
 
   const handleNextStep = () => {
+    if (!isFound && !timeLost.trim()) {
+      setStepError('Perkiraan waktu terakhir membawa barang wajib diisi.')
+      return
+    }
     if (isFound && !photoUrl) {
       setStepError('Unggah atau pilih foto barang temuan terlebih dahulu.')
       return
@@ -71,7 +75,10 @@ export const WizardStep1: React.FC<WizardStep1Props> = ({
             id="time-lost"
             type="datetime-local"
             value={timeLost}
-            onChange={(e) => onTimeLostChange(e.target.value)}
+            onChange={(e) => {
+              setStepError(null)
+              onTimeLostChange(e.target.value)
+            }}
             className="w-full bg-slate-50 text-[#14261B] rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#155E38]/20 border border-slate-200"
           />
         </div>

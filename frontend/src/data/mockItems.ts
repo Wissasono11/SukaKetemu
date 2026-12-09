@@ -543,6 +543,10 @@ export function filterLostFoundItems(
   const now = Date.now()
 
   return items.filter((item) => {
+    if (item.status === 'selesai' || item.status === 'SELESAI') {
+      return false
+    }
+
     if (q) {
       const match =
         item.title.toLowerCase().includes(q) ||

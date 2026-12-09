@@ -14,6 +14,7 @@ import { prisma } from '../lib/prisma';
 import { redis, REDIS_KEYS } from '../lib/redis';
 import { authenticate, AuthRequest, authorizeRoles, rateLimit } from '../middlewares/auth.middleware';
 import { decryptSecretFeature } from '../utils/encryption';
+import { maskReporterName } from '../utils/privacy';
 
 const router = Router();
 const OTP_TTL_SEC = 5 * 60; // 5 menit (FR-05.3)
@@ -417,10 +418,8 @@ router.get(
         return res.status(404).json({ message: 'Laporan tidak ditemukan' });
       }
 
-      const isAuthorized =
-        report.userId === req.user!.userId ||
-        req.user!.role === Role.SATPAM ||
-        req.user!.role === Role.ADMIN;
+      const isStaff = req.user!.role === Role.SATPAM || req.user!.role === Role.ADMIN;
+      const isAuthorized = report.userId === req.user!.userId || isStaff;
 
       if (!isAuthorized) {
         return res.status(403).json({
@@ -447,6 +446,9 @@ router.get(
       const claimsWithMatch = await Promise.all(
         claims.map(async (c) => ({
           ...c,
+          claimant: isStaff
+            ? c.claimant
+            : { id: c.claimant.id, name: maskReporterName(c.claimant.name), nimNip: null },
           secretFeatureMatch: await computeSecretFeatureMatch(
             c.claimant.id,
             report.category,

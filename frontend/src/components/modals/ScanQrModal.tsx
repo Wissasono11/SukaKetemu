@@ -353,7 +353,7 @@ export const ScanQrModal: React.FC<ScanQrModalProps> = ({
                       </div>
                     </div>
                     <span className="text-xs font-bold text-[#155E38] bg-white px-2.5 py-0.5 rounded-full border border-slate-200 shrink-0">
-                      {pos.code}
+                      Pilih
                     </span>
                   </button>
                 ))}
@@ -365,7 +365,7 @@ export const ScanQrModal: React.FC<ScanQrModalProps> = ({
             <div className="flex flex-col gap-4 animate-in fade-in zoom-in-95 duration-200">
               <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#E4F1E8] border border-[#155E38]/20 text-[#0F4A2C]">
                 <CheckCircle2 className="w-4 h-4 text-[#155E38] flex-shrink-0" />
-                <span className="text-xs font-bold">QR Checkpoint Terverifikasi Resmi ({scannedPos.code})</span>
+                <span className="text-xs font-bold">QR Checkpoint Terverifikasi Resmi</span>
               </div>
 
               {/* Pos Details */}
