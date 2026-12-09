@@ -175,6 +175,24 @@ export const LocationsManagerPanel: React.FC<LocationsManagerPanelProps> = ({
   // QR Sticker modal
   const [stickerRoom, setStickerRoom] = useState<SelectedStickerRoom | null>(null)
   const [batchStickers, setBatchStickers] = useState<BatchStickerState | null>(null)
+  const [batchFloorFilter, setBatchFloorFilter] = useState<number | 'ALL'>('ALL')
+  const [batchOnlySecurity, setBatchOnlySecurity] = useState(false)
+
+  const batchFloorNumbers = useMemo(() => {
+    if (!batchStickers) return []
+    return Array.from(new Set(batchStickers.rooms.map((r) => r.floorNumber))).sort(
+      (a, b) => a - b
+    )
+  }, [batchStickers])
+
+  const filteredBatchRooms = useMemo(() => {
+    if (!batchStickers) return []
+    return batchStickers.rooms.filter((room) => {
+      if (batchFloorFilter !== 'ALL' && room.floorNumber !== batchFloorFilter) return false
+      if (batchOnlySecurity && !room.isSecurity) return false
+      return true
+    })
+  }, [batchStickers, batchFloorFilter, batchOnlySecurity])
   const qrWrapperRef = useRef<HTMLDivElement>(null)
   const { copy } = useCopyToClipboard()
   const { containerRef, handleBackdropMouseDown } = useDialogA11y(
@@ -694,17 +712,19 @@ export const LocationsManagerPanel: React.FC<LocationsManagerPanelProps> = ({
                   <button
                     type="button"
                     disabled={buildingRooms.length === 0}
-                    onClick={() =>
+                    onClick={() => {
+                      setBatchFloorFilter('ALL')
+                      setBatchOnlySecurity(false)
                       setBatchStickers({
                         title: `${building.code} — ${building.name}`,
-                        subtitle: `${building.floors.length} lantai · ${buildingRooms.length} ruangan`,
+                        subtitle: `${building.floors.length} lantai · ${buildingRooms.length} titik`,
                         rooms: buildingRooms,
                       })
-                    }
-                    className="min-h-[44px] px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#14261B] inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                    }}
+                    className="min-h-[44px] px-3.5 py-1.5 rounded-xl border border-[#155E38]/30 bg-[#E4F1E8] hover:bg-[#D5E9DC] text-xs font-bold text-[#0F4A2C] inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] disabled:opacity-40 disabled:cursor-not-allowed shrink-0 tabular-nums"
                   >
                     <Printer className="w-3.5 h-3.5 text-[#155E38]" aria-hidden="true" />
-                    <span>Cetak QR</span>
+                    <span>Cetak Stiker ({buildingRooms.length})</span>
                   </button>
                 </div>
 
@@ -714,32 +734,13 @@ export const LocationsManagerPanel: React.FC<LocationsManagerPanelProps> = ({
                   <div className="flex flex-col gap-3">
                     {building.floors.map((floor) => (
                       <div key={floor.id} className="flex flex-col gap-2">
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center justify-between gap-2 pt-1">
                           <span className="text-xs font-bold text-[#44574B] uppercase tracking-wider">
                             Lantai {floor.number}
                           </span>
-                          <button
-                            type="button"
-                            disabled={floor.rooms.length === 0}
-                            onClick={() =>
-                              setBatchStickers({
-                                title: `${building.code} — Lantai ${floor.number}`,
-                                subtitle: `${building.name} · ${floor.rooms.length} ruangan`,
-                                rooms: floor.rooms.map((room) => ({
-                                  buildingCode: building.code,
-                                  buildingName: building.name,
-                                  floorNumber: floor.number,
-                                  roomName: room.name,
-                                  isSecurity: room.isSecurity,
-                                  qrCodeToken: room.qrCodeToken,
-                                })),
-                              })
-                            }
-                            className="min-h-[44px] px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#14261B] inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38] disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
-                          >
-                            <Printer className="w-3.5 h-3.5 text-[#155E38]" aria-hidden="true" />
-                            <span>Cetak QR</span>
-                          </button>
+                          <span className="text-xs text-[#44574B] tabular-nums">
+                            {floor.rooms.length} titik
+                          </span>
                         </div>
                       {floor.rooms.length === 0 ? (
                         <p className="text-xs text-[#44574B]">Belum ada ruangan.</p>
@@ -1126,11 +1127,61 @@ export const LocationsManagerPanel: React.FC<LocationsManagerPanelProps> = ({
                 </button>
               </div>
 
-              <div className="overflow-y-auto pr-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {batchStickers.rooms.map((room) => (
-                  <BatchStickerCard key={room.qrCodeToken} room={room} />
+              {/* Filter Lantai & Pos Satpam sebelum Cetak */}
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  aria-pressed={batchFloorFilter === 'ALL'}
+                  onClick={() => setBatchFloorFilter('ALL')}
+                  className={`min-h-[44px] px-3 py-1.5 rounded-full text-xs font-bold border transition-colors ${
+                    batchFloorFilter === 'ALL'
+                      ? 'bg-[#155E38] border-[#155E38] text-white'
+                      : 'bg-slate-50 border-slate-200 text-[#44574B] hover:bg-white'
+                  }`}
+                >
+                  Semua Lantai ({batchStickers.rooms.length})
+                </button>
+                {batchFloorNumbers.map((num) => (
+                  <button
+                    key={num}
+                    type="button"
+                    aria-pressed={batchFloorFilter === num}
+                    onClick={() => setBatchFloorFilter(num)}
+                    className={`min-h-[44px] px-3 py-1.5 rounded-full text-xs font-bold border transition-colors ${
+                      batchFloorFilter === num
+                        ? 'bg-[#155E38] border-[#155E38] text-white'
+                        : 'bg-slate-50 border-slate-200 text-[#44574B] hover:bg-white'
+                    }`}
+                  >
+                    Lantai {num}
+                  </button>
                 ))}
+                <button
+                  type="button"
+                  aria-pressed={batchOnlySecurity}
+                  onClick={() => setBatchOnlySecurity((prev) => !prev)}
+                  className={`min-h-[44px] px-3 py-1.5 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors ${
+                    batchOnlySecurity
+                      ? 'bg-[#E4F1E8] border-[#155E38]/40 text-[#0F4A2C]'
+                      : 'bg-white border-slate-200 text-[#44574B] hover:bg-slate-50'
+                  }`}
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#155E38]" aria-hidden="true" />
+                  <span>Hanya Pos Satpam</span>
+                </button>
               </div>
+
+              {filteredBatchRooms.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center text-xs text-[#44574B]">
+                  Tidak ada stiker yang cocok dengan filter ini.
+                </div>
+              ) : (
+                <div className="overflow-y-auto pr-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {filteredBatchRooms.map((room) => (
+                    <BatchStickerCard key={room.qrCodeToken} room={room} />
+                  ))}
+                </div>
+              )}
 
               <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2 pt-3 border-t border-slate-100 shrink-0">
                 <button
@@ -1142,11 +1193,12 @@ export const LocationsManagerPanel: React.FC<LocationsManagerPanelProps> = ({
                 </button>
                 <button
                   type="button"
+                  disabled={filteredBatchRooms.length === 0}
                   onClick={() => window.print()}
-                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] text-xs font-bold text-white inline-flex items-center justify-center gap-1.5"
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[#155E38] hover:bg-[#0F4A2C] text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
                 >
                   <Printer className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Cetak Semua ({batchStickers.rooms.length})</span>
+                  <span>Cetak ({filteredBatchRooms.length} Stiker)</span>
                 </button>
               </div>
             </div>
@@ -1166,7 +1218,7 @@ export const LocationsManagerPanel: React.FC<LocationsManagerPanelProps> = ({
                   }
                 `}</style>
                 <div className="qr-batch-print-portal hidden print:grid print:grid-cols-2 print:gap-3">
-                  {batchStickers.rooms.map((room) => (
+                  {filteredBatchRooms.map((room) => (
                     <BatchStickerCard key={room.qrCodeToken} room={room} />
                   ))}
                 </div>
