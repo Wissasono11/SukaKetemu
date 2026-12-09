@@ -19,10 +19,16 @@ export async function requestMultimodalEmbedding(
   payload: EmbeddingRequest
 ): Promise<EmbeddingResponse | null> {
   const baseUrl = process.env.AI_SERVICE_URL;
+  const apiKey = process.env.AI_SERVICE_API_KEY;
   const timeoutMs = Number(process.env.AI_TIMEOUT_MS || 6000);
 
   if (!baseUrl) {
     console.warn('AI_SERVICE_URL belum dikonfigurasi; fallback ke PENDING_VECTOR');
+    return null;
+  }
+
+  if (!apiKey) {
+    console.warn('AI_SERVICE_API_KEY belum dikonfigurasi; fallback ke PENDING_VECTOR');
     return null;
   }
 
@@ -31,6 +37,7 @@ export async function requestMultimodalEmbedding(
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'X-API-Key': apiKey,
         // Sengaja tidak menyertakan cookie/token SSO sesuai aturan isolasi layanan
       },
       body: JSON.stringify({
