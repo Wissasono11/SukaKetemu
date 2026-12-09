@@ -280,6 +280,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     []
   )
 
+  useEffect(() => {
+    const root = document.documentElement
+    if (status === 'authenticated' && authSource === 'mysuka') {
+      root.setAttribute('data-theme', 'mysuka')
+    } else {
+      root.removeAttribute('data-theme')
+    }
+  }, [status, authSource])
+
   const refreshSession = useCallback(async () => {
     const result = await fetchBootstrapSession()
     await applySessionResult(result)

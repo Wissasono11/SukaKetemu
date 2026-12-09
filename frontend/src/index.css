@@ -151,3 +151,38 @@
     height: fit-content;
   }
 }
+
+/* Context-Aware Theming (CAT): aktif hanya saat auth_source === "mysuka" */
+[data-theme="mysuka"] {
+  --ms-navbar-offset: var(--ms-navbar-height, 64px);
+  --background: var(--ms-color-background, #F8FAFC);
+  --foreground: var(--ms-color-text, #14261B);
+  --card: var(--ms-color-surface, #FFFFFF);
+  --card-foreground: var(--ms-color-text, #14261B);
+  --popover: var(--ms-color-surface, #FFFFFF);
+  --popover-foreground: var(--ms-color-text, #14261B);
+  --primary: var(--ms-color-primary, #155E38);
+  --primary-foreground: var(--ms-color-text-on-primary, #FFFFFF);
+  --secondary: var(--ms-color-primary-soft, #E4F1E8);
+  --secondary-foreground: var(--ms-color-text, #14261B);
+  --muted: var(--ms-color-background, #F8FAFC);
+  --muted-foreground: var(--ms-color-text-muted, #44574B);
+  --border: var(--ms-color-border, #DCE7E0);
+  --input: var(--ms-color-border-control, #769080);
+  --ring: var(--ms-color-focus, #1C5DA8);
+  --destructive: var(--ms-color-danger, #B3261E);
+  --radius: var(--ms-radius-md, 10px);
+}
+
+[data-theme="mysuka"] body {
+  background-color: var(--ms-color-background, #F8FAFC);
+  color: var(--ms-color-text, #14261B);
+  font-family: var(--ms-font, 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif);
+  padding-top: var(--ms-navbar-offset);
+}
+
+@media (max-width: 767px) {
+  [data-theme="mysuka"] {
+    --ms-navbar-offset: var(--ms-navbar-height, 56px);
+  }
+}

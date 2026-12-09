@@ -122,10 +122,46 @@ function StaffRoute({ mode }: { mode: 'admin' | 'satpam' }) {
   )
 }
 
+declare module 'react' {
+  namespace JSX {
+    interface IntrinsicElements {
+      'superapp-navbar': React.DetailedHTMLProps<
+        React.HTMLAttributes<HTMLElement> & {
+          'active-app'?: string
+          'auth-source'?: 'mysuka' | 'local'
+        },
+        HTMLElement
+      >
+    }
+  }
+}
+
+function MysukaShellNavbar() {
+  const { status, authSource } = useAuthSession()
+  const isMysuka = status === 'authenticated' && authSource === 'mysuka'
+
+  useEffect(() => {
+    if (!isMysuka) return
+    const src = '/assets/superapp-navbar.js'
+    if (document.querySelector(`script[src="${src}"]`)) return
+    const script = document.createElement('script')
+    script.type = 'module'
+    script.src = src
+    script.async = true
+    document.head.appendChild(script)
+  }, [isMysuka])
+
+  if (!isMysuka) {
+    return null
+  }
+  return <superapp-navbar active-app="sukaketemu" auth-source="mysuka" />
+}
+
 function App() {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <AuthProvider>
+        <MysukaShellNavbar />
         <Toaster
           position="top-center"
           offset={{ top: 12 }}
