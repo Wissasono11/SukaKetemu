@@ -97,7 +97,7 @@ export function DesktopSidebar<T extends string = TabId>({
     <>
       <aside
         aria-label="Navigasi Desktop SukaKetemu"
-        className={`hidden lg:flex lg:flex-col lg:shrink-0 lg:sticky lg:top-[var(--ms-navbar-offset,0px)] lg:h-[calc(100vh-var(--ms-navbar-offset,0px))] bg-white border-r border-slate-200 justify-between transition-[width] duration-200 ease-out z-30 ${
+        className={`hidden lg:flex lg:flex-col lg:shrink-0 lg:sticky lg:top-0 lg:h-screen bg-white border-r border-slate-200 justify-between transition-[width] duration-200 ease-out z-30 ${
           isCollapsed ? 'lg:w-[76px]' : 'lg:w-64'
         }`}
       >

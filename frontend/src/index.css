@@ -154,7 +154,6 @@
 
 /* Context-Aware Theming (CAT): aktif hanya saat auth_source === "mysuka" */
 [data-theme="mysuka"] {
-  --ms-navbar-offset: var(--ms-navbar-height, 64px);
   --background: var(--ms-color-background, #F8FAFC);
   --foreground: var(--ms-color-text, #14261B);
   --card: var(--ms-color-surface, #FFFFFF);
@@ -178,11 +177,4 @@
   background-color: var(--ms-color-background, #F8FAFC);
   color: var(--ms-color-text, #14261B);
   font-family: var(--ms-font, 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif);
-  padding-top: var(--ms-navbar-offset);
-}
-
-@media (max-width: 767px) {
-  [data-theme="mysuka"] {
-    --ms-navbar-offset: var(--ms-navbar-height, 56px);
-  }
 }
