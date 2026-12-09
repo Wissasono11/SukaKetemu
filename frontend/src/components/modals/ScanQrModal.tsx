@@ -214,7 +214,7 @@ export const ScanQrModal: React.FC<ScanQrModalProps> = ({
         {isScanning ? (
           <div className="flex flex-col gap-4">
             {/* Viewfinder Box */}
-            <div className="relative w-full aspect-square max-h-60 rounded-2xl bg-slate-950 overflow-hidden flex flex-col items-center justify-center border border-slate-800 shadow-inner">
+            <div className="relative w-full max-w-[300px] sm:max-w-[320px] aspect-square mx-auto rounded-2xl bg-slate-950 overflow-hidden flex flex-col items-center justify-center border border-slate-800 shadow-inner">
               <div
                 id={scannerId}
                 className="w-full h-full [&_video]:w-full [&_video]:h-full [&_video]:object-cover [&_#qr-shaded-region]:!hidden"

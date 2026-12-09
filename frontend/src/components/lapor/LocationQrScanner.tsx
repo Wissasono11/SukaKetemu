@@ -107,11 +107,28 @@ export const LocationQrScanner: React.FC<LocationQrScannerProps> = ({
         </div>
 
         <div
-          className={`rounded-xl overflow-hidden border border-slate-200 bg-slate-950 ${
+          className={`relative w-full max-w-[300px] sm:max-w-[320px] aspect-square mx-auto rounded-2xl overflow-hidden border border-slate-200 bg-slate-950 ${
             cameraHidden ? 'hidden' : 'block'
           }`}
         >
-          <div id={scannerId} className="w-full min-h-[220px]" />
+          <div
+            id={scannerId}
+            className="w-full h-full [&_video]:w-full [&_video]:h-full [&_video]:object-cover [&_#qr-shaded-region]:!hidden"
+          />
+
+          {cameraStatus === 'ready' && (
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <div
+                className="relative w-48 h-48 rounded-2xl border border-white/25"
+                style={{ boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.45)' }}
+              >
+                <div className="absolute -top-0.5 -left-0.5 w-6 h-6 border-t-[2.5px] border-l-[2.5px] border-white rounded-tl-xl" />
+                <div className="absolute -top-0.5 -right-0.5 w-6 h-6 border-t-[2.5px] border-r-[2.5px] border-white rounded-tr-xl" />
+                <div className="absolute -bottom-0.5 -left-0.5 w-6 h-6 border-b-[2.5px] border-l-[2.5px] border-white rounded-bl-xl" />
+                <div className="absolute -bottom-0.5 -right-0.5 w-6 h-6 border-b-[2.5px] border-r-[2.5px] border-white rounded-br-xl" />
+              </div>
+            </div>
+          )}
         </div>
 
         {cameraHidden && (
