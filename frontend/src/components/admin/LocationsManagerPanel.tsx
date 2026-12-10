@@ -240,7 +240,7 @@ export const LocationsManagerPanel: React.FC<LocationsManagerPanelProps> = ({
               if (!q) return true
               return (
                 r.name.toLowerCase().includes(q) ||
-                r.qrCodeToken.toLowerCase().includes(q) ||
+                (r.qrCodeToken ?? '').toLowerCase().includes(q) ||
                 b.name.toLowerCase().includes(q) ||
                 b.code.toLowerCase().includes(q)
               )
@@ -691,7 +691,7 @@ export const LocationsManagerPanel: React.FC<LocationsManagerPanelProps> = ({
                 floorNumber: floor.number,
                 roomName: room.name,
                 isSecurity: room.isSecurity,
-                qrCodeToken: room.qrCodeToken,
+                qrCodeToken: room.qrCodeToken ?? '',
               }))
             )
 
@@ -775,7 +775,7 @@ export const LocationsManagerPanel: React.FC<LocationsManagerPanelProps> = ({
                                       floorNumber: floor.number,
                                       roomName: room.name,
                                       isSecurity: room.isSecurity,
-                                      qrCodeToken: room.qrCodeToken,
+                                      qrCodeToken: room.qrCodeToken ?? '',
                                     })
                                   }
                                   className="min-h-[44px] px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#14261B] inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
