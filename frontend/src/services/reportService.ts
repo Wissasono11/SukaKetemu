@@ -248,7 +248,12 @@ export async function fetchPublicReports(): Promise<LostFoundItem[]> {
 }
 
 function mapReportStatus(r: BackendReportRow): { status: UserReportStatus; label: string } {
-  if (r.status === 'SELESAI') return { status: 'selesai', label: 'Selesai diserahterimakan' }
+  if (r.status === 'SELESAI') {
+    return {
+      status: 'selesai',
+      label: r.type === 'LOST' ? 'Barang telah ditemukan' : 'Telah diserahterimakan',
+    }
+  }
   if (r.status === 'IN_VERIFICATION') return { status: 'cocok_ai', label: 'Dalam verifikasi klaim' }
   if (r.status === 'READY_FOR_HANDOVER') {
     return { status: 'dititipkan', label: 'Siap serah terima' }

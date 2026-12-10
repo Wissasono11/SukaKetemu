@@ -200,8 +200,9 @@ export const MyReportCard: React.FC<MyReportCardProps> = ({
         )}
 
         {item.status === 'selesai' && (
-          <span className="text-[11px] text-[#44574B] font-medium">
-            Selesai diserahterimakan
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#155E38]">
+            <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{isLost ? 'Barang telah ditemukan' : 'Telah diserahterimakan'}</span>
           </span>
         )}
 
