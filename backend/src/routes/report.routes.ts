@@ -1,4 +1,4 @@
-import { Router, Request, Response } from 'express';
+import { Router, Response } from 'express';
 import multer from 'multer';
 import { z, ZodError } from 'zod';
 import {
@@ -30,33 +30,13 @@ import { encryptSecretFeature } from '../utils/encryption';
 import { maskReporterName } from '../utils/privacy';
 import { requestMultimodalEmbedding } from '../lib/ai-client';
 import { findTop5Matches, saveReportEmbedding } from '../lib/matching';
+import {
+  extractPublicStorageKey,
+  handleImageUpload,
+  InvalidUploadError,
+} from '../services/reportUpload.service';
 
 const router = Router();
-
-const ALLOWED_IMAGE_MIME = new Set(['image/jpeg', 'image/png', 'image/webp']);
-
-class InvalidUploadError extends Error {}
-
-// Konfigurasi Multer: simpan di memori dengan batas ketat 1.5 MB (NFR Payload Vercel)
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: {
-    fileSize: 1.5 * 1024 * 1024, // 1.5 MB
-  },
-  fileFilter: (_req, file, cb) => {
-    // Tolak SVG/format lain agar tidak diproses parser XML/raster
-    if (!ALLOWED_IMAGE_MIME.has(file.mimetype)) {
-      return cb(new InvalidUploadError('Format foto harus JPG, PNG, atau WebP'));
-    }
-    cb(null, true);
-  },
-});
-
-function handleImageUpload(req: Request, res: Response): Promise<void> {
-  return new Promise((resolve, reject) => {
-    upload.single('image')(req, res, (err) => (err ? reject(err) : resolve()));
-  });
-}
 
 const createReportSchema = z.object({
   type: z.nativeEnum(ReportType),
@@ -103,23 +83,6 @@ const updateReportSchema = z.object({
   finderContact: z.string().max(50).nullable().optional(),
   status: z.literal(ReportStatus.SELESAI).optional(),
 });
-
-function extractPublicStorageKey(publicImgUrl: string | null): string | null {
-  if (!publicImgUrl) return null;
-  if (!publicImgUrl.startsWith('http://') && !publicImgUrl.startsWith('https://')) {
-    return publicImgUrl;
-  }
-  const bucket = process.env.SUPABASE_PUBLIC_BUCKET;
-  if (bucket) {
-    const marker = `/${bucket}/`;
-    const idx = publicImgUrl.indexOf(marker);
-    if (idx !== -1) {
-      return publicImgUrl.slice(idx + marker.length).split('?')[0] || null;
-    }
-  }
-  const match = publicImgUrl.match(/\/object\/public\/[^/]+\/(.+?)(?:\?.*)?$/);
-  return match?.[1] ?? null;
-}
 
 // 1. POST /reports — Pembuatan Laporan Temuan & Hilang
 router.post(
