@@ -84,6 +84,9 @@ model User {
   // Otorisasi lokal SukaKetemu (TIDAK boleh ditimpa role global My-SUKA)
   role           Role       @default(USER)
   isActive       Boolean    @default(true)
+  assignedRoomId String?
+  assignedRoom   Room?      @relation("AssignedSecurityPost", fields: [assignedRoomId], references: [id], onDelete: SetNull)
+  shiftLabel     String?
 
   reports        Report[]   @relation("UserReports")
   claims         Claim[]    @relation("ClaimantClaims")
@@ -121,8 +124,9 @@ model Room {
   floorId        String
   floor          Floor    @relation(fields: [floorId], references: [id], onDelete: Cascade)
 
-  incidentReports Report[] @relation("IncidentLocation")
-  custodyReports  Report[] @relation("CustodyLocation")
+  incidentReports  Report[] @relation("IncidentLocation")
+  custodyReports   Report[] @relation("CustodyLocation")
+  assignedOfficers User[]   @relation("AssignedSecurityPost")
 }
 
 model Report {

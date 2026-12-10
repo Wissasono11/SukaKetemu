@@ -19,6 +19,7 @@ import {
   type PosQueueItem,
 } from '../../services/claimService'
 import { useDialogA11y } from '../../hooks/useDialogA11y'
+import { useAuthSession } from '../../hooks/useAuthSession'
 
 interface PosQueuePanelProps {
   refreshKey?: number
@@ -42,13 +43,14 @@ export const PosQueuePanel: React.FC<PosQueuePanelProps> = ({
   refreshKey = 0,
   onQueueChanged,
 }) => {
+  const { user } = useAuthSession()
   const [items, setItems] = useState<PosQueueItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [statusFilter, setStatusFilter] = useState<QueueStatusFilter>('ALL')
   const [selectedPosId, setSelectedPosId] = useState<string>(() => {
-    if (typeof window === 'undefined') return 'ALL'
-    return window.localStorage.getItem(POS_FILTER_STORAGE_KEY) || 'ALL'
+    if (typeof window === 'undefined') return user.assignedRoomId || 'ALL'
+    return window.localStorage.getItem(POS_FILTER_STORAGE_KEY) || user.assignedRoomId || 'ALL'
   })
   const [searchQuery, setSearchQuery] = useState('')
 

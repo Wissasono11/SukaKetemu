@@ -64,6 +64,15 @@ router.get('/security-posts', async (_req: Request, res: Response) => {
             },
           },
         },
+        assignedOfficers: {
+          where: { isActive: true, role: Role.SATPAM },
+          orderBy: { name: 'asc' },
+          select: {
+            id: true,
+            name: true,
+            shiftLabel: true,
+          },
+        },
       },
     });
 

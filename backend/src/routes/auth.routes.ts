@@ -393,7 +393,16 @@ router.get('/me', authenticate, async (req: AuthRequest, res: Response) => {
   const [user, session] = await Promise.all([
     prisma.user.findUnique({
       where: { id: req.user!.userId },
-      select: { id: true, mysukaUserId: true, name: true, nimNip: true, photoUrl: true, role: true },
+      select: {
+        id: true,
+        mysukaUserId: true,
+        name: true,
+        nimNip: true,
+        photoUrl: true,
+        role: true,
+        assignedRoomId: true,
+        shiftLabel: true,
+      },
     }),
     redis.get<LocalSession>(REDIS_KEYS.session(req.user!.sid)),
   ]);
@@ -419,6 +428,8 @@ router.get('/me', authenticate, async (req: AuthRequest, res: Response) => {
       nimNip: user.nimNip,
       photoUrl: user.photoUrl,
       role: user.role,
+      assignedRoomId: user.assignedRoomId,
+      shiftLabel: user.shiftLabel,
     },
     authSource: req.user!.authSource, // Frontend memakai ini untuk label tombol Kembali vs Logout
     portalDashboardUrl: `${issuer}/dashboard`,

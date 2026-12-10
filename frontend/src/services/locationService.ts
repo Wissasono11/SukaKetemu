@@ -38,6 +38,11 @@ interface SecurityPostApiRow {
     number: number
     building: { id: string; code: string; name: string }
   }
+  assignedOfficers?: {
+    id: string
+    name: string
+    shiftLabel?: string | null
+  }[]
 }
 
 interface QrLookupResponse {
@@ -105,13 +110,18 @@ export async function fetchSecurityPosts(): Promise<PosSatpamInfo[]> {
           post.name.toLowerCase().includes(p.name.toLowerCase()) ||
           p.name.toLowerCase().includes(post.name.toLowerCase())
       )
+      const officers = post.assignedOfficers ?? []
+      const officerNames = officers.map((o) => o.name).join(', ')
+      const officerShifts = Array.from(
+        new Set(officers.map((o) => o.shiftLabel?.trim()).filter(Boolean))
+      ).join(' / ')
       return {
         id: post.id,
         name: post.name,
         code: post.qrCodeToken ?? post.id,
         location: `Lantai ${post.floor.number}, ${post.floor.building.name}`,
-        officer: staticMatch?.officer ?? 'Petugas Pos Satpam',
-        shift: staticMatch?.shift ?? 'Shift Operasional',
+        officer: officerNames || 'Petugas Pos Satpam',
+        shift: officerShifts || 'Shift Operasional',
         storedItemsCount: staticMatch?.storedItemsCount ?? 0,
         operatingHours: staticMatch?.operatingHours ?? '07.00 - 21.00 WIB',
         lat: post.latitude ?? undefined,

@@ -25,6 +25,8 @@ export interface AuthSessionUser {
   statusLabel: string
   photoUrl?: string | null
   role?: UserRole
+  assignedRoomId?: string | null
+  shiftLabel?: string | null
 }
 
 export interface AuthSessionContextValue {
@@ -47,6 +49,8 @@ interface AuthMeApiResponse {
     nimNip?: string | null
     photoUrl?: string | null
     role?: UserRole
+    assignedRoomId?: string | null
+    shiftLabel?: string | null
   }
   sessionPolicy?: {
     idleTimeoutSec?: number
@@ -94,6 +98,8 @@ function normalizeUser(
     statusLabel,
     photoUrl: raw?.photoUrl ?? null,
     role: raw?.role,
+    assignedRoomId: raw?.assignedRoomId ?? null,
+    shiftLabel: raw?.shiftLabel ?? null,
   }
 }
 

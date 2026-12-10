@@ -8,6 +8,9 @@ export interface StaffAccount {
   email: string
   role: StaffRole
   isActive: boolean
+  assignedRoomId?: string | null
+  shiftLabel?: string | null
+  assignedRoom?: { id: string; name: string } | null
   createdAt: string
   updatedAt: string
 }
@@ -17,6 +20,8 @@ export interface CreateStaffAccountPayload {
   email: string
   role: StaffRole
   password: string
+  assignedRoomId?: string | null
+  shiftLabel?: string | null
 }
 
 export interface UpdateStaffAccountPayload {
@@ -24,6 +29,8 @@ export interface UpdateStaffAccountPayload {
   role?: StaffRole
   isActive?: boolean
   password?: string
+  assignedRoomId?: string | null
+  shiftLabel?: string | null
 }
 
 export async function fetchStaffAccounts(): Promise<StaffAccount[]> {
