@@ -452,16 +452,16 @@ export const StaffLandingPage: React.FC = () => {
       </main>
 
       {/* Section 6: Dark Editorial Footer */}
-      <footer className="bg-[#14261B] text-white pt-16 pb-10 sm:pt-24 sm:pb-12">
+      <footer className="bg-[#14261B] text-white pt-16 pb-10 sm:pt-24 sm:pb-12 overflow-hidden">
         <div className="mx-auto max-w-7xl px-6 sm:px-10">
-          <div className="border-b border-white/15 pb-10 sm:pb-14 text-center">
-            <div className="flex items-center justify-center gap-3">
+          <div className="border-b border-white/15 pb-10 sm:pb-14">
+            <div className="flex items-center gap-3">
               <SukaKetemuLogo className="h-8 w-10" decorative />
               <span className="text-xs font-medium text-white/75">
                 UIN Sunan Kalijaga Yogyakarta
               </span>
             </div>
-            <p className="mt-8 text-center text-[14vw] sm:text-[13vw] lg:text-[148px] font-medium leading-[0.88] tracking-[-0.04em] text-white/20 select-none">
+            <p className="mt-8 text-center text-[15.5vw] sm:text-[15vw] lg:text-[196px] font-medium leading-[0.86] tracking-[-0.04em] text-white/20 select-none">
               SukaKetemu
             </p>
           </div>
