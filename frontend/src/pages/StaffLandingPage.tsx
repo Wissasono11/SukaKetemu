@@ -1,5 +1,5 @@
 import React, { useRef } from 'react'
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { SukaKetemuLogo } from '../components/common/SukaKetemuLogo'
 import { StaffLoginFormCard } from '../components/auth/StaffLoginFormCard'
 import { MYSUKA_DASHBOARD_URL, MYSUKA_SSO_START_URL } from '../config/portal'
@@ -7,7 +7,7 @@ import { MYSUKA_DASHBOARD_URL, MYSUKA_SSO_START_URL } from '../config/portal'
 const HERO_IMAGE =
   'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1920&q=80'
 const BREAK_BANNER_IMAGE =
-  'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1920&q=80'
+  'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=1920&q=80'
 
 const PILLARS = [
   {
@@ -93,15 +93,12 @@ export const StaffLandingPage: React.FC = () => {
         <img
           src={HERO_IMAGE}
           alt="Gedung arsitektur kampus Fakultas Sains dan Teknologi UIN Sunan Kalijaga"
-          className="absolute inset-0 h-full w-full object-cover object-center"
+          fetchPriority="high"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-40"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#14261B]/90 via-[#14261B]/35 to-transparent"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#14261B]/65 to-transparent"
+          className="absolute inset-0 bg-gradient-to-t from-[#14261B]/95 via-[#14261B]/55 to-[#14261B]/45"
         />
 
         {/* Transparent Overlay Nav */}
@@ -141,7 +138,7 @@ export const StaffLandingPage: React.FC = () => {
           <button
             type="button"
             onClick={scrollToLogin}
-            className="inline-flex min-h-[42px] items-center justify-center rounded-none bg-[#155E38] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.08em] text-white transition-colors hover:bg-[#0F4A2C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="inline-flex min-h-[42px] items-center justify-center rounded-none bg-[#155E38] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0F4A2C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             Masuk Petugas
           </button>
@@ -150,7 +147,7 @@ export const StaffLandingPage: React.FC = () => {
         {/* Bottom-left Editorial Intro */}
         <div className="relative z-10 mx-auto w-full max-w-7xl px-6 pb-12 pt-24 sm:px-10 sm:pb-16">
           <div className="max-w-2xl">
-            <p className="mb-4 font-mono text-xs uppercase tracking-[0.16em] text-[#C59B27]">
+            <p className="mb-3 text-xs font-semibold text-[#E4F1E8]">
               FST • UIN Sunan Kalijaga Yogyakarta
             </p>
             <h1 className="text-3xl font-medium leading-[1.15] tracking-[-0.03em] text-white sm:text-5xl">
@@ -158,21 +155,20 @@ export const StaffLandingPage: React.FC = () => {
               mengembalikan barang hilang secara terstruktur.
             </h1>
 
-            <div className="my-7 h-px w-full bg-white/30" />
+            <div className="my-7 h-px w-full bg-white/25" />
 
             <div className="flex flex-wrap items-center gap-5">
               <button
                 type="button"
                 onClick={scrollToLogin}
-                className="inline-flex min-h-[46px] items-center gap-2 rounded-none bg-white px-6 py-3 text-xs font-bold uppercase tracking-[0.08em] text-[#14261B] transition-colors hover:bg-[#E4F1E8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="inline-flex min-h-[46px] items-center rounded-none bg-white px-6 py-3 text-xs font-bold text-[#14261B] transition-colors hover:bg-[#E4F1E8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
-                <span>Masuk Operasional</span>
-                <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
+                Masuk Operasional
               </button>
 
               <a
                 href={MYSUKA_SSO_START_URL}
-                className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-medium text-white/85 underline underline-offset-4 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-medium text-white/90 underline underline-offset-4 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 <span>Civitas? Masuk My-SUKA</span>
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -186,24 +182,10 @@ export const StaffLandingPage: React.FC = () => {
         {/* Section 2: Dark Statement Band */}
         <section id="tentang" className="bg-[#14261B] text-white py-20 sm:py-28">
           <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-6 sm:px-10 lg:grid-cols-12 lg:gap-10">
-            <div className="lg:col-span-4 flex flex-col justify-between gap-8">
-              <div className="flex items-center gap-3">
-                <span
-                  aria-hidden="true"
-                  className="inline-block h-3 w-3 bg-[#C59B27]"
-                />
-                <span className="font-mono text-xs uppercase tracking-[0.16em] text-white/70">
-                  00 / Tentang Sistem
-                </span>
-              </div>
-              <div
-                aria-hidden="true"
-                className="hidden lg:grid grid-cols-2 gap-px w-20 h-20 border border-white/20 p-2"
-              >
-                <div className="bg-[#155E38]" />
-                <div className="border border-white/20" />
-                <div className="border border-white/20" />
-                <div className="bg-white/10" />
+            <div className="lg:col-span-4">
+              <div className="flex items-center gap-2.5">
+                <span aria-hidden="true" className="inline-block h-2.5 w-2.5 bg-[#C59B27]" />
+                <span className="text-xs font-semibold text-white/75">Tentang Sistem</span>
               </div>
             </div>
 
@@ -215,25 +197,19 @@ export const StaffLandingPage: React.FC = () => {
 
               <div className="grid grid-cols-1 gap-6 border border-white/15 bg-white/[0.03] p-6 sm:grid-cols-3 sm:p-8 rounded-none">
                 <div>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#C59B27]">
-                    Cakupan Area
-                  </p>
+                  <p className="text-xs font-semibold text-[#E4F1E8]/80">Cakupan Area</p>
                   <p className="mt-2 text-sm font-medium text-white">
                     Gedung Kuliah, Lab Terpadu &amp; Pos Satpam FST
                   </p>
                 </div>
                 <div className="border-t border-white/15 pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
-                  <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#C59B27]">
-                    Peran Operasional
-                  </p>
+                  <p className="text-xs font-semibold text-[#E4F1E8]/80">Peran Operasional</p>
                   <p className="mt-2 text-sm font-medium text-white">
                     Petugas Pos Satpam &amp; Admin Fakultas
                   </p>
                 </div>
                 <div className="border-t border-white/15 pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
-                  <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#C59B27]">
-                    Standar Serah Terima
-                  </p>
+                  <p className="text-xs font-semibold text-[#E4F1E8]/80">Standar Serah Terima</p>
                   <p className="mt-2 text-sm font-medium text-white">
                     Verifikasi Ciri Khusus, QR &amp; Kode OTP
                   </p>
@@ -247,7 +223,7 @@ export const StaffLandingPage: React.FC = () => {
         <section id="portal-login" className="bg-white py-20 sm:py-28 border-b border-[#E2E8F0]">
           <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-12 px-6 sm:px-10 lg:grid-cols-12 lg:gap-16">
             <div className="lg:col-span-6">
-              <p className="mb-4 font-mono text-xs uppercase tracking-[0.16em] text-[#155E38]">
+              <p className="mb-3 text-xs font-semibold text-[#155E38]">
                 Akses Petugas Terotorisasi
               </p>
               <h2 className="text-5xl font-medium leading-none tracking-[-0.03em] text-[#14261B] lg:text-7xl">
@@ -257,10 +233,10 @@ export const StaffLandingPage: React.FC = () => {
                 Masuk menggunakan akun operasional kampus untuk mengelola inventaris barang temuan,
                 memverifikasi klaim kepemilikan, dan mencatat serah terima di Pos Satpam FST.
               </p>
-              <div className="mt-8 border-l-2 border-[#C59B27] pl-4 text-xs leading-relaxed text-[#44574B]">
+              <p className="mt-8 max-w-md border-t border-[#E2E8F0] pt-4 text-xs leading-relaxed text-[#44574B]">
                 Mahasiswa dan dosen yang ingin melaporkan kehilangan atau melacak barang dapat masuk
                 melalui portal My-SUKA.
-              </div>
+              </p>
             </div>
 
             <div className="lg:col-span-6">
@@ -278,9 +254,7 @@ export const StaffLandingPage: React.FC = () => {
           <div className="mx-auto max-w-7xl px-6 sm:px-10">
             <div className="mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
-                <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#155E38]">
-                  Arsitektur Layanan
-                </p>
+                <p className="text-xs font-semibold text-[#155E38]">Arsitektur Layanan</p>
                 <h2 className="mt-2 text-3xl font-medium tracking-[-0.03em] text-[#14261B] sm:text-5xl">
                   Empat Pilar SukaKetemu
                 </h2>
@@ -300,14 +274,12 @@ export const StaffLandingPage: React.FC = () => {
                   <div className="lg:col-span-5 flex items-baseline gap-6">
                     <span
                       aria-hidden="true"
-                      className="font-mono text-7xl font-light leading-none tracking-tighter text-[#E2E8F0] sm:text-8xl lg:text-[120px]"
+                      className="tabular-nums text-7xl font-light leading-none tracking-tighter text-[#E2E8F0] sm:text-8xl lg:text-[120px]"
                     >
                       {pillar.index}
                     </span>
                     <div>
-                      <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#155E38]">
-                        {pillar.subtitle}
-                      </p>
+                      <p className="text-xs font-semibold text-[#155E38]">{pillar.subtitle}</p>
                       <h3 className="mt-1.5 text-2xl font-medium tracking-[-0.02em] text-[#14261B] sm:text-3xl">
                         {pillar.title}
                       </h3>
@@ -342,18 +314,13 @@ export const StaffLandingPage: React.FC = () => {
           <div className="relative flex min-h-[44vh] items-center justify-center overflow-hidden bg-[#14261B] px-6 py-20 text-center">
             <img
               src={BREAK_BANNER_IMAGE}
-              alt="Lingkungan akademik kampus UIN Sunan Kalijaga"
+              alt="Ruang kerja operasional dan koordinasi kampus"
               loading="lazy"
-              className="absolute inset-0 h-full w-full object-cover opacity-45"
+              className="absolute inset-0 h-full w-full object-cover opacity-35"
             />
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 bg-[#14261B]/65"
-            />
+            <div aria-hidden="true" className="absolute inset-0 bg-[#14261B]/65" />
             <div className="relative z-10 max-w-3xl">
-              <p className="mb-3 font-mono text-xs uppercase tracking-[0.18em] text-[#C59B27]">
-                Prinsip Operasional
-              </p>
+              <p className="mb-3 text-xs font-semibold text-[#E4F1E8]">Prinsip Operasional</p>
               <h2 className="text-3xl font-medium tracking-[-0.03em] text-white sm:text-5xl lg:text-6xl">
                 Amanah di setiap temuan.
               </h2>
@@ -362,9 +329,7 @@ export const StaffLandingPage: React.FC = () => {
 
           <div className="mx-auto max-w-7xl px-6 py-20 sm:px-10 sm:py-24">
             <div className="mb-10">
-              <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#155E38]">
-                Alur Tugas Petugas
-              </p>
+              <p className="text-xs font-semibold text-[#155E38]">Alur Tugas Petugas</p>
               <h3 className="mt-2 text-2xl font-medium tracking-[-0.02em] text-[#14261B] sm:text-4xl">
                 Tiga Tahap Penanganan di Pos
               </h3>
@@ -373,7 +338,7 @@ export const StaffLandingPage: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 border-t border-b border-[#E2E8F0] divide-y md:divide-y-0 md:divide-x divide-[#E2E8F0]">
               {OPERATIONAL_STEPS.map((item) => (
                 <div key={item.step} className="py-8 md:px-8 md:first:pl-0 md:last:pr-0">
-                  <span className="font-mono text-xs font-semibold tracking-[0.14em] text-[#155E38]">
+                  <span className="tabular-nums text-xs font-bold text-[#155E38]">
                     {item.step}
                   </span>
                   <h4 className="mt-3 text-xl font-medium tracking-[-0.02em] text-[#14261B]">
@@ -396,8 +361,8 @@ export const StaffLandingPage: React.FC = () => {
             <div>
               <div className="flex items-center gap-3">
                 <SukaKetemuLogo className="h-8 w-10" decorative />
-                <span className="font-mono text-xs uppercase tracking-[0.16em] text-[#C59B27]">
-                  FST • UIN SUNAN KALIJAGA YOGYAKARTA
+                <span className="text-xs font-medium text-white/75">
+                  FST • UIN Sunan Kalijaga Yogyakarta
                 </span>
               </div>
               <p className="mt-5 text-4xl font-medium tracking-[-0.03em] text-white sm:text-6xl">
@@ -406,14 +371,16 @@ export const StaffLandingPage: React.FC = () => {
             </div>
 
             <div className="max-w-md space-y-3 text-sm text-white/80">
-              <p>Lupa kata sandi petugas? Hubungi Admin FST untuk reset akun.</p>
+              <p>
+                Lupa kata sandi akun Satpam? Hubungi Admin FST untuk reset melalui Dashboard Admin.
+              </p>
               <a
                 href={MYSUKA_DASHBOARD_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.08em] text-[#E4F1E8] underline underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#E4F1E8] underline underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
-                <span>Portal Civitas My-SUKA</span>
+                <span>Masuk Civitas via Portal My-SUKA</span>
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
             </div>
@@ -421,7 +388,7 @@ export const StaffLandingPage: React.FC = () => {
 
           <div className="mt-8 flex flex-col justify-between gap-4 text-xs text-white/60 sm:flex-row">
             <span>Sistem Manajemen Barang Hilang &amp; Temuan Kampus</span>
-            <span className="font-mono">PORTAL OPERASIONAL POS SATPAM &amp; ADMIN</span>
+            <span>Portal Operasional Pos Satpam &amp; Admin</span>
           </div>
         </div>
       </footer>
