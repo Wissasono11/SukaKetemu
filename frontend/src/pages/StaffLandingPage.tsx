@@ -6,11 +6,10 @@ import { useGSAP } from '@gsap/react'
 import { ArrowUpRight, Check, Lock, MapPin, QrCode, ScanSearch, ShieldCheck } from 'lucide-react'
 import { SukaKetemuLogo } from '../components/common/SukaKetemuLogo'
 import { MYSUKA_SSO_START_URL } from '../config/portal'
+import heroSectionImage from '../assets/hero-section.webp'
 
 gsap.registerPlugin(useGSAP, ScrollTrigger)
 
-const HERO_IMAGE =
-  'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1920&q=80'
 const BREAK_BANNER_IMAGE =
   'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=1920&q=80'
 
@@ -249,7 +248,7 @@ export const StaffLandingPage: React.FC = () => {
       {/* Section 1: Full-Bleed Editorial Hero + Transparent Overlay Nav */}
       <header className="relative min-h-[88vh] flex flex-col justify-between overflow-hidden bg-[#14261B]">
         <img
-          src={HERO_IMAGE}
+          src={heroSectionImage}
           alt="Gedung kampus UIN Sunan Kalijaga Yogyakarta"
           fetchPriority="high"
           className="absolute inset-0 h-full w-full object-cover object-center opacity-75"
