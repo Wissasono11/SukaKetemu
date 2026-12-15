@@ -1,12 +1,13 @@
 import React, { useRef } from 'react'
 import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
 import { ArrowUpRight, Check, Lock, MapPin, QrCode, ScanSearch, ShieldCheck } from 'lucide-react'
 import { SukaKetemuLogo } from '../components/common/SukaKetemuLogo'
 import { StaffLoginFormCard } from '../components/auth/StaffLoginFormCard'
 import { MYSUKA_SSO_START_URL } from '../config/portal'
 
-gsap.registerPlugin(useGSAP)
+gsap.registerPlugin(useGSAP, ScrollTrigger)
 
 const HERO_IMAGE =
   'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1920&q=80'
@@ -203,6 +204,39 @@ export const StaffLandingPage: React.FC = () => {
           ease: 'power3.out',
           clearProps: 'transform,opacity',
         })
+
+        gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((el) => {
+          gsap.from(el, {
+            y: 20,
+            opacity: 0,
+            duration: 0.6,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 86%',
+              once: true,
+            },
+          })
+        })
+
+        gsap.utils.toArray<HTMLElement>('[data-reveal-group]').forEach((group) => {
+          const items = group.querySelectorAll('[data-reveal-item]')
+          if (!items.length) return
+          gsap.from(items, {
+            y: 20,
+            opacity: 0,
+            duration: 0.55,
+            stagger: 0.08,
+            ease: 'power2.out',
+            clearProps: 'transform,opacity',
+            scrollTrigger: {
+              trigger: group,
+              start: 'top 84%',
+              once: true,
+            },
+          })
+        })
       })
     },
     { scope: containerRef }
@@ -321,7 +355,7 @@ export const StaffLandingPage: React.FC = () => {
         {/* Section 2: Dark Statement Band */}
         <section id="tentang" className="bg-[#14261B] text-white py-20 sm:py-28">
           <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-6 sm:px-10 lg:grid-cols-12 lg:gap-10">
-            <div className="lg:col-span-4">
+            <div data-reveal className="lg:col-span-4">
               <div className="flex items-center gap-2.5">
                 <span aria-hidden="true" className="inline-block h-2.5 w-2.5 bg-[#C59B27]" />
                 <span className="text-xs font-semibold text-white/75">Tentang Sistem</span>
@@ -329,25 +363,37 @@ export const StaffLandingPage: React.FC = () => {
             </div>
 
             <div className="lg:col-span-8 flex flex-col gap-10">
-              <p className="text-2xl font-normal leading-[1.35] tracking-[-0.02em] text-white sm:text-4xl">
+              <p
+                data-reveal
+                className="text-2xl font-normal leading-[1.35] tracking-[-0.02em] text-white sm:text-4xl"
+              >
                 Sistem pelaporan barang hilang berbasis lokasi nyata untuk civitas dan petugas di
                 lingkungan UIN Sunan Kalijaga Yogyakarta.
               </p>
 
-              <div className="grid grid-cols-1 gap-6 border border-white/15 bg-white/[0.03] p-6 sm:grid-cols-3 sm:p-8 rounded-none">
-                <div>
+              <div
+                data-reveal-group
+                className="grid grid-cols-1 gap-6 border border-white/15 bg-white/[0.03] p-6 sm:grid-cols-3 sm:p-8 rounded-none"
+              >
+                <div data-reveal-item>
                   <p className="text-xs font-semibold text-[#E4F1E8]/80">Cakupan Area</p>
                   <p className="mt-2 text-sm font-medium text-white">
                     Gedung Kuliah, Area Kampus &amp; Pos Satpam
                   </p>
                 </div>
-                <div className="border-t border-white/15 pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
+                <div
+                  data-reveal-item
+                  className="border-t border-white/15 pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6"
+                >
                   <p className="text-xs font-semibold text-[#E4F1E8]/80">Peran Operasional</p>
                   <p className="mt-2 text-sm font-medium text-white">
                     Petugas Pos Satpam &amp; Admin Kampus
                   </p>
                 </div>
-                <div className="border-t border-white/15 pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
+                <div
+                  data-reveal-item
+                  className="border-t border-white/15 pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6"
+                >
                   <p className="text-xs font-semibold text-[#E4F1E8]/80">Standar Serah Terima</p>
                   <p className="mt-2 text-sm font-medium text-white">
                     Verifikasi Ciri Khusus, QR &amp; Kode OTP
@@ -361,7 +407,7 @@ export const StaffLandingPage: React.FC = () => {
         {/* Section 3: Editorial Split + Portal Operasional Login */}
         <section id="portal-login" className="bg-white py-20 sm:py-28 border-b border-[#E2E8F0]">
           <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-12 px-6 sm:px-10 lg:grid-cols-12 lg:gap-16">
-            <div className="lg:col-span-6">
+            <div data-reveal className="lg:col-span-6">
               <p className="mb-3 text-xs font-semibold text-[#155E38]">
                 Akses Petugas Terotorisasi
               </p>
@@ -378,7 +424,7 @@ export const StaffLandingPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="lg:col-span-6">
+            <div data-reveal className="lg:col-span-6">
               <StaffLoginFormCard
                 variant="editorial"
                 showMySukaLink
@@ -391,7 +437,10 @@ export const StaffLandingPage: React.FC = () => {
         {/* Section 4: 4 Pillars */}
         <section id="pilar" className="bg-[#F8FAFC] py-20 sm:py-28">
           <div className="mx-auto max-w-7xl px-6 sm:px-10">
-            <div className="mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div
+              data-reveal
+              className="mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end"
+            >
               <div>
                 <p className="text-xs font-semibold text-[#155E38]">Arsitektur Layanan</p>
                 <h2 className="mt-2 text-3xl font-medium tracking-[-0.03em] text-[#14261B] sm:text-5xl">
@@ -408,6 +457,7 @@ export const StaffLandingPage: React.FC = () => {
               {PILLARS.map((pillar) => (
                 <article
                   key={pillar.index}
+                  data-reveal
                   className="grid grid-cols-1 gap-8 border-t border-[#E2E8F0] py-12 lg:grid-cols-12 lg:items-center lg:gap-10"
                 >
                   <div className="lg:col-span-5 flex items-baseline gap-6">
@@ -453,7 +503,7 @@ export const StaffLandingPage: React.FC = () => {
               className="absolute inset-0 h-full w-full object-cover opacity-35"
             />
             <div aria-hidden="true" className="absolute inset-0 bg-[#14261B]/65" />
-            <div className="relative z-10 max-w-3xl">
+            <div data-reveal className="relative z-10 max-w-3xl">
               <p className="mb-3 text-xs font-semibold text-[#E4F1E8]">Prinsip Operasional</p>
               <h2 className="text-3xl font-medium tracking-[-0.03em] text-white sm:text-5xl lg:text-6xl">
                 Amanah di setiap temuan.
@@ -462,16 +512,23 @@ export const StaffLandingPage: React.FC = () => {
           </div>
 
           <div className="mx-auto max-w-7xl px-6 py-20 sm:px-10 sm:py-24">
-            <div className="mb-10">
+            <div data-reveal className="mb-10">
               <p className="text-xs font-semibold text-[#155E38]">Alur Tugas Petugas</p>
               <h3 className="mt-2 text-2xl font-medium tracking-[-0.02em] text-[#14261B] sm:text-4xl">
                 Tiga Tahap Penanganan di Pos
               </h3>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 border-t border-b border-[#E2E8F0] divide-y md:divide-y-0 md:divide-x divide-[#E2E8F0]">
+            <div
+              data-reveal-group
+              className="grid grid-cols-1 md:grid-cols-3 border-t border-b border-[#E2E8F0] divide-y md:divide-y-0 md:divide-x divide-[#E2E8F0]"
+            >
               {OPERATIONAL_STEPS.map((item) => (
-                <div key={item.step} className="py-8 md:px-8 md:first:pl-0 md:last:pr-0">
+                <div
+                  key={item.step}
+                  data-reveal-item
+                  className="py-8 md:px-8 md:first:pl-0 md:last:pr-0"
+                >
                   <span className="tabular-nums text-xs font-bold text-[#155E38]">
                     {item.step}
                   </span>
@@ -498,7 +555,10 @@ export const StaffLandingPage: React.FC = () => {
                 UIN Sunan Kalijaga Yogyakarta
               </span>
             </div>
-            <p className="mt-8 text-center text-[15.5vw] sm:text-[15vw] lg:text-[196px] font-medium leading-[0.86] tracking-[-0.04em] text-white/20 select-none">
+            <p
+              data-reveal
+              className="mt-8 text-center text-[15.5vw] sm:text-[15vw] lg:text-[196px] font-medium leading-[0.86] tracking-[-0.04em] text-white/20 select-none"
+            >
               SukaKetemu
             </p>
           </div>
