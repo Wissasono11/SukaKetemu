@@ -1,10 +1,10 @@
 import React, { useRef } from 'react'
+import { Link } from 'react-router-dom'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
 import { ArrowUpRight, Check, Lock, MapPin, QrCode, ScanSearch, ShieldCheck } from 'lucide-react'
 import { SukaKetemuLogo } from '../components/common/SukaKetemuLogo'
-import { StaffLoginFormCard } from '../components/auth/StaffLoginFormCard'
 import { MYSUKA_SSO_START_URL } from '../config/portal'
 
 gsap.registerPlugin(useGSAP, ScrollTrigger)
@@ -182,7 +182,6 @@ const OPERATIONAL_STEPS = [
 
 export const StaffLandingPage: React.FC = () => {
   const containerRef = useRef<HTMLDivElement | null>(null)
-  const emailInputRef = useRef<HTMLInputElement | null>(null)
 
   useGSAP(
     () => {
@@ -242,16 +241,6 @@ export const StaffLandingPage: React.FC = () => {
     { scope: containerRef }
   )
 
-  const scrollToLogin = () => {
-    const target = document.getElementById('portal-login')
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    }
-    window.setTimeout(() => {
-      emailInputRef.current?.focus({ preventScroll: true })
-    }, 350)
-  }
-
   return (
     <div
       ref={containerRef}
@@ -305,13 +294,12 @@ export const StaffLandingPage: React.FC = () => {
             </a>
           </div>
 
-          <button
-            type="button"
-            onClick={scrollToLogin}
+          <Link
+            to="/staff-login"
             className="inline-flex min-h-[42px] items-center justify-center rounded-none bg-[#155E38] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0F4A2C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             Masuk Petugas
-          </button>
+          </Link>
         </nav>
 
         {/* Bottom-left Editorial Intro */}
@@ -331,13 +319,12 @@ export const StaffLandingPage: React.FC = () => {
             <div data-hero-stagger className="my-7 h-px w-full bg-white/25" />
 
             <div data-hero-stagger className="flex flex-wrap items-center gap-5">
-              <button
-                type="button"
-                onClick={scrollToLogin}
+              <Link
+                to="/staff-login"
                 className="inline-flex min-h-[46px] items-center rounded-none bg-white px-6 py-3 text-xs font-bold text-[#14261B] transition-colors hover:bg-[#E4F1E8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 Masuk Operasional
-              </button>
+              </Link>
 
               <a
                 href={MYSUKA_SSO_START_URL}
@@ -400,36 +387,6 @@ export const StaffLandingPage: React.FC = () => {
                   </p>
                 </div>
               </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Section 3: Editorial Split + Portal Operasional Login */}
-        <section id="portal-login" className="bg-white py-20 sm:py-28 border-b border-[#E2E8F0]">
-          <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-12 px-6 sm:px-10 lg:grid-cols-12 lg:gap-16">
-            <div data-reveal className="lg:col-span-6">
-              <p className="mb-3 text-xs font-semibold text-[#155E38]">
-                Akses Petugas Terotorisasi
-              </p>
-              <h2 className="text-5xl font-medium leading-none tracking-[-0.03em] text-[#14261B] lg:text-7xl">
-                Portal Operasional
-              </h2>
-              <p className="mt-6 max-w-md text-base leading-relaxed text-[#44574B]">
-                Masuk menggunakan akun operasional kampus untuk mengelola inventaris barang temuan,
-                memverifikasi klaim kepemilikan, dan mencatat serah terima di Pos Satpam kampus.
-              </p>
-              <p className="mt-8 max-w-md border-t border-[#E2E8F0] pt-4 text-xs leading-relaxed text-[#44574B]">
-                Mahasiswa dan dosen yang ingin melaporkan kehilangan atau melacak barang dapat masuk
-                melalui portal My-SUKA.
-              </p>
-            </div>
-
-            <div data-reveal className="lg:col-span-6">
-              <StaffLoginFormCard
-                variant="editorial"
-                showMySukaLink
-                emailInputRef={emailInputRef}
-              />
             </div>
           </div>
         </section>
