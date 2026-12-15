@@ -246,16 +246,16 @@ export const StaffLandingPage: React.FC = () => {
       className="min-h-screen bg-[#F8FAFC] text-[#14261B] font-sans antialiased selection:bg-[#E4F1E8] selection:text-[#0F4A2C]"
     >
       {/* Section 1: Full-Bleed Editorial Hero + Transparent Overlay Nav */}
-      <header className="relative min-h-[88vh] flex flex-col justify-between overflow-hidden bg-[#14261B]">
+      <header className="relative min-h-[540px] md:min-h-[78vh] md:max-h-[88vh] flex flex-col justify-between overflow-hidden bg-[#14261B]">
         <img
           src={heroSectionImage}
           alt="Gedung kampus UIN Sunan Kalijaga Yogyakarta"
           fetchPriority="high"
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-75"
+          className="absolute inset-0 h-full w-full object-contain object-top md:object-cover md:object-[50%_62%] opacity-80"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#14261B]/85 via-[#14261B]/30 to-[#14261B]/15"
+          className="absolute inset-0 bg-gradient-to-t from-[#14261B] via-[#14261B]/40 to-[#14261B]/20 md:from-[#14261B]/90 md:via-[#14261B]/30 md:to-[#14261B]/15"
         />
 
         {/* Transparent Overlay Nav */}
