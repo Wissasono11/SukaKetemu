@@ -15,7 +15,7 @@ const PILLARS = [
     title: 'Lapor Cepat',
     subtitle: 'Pelaporan < 60 Detik',
     description:
-      'Catat barang hilang maupun temuan secara presisi berdasarkan gedung, ruangan, dan titik QR lokasi di lingkungan FST tanpa formulir yang berbelit.',
+      'Catat barang hilang maupun temuan berdasarkan gedung, ruangan, dan titik QR lokasi kampus tanpa formulir berbelit.',
     image:
       'https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?auto=format&fit=crop&w=900&q=80',
     alt: 'Ilustrasi pelaporan cepat barang hilang melalui perangkat seluler di kampus',
@@ -38,7 +38,7 @@ const PILLARS = [
       'Setiap klaim kepemilikan diverifikasi melalui pertanyaan ciri khusus oleh petugas jaga sebelum tiket QR atau OTP serah terima diterbitkan.',
     image:
       'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=80',
-    alt: 'Ruang layanan pos operasional dan serah terima barang di gedung fakultas',
+    alt: 'Ruang layanan pos operasional dan serah terima barang di kampus',
   },
   {
     index: '04',
@@ -92,13 +92,13 @@ export const StaffLandingPage: React.FC = () => {
       <header className="relative min-h-[88vh] flex flex-col justify-between overflow-hidden bg-[#14261B]">
         <img
           src={HERO_IMAGE}
-          alt="Gedung arsitektur kampus Fakultas Sains dan Teknologi UIN Sunan Kalijaga"
+          alt="Gedung kampus UIN Sunan Kalijaga Yogyakarta"
           fetchPriority="high"
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-40"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-75"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#14261B]/95 via-[#14261B]/55 to-[#14261B]/45"
+          className="absolute inset-0 bg-gradient-to-t from-[#14261B]/85 via-[#14261B]/30 to-[#14261B]/15"
         />
 
         {/* Transparent Overlay Nav */}
@@ -148,7 +148,7 @@ export const StaffLandingPage: React.FC = () => {
         <div className="relative z-10 mx-auto w-full max-w-7xl px-6 pb-12 pt-24 sm:px-10 sm:pb-16">
           <div className="max-w-2xl">
             <p className="mb-3 text-xs font-semibold text-[#E4F1E8]">
-              FST • UIN Sunan Kalijaga Yogyakarta
+              UIN Sunan Kalijaga Yogyakarta
             </p>
             <h1 className="text-3xl font-medium leading-[1.15] tracking-[-0.03em] text-white sm:text-5xl">
               SukaKetemu membantu civitas dan petugas Pos Satpam mencatat, mencocokkan, dan
@@ -191,21 +191,21 @@ export const StaffLandingPage: React.FC = () => {
 
             <div className="lg:col-span-8 flex flex-col gap-10">
               <p className="text-2xl font-normal leading-[1.35] tracking-[-0.02em] text-white sm:text-4xl">
-                Sistem pelaporan barang hilang yang tenang, akuntabel, dan berbasis lokasi nyata
-                di lingkungan Fakultas Sains &amp; Teknologi UIN Sunan Kalijaga.
+                Sistem pelaporan barang hilang berbasis lokasi nyata untuk civitas dan petugas di
+                lingkungan UIN Sunan Kalijaga Yogyakarta.
               </p>
 
               <div className="grid grid-cols-1 gap-6 border border-white/15 bg-white/[0.03] p-6 sm:grid-cols-3 sm:p-8 rounded-none">
                 <div>
                   <p className="text-xs font-semibold text-[#E4F1E8]/80">Cakupan Area</p>
                   <p className="mt-2 text-sm font-medium text-white">
-                    Gedung Kuliah, Lab Terpadu &amp; Pos Satpam FST
+                    Gedung Kuliah, Area Kampus &amp; Pos Satpam
                   </p>
                 </div>
                 <div className="border-t border-white/15 pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
                   <p className="text-xs font-semibold text-[#E4F1E8]/80">Peran Operasional</p>
                   <p className="mt-2 text-sm font-medium text-white">
-                    Petugas Pos Satpam &amp; Admin Fakultas
+                    Petugas Pos Satpam &amp; Admin Kampus
                   </p>
                 </div>
                 <div className="border-t border-white/15 pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
@@ -231,7 +231,7 @@ export const StaffLandingPage: React.FC = () => {
               </h2>
               <p className="mt-6 max-w-md text-base leading-relaxed text-[#44574B]">
                 Masuk menggunakan akun operasional kampus untuk mengelola inventaris barang temuan,
-                memverifikasi klaim kepemilikan, dan mencatat serah terima di Pos Satpam FST.
+                memverifikasi klaim kepemilikan, dan mencatat serah terima di Pos Satpam kampus.
               </p>
               <p className="mt-8 max-w-md border-t border-[#E2E8F0] pt-4 text-xs leading-relaxed text-[#44574B]">
                 Mahasiswa dan dosen yang ingin melaporkan kehilangan atau melacak barang dapat masuk
@@ -362,7 +362,7 @@ export const StaffLandingPage: React.FC = () => {
               <div className="flex items-center gap-3">
                 <SukaKetemuLogo className="h-8 w-10" decorative />
                 <span className="text-xs font-medium text-white/75">
-                  FST • UIN Sunan Kalijaga Yogyakarta
+                  UIN Sunan Kalijaga Yogyakarta
                 </span>
               </div>
               <p className="mt-5 text-4xl font-medium tracking-[-0.03em] text-white sm:text-6xl">
@@ -372,7 +372,7 @@ export const StaffLandingPage: React.FC = () => {
 
             <div className="max-w-md space-y-3 text-sm text-white/80">
               <p>
-                Lupa kata sandi akun Satpam? Hubungi Admin FST untuk reset melalui Dashboard Admin.
+                Lupa kata sandi akun Satpam? Hubungi Admin untuk reset melalui Dashboard Admin.
               </p>
               <a
                 href={MYSUKA_DASHBOARD_URL}
