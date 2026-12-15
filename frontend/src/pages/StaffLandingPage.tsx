@@ -1,8 +1,12 @@
 import React, { useRef } from 'react'
+import gsap from 'gsap'
+import { useGSAP } from '@gsap/react'
 import { ArrowUpRight, Check, Lock, MapPin, QrCode, ScanSearch, ShieldCheck } from 'lucide-react'
 import { SukaKetemuLogo } from '../components/common/SukaKetemuLogo'
 import { StaffLoginFormCard } from '../components/auth/StaffLoginFormCard'
 import { MYSUKA_SSO_START_URL } from '../config/portal'
+
+gsap.registerPlugin(useGSAP)
 
 const HERO_IMAGE =
   'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1920&q=80'
@@ -176,7 +180,33 @@ const OPERATIONAL_STEPS = [
 ] as const
 
 export const StaffLandingPage: React.FC = () => {
+  const containerRef = useRef<HTMLDivElement | null>(null)
   const emailInputRef = useRef<HTMLInputElement | null>(null)
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia()
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.from('[data-hero-nav]', {
+          y: -10,
+          opacity: 0,
+          duration: 0.45,
+          ease: 'power2.out',
+          clearProps: 'transform,opacity',
+        })
+        gsap.from('[data-hero-stagger]', {
+          y: 16,
+          opacity: 0,
+          duration: 0.6,
+          stagger: 0.08,
+          delay: 0.08,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+        })
+      })
+    },
+    { scope: containerRef }
+  )
 
   const scrollToLogin = () => {
     const target = document.getElementById('portal-login')
@@ -189,7 +219,10 @@ export const StaffLandingPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#14261B] font-sans antialiased selection:bg-[#E4F1E8] selection:text-[#0F4A2C]">
+    <div
+      ref={containerRef}
+      className="min-h-screen bg-[#F8FAFC] text-[#14261B] font-sans antialiased selection:bg-[#E4F1E8] selection:text-[#0F4A2C]"
+    >
       {/* Section 1: Full-Bleed Editorial Hero + Transparent Overlay Nav */}
       <header className="relative min-h-[88vh] flex flex-col justify-between overflow-hidden bg-[#14261B]">
         <img
@@ -205,6 +238,7 @@ export const StaffLandingPage: React.FC = () => {
 
         {/* Transparent Overlay Nav */}
         <nav
+          data-hero-nav
           aria-label="Navigasi utama"
           className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-6 sm:px-10"
         >
@@ -249,17 +283,20 @@ export const StaffLandingPage: React.FC = () => {
         {/* Bottom-left Editorial Intro */}
         <div className="relative z-10 mx-auto w-full max-w-7xl px-6 pb-12 pt-24 sm:px-10 sm:pb-16">
           <div className="max-w-2xl">
-            <p className="mb-3 text-xs font-semibold text-[#E4F1E8]">
+            <p data-hero-stagger className="mb-3 text-xs font-semibold text-[#E4F1E8]">
               UIN Sunan Kalijaga Yogyakarta
             </p>
-            <h1 className="text-3xl font-medium leading-[1.15] tracking-[-0.03em] text-white sm:text-5xl">
+            <h1
+              data-hero-stagger
+              className="text-3xl font-medium leading-[1.15] tracking-[-0.03em] text-white sm:text-5xl"
+            >
               SukaKetemu membantu civitas dan petugas Pos Satpam mencatat, mencocokkan, dan
               mengembalikan barang hilang secara terstruktur.
             </h1>
 
-            <div className="my-7 h-px w-full bg-white/25" />
+            <div data-hero-stagger className="my-7 h-px w-full bg-white/25" />
 
-            <div className="flex flex-wrap items-center gap-5">
+            <div data-hero-stagger className="flex flex-wrap items-center gap-5">
               <button
                 type="button"
                 onClick={scrollToLogin}
