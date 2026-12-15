@@ -15,16 +15,19 @@ import StaffLoginPage from './pages/StaffLoginPage'
 import UnauthenticatedPage from './pages/UnauthenticatedPage'
 import { AuthProvider, useAuthSession } from './hooks/useAuthSession'
 import { IdleWarningModal } from './components/auth/IdleWarningModal'
+import { isStaffLandingHost } from './config/portal'
 import type { InitialReportLocation } from './pages/LaporBarang'
 import type { ReportType } from './types/lostFound'
 
 const LaporBarang = lazy(() => import('./pages/LaporBarang'))
 const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'))
+const StaffLandingPage = lazy(() => import('./pages/StaffLandingPage'))
 
 function DashboardRoute() {
-  const { status } = useAuthSession()
+  const { status, user } = useAuthSession()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
+  const staffLanding = isStaffLandingHost()
 
   const isLegacyLapor = searchParams.get('page') === 'lapor'
 
@@ -50,7 +53,23 @@ function DashboardRoute() {
   }
 
   if (status === 'unauthenticated') {
+    if (staffLanding) {
+      return (
+        <Suspense fallback={<div className="min-h-screen bg-[#F8FAFC]" />}>
+          <StaffLandingPage />
+        </Suspense>
+      )
+    }
     return <UnauthenticatedPage />
+  }
+
+  if (staffLanding) {
+    if (user.role === 'ADMIN') {
+      return <Navigate to="/admin" replace />
+    }
+    if (user.role === 'SATPAM') {
+      return <Navigate to="/operasional" replace />
+    }
   }
 
   return <BerandaUtama onNavigateToLapor={handleNavigateToLapor} />

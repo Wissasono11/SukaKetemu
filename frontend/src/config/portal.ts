@@ -8,6 +8,18 @@ export const MYSUKA_SSO_START_URL =
   import.meta.env.VITE_MYSUKA_SSO_START_URL ||
   new URL('/sukaketemu/sso-start', MYSUKA_DASHBOARD_URL).toString()
 
+const STAFF_LANDING_HOSTS = (
+  import.meta.env.VITE_STAFF_LANDING_HOSTS || 'sukaketemu.vercel.app,localhost,127.0.0.1'
+)
+  .split(',')
+  .map((h: string) => h.trim().toLowerCase())
+  .filter(Boolean)
+
+export function isStaffLandingHost(): boolean {
+  if (typeof window === 'undefined') return false
+  return STAFF_LANDING_HOSTS.includes(window.location.hostname.toLowerCase())
+}
+
 export const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || `${import.meta.env.BASE_URL}api`
 ).replace(/\/$/, '')
