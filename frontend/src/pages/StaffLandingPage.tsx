@@ -2,7 +2,7 @@ import React, { useRef } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { SukaKetemuLogo } from '../components/common/SukaKetemuLogo'
 import { StaffLoginFormCard } from '../components/auth/StaffLoginFormCard'
-import { MYSUKA_DASHBOARD_URL, MYSUKA_SSO_START_URL } from '../config/portal'
+import { MYSUKA_SSO_START_URL } from '../config/portal'
 
 const HERO_IMAGE =
   'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1920&q=80'
@@ -355,35 +355,18 @@ export const StaffLandingPage: React.FC = () => {
       </main>
 
       {/* Section 6: Dark Editorial Footer */}
-      <footer className="bg-[#14261B] text-white py-16 sm:py-20">
+      <footer className="bg-[#14261B] text-white pt-16 pb-10 sm:pt-24 sm:pb-12">
         <div className="mx-auto max-w-7xl px-6 sm:px-10">
-          <div className="flex flex-col justify-between gap-10 border-b border-white/15 pb-12 lg:flex-row lg:items-end">
-            <div>
-              <div className="flex items-center gap-3">
-                <SukaKetemuLogo className="h-8 w-10" decorative />
-                <span className="text-xs font-medium text-white/75">
-                  UIN Sunan Kalijaga Yogyakarta
-                </span>
-              </div>
-              <p className="mt-5 text-4xl font-medium tracking-[-0.03em] text-white sm:text-6xl">
-                SukaKetemu
-              </p>
+          <div className="border-b border-white/15 pb-10 sm:pb-14">
+            <div className="flex items-center gap-3">
+              <SukaKetemuLogo className="h-8 w-10" decorative />
+              <span className="text-xs font-medium text-white/75">
+                UIN Sunan Kalijaga Yogyakarta
+              </span>
             </div>
-
-            <div className="max-w-md space-y-3 text-sm text-white/80">
-              <p>
-                Lupa kata sandi akun Satpam? Hubungi Admin untuk reset melalui Dashboard Admin.
-              </p>
-              <a
-                href={MYSUKA_DASHBOARD_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#E4F1E8] underline underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-              >
-                <span>Masuk Civitas via Portal My-SUKA</span>
-                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
-            </div>
+            <p className="mt-8 text-[14vw] sm:text-[13vw] lg:text-[148px] font-medium leading-[0.88] tracking-[-0.04em] text-white select-none">
+              SukaKetemu
+            </p>
           </div>
 
           <div className="mt-8 flex flex-col justify-between gap-4 text-xs text-white/60 sm:flex-row">
