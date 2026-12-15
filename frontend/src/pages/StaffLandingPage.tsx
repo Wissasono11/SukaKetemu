@@ -1,5 +1,5 @@
 import React, { useRef } from 'react'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, Check, Lock, MapPin, QrCode, ScanSearch, ShieldCheck } from 'lucide-react'
 import { SukaKetemuLogo } from '../components/common/SukaKetemuLogo'
 import { StaffLoginFormCard } from '../components/auth/StaffLoginFormCard'
 import { MYSUKA_SSO_START_URL } from '../config/portal'
@@ -43,86 +43,114 @@ const PILLARS = [
 function PillarIllustration({ index }: { index: (typeof PILLARS)[number]['index'] }) {
   if (index === '01') {
     return (
-      <svg viewBox="0 0 240 180" className="h-full w-full" aria-hidden="true">
-        <rect x="28" y="24" width="184" height="132" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.5" />
-        {/* QR corner frame */}
-        <path d="M52 54V42H64M104 42H116V54M52 94V106H64M104 106H116V94" fill="none" stroke="#155E38" strokeWidth="2.5" />
-        <rect x="68" y="58" width="12" height="12" fill="#14261B" />
-        <rect x="88" y="58" width="12" height="12" fill="#155E38" />
-        <rect x="68" y="78" width="12" height="12" fill="#155E38" />
-        <rect x="88" y="78" width="12" height="12" fill="#E4F1E8" stroke="#155E38" strokeWidth="1.5" />
-        {/* Quick form lines */}
-        <rect x="134" y="46" width="56" height="8" fill="#E4F1E8" />
-        <rect x="134" y="64" width="44" height="6" fill="#E2E8F0" />
-        <rect x="134" y="78" width="56" height="6" fill="#E2E8F0" />
-        <rect x="134" y="96" width="56" height="16" fill="#155E38" />
-        <path d="M52 132H190" stroke="#E2E8F0" strokeWidth="1.5" />
-        <circle cx="60" cy="144" r="3" fill="#155E38" />
-        <rect x="70" y="141" width="68" height="6" fill="#CBD5E1" />
-      </svg>
+      <div className="flex h-full flex-col justify-between bg-white p-4 text-left">
+        <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
+          <span className="text-[11px] font-bold text-[#14261B]">Form Lapor Cepat</span>
+          <span className="inline-flex items-center gap-1 bg-[#E4F1E8] px-2 py-0.5 text-[10px] font-semibold text-[#155E38]">
+            <QrCode className="h-3 w-3" aria-hidden="true" />
+            Scan Lokasi
+          </span>
+        </div>
+        <div className="my-2 space-y-2">
+          <div className="flex items-center gap-2 border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5">
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#155E38]" aria-hidden="true" />
+            <span className="text-[11px] font-medium text-[#14261B]">
+              Gedung Kuliah • Ruang 204
+            </span>
+          </div>
+          <div className="flex items-center justify-between border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-[11px] text-[#44574B]">
+            <span>Barang &amp; Foto</span>
+            <span className="font-semibold text-[#155E38]">Siap Kirim</span>
+          </div>
+        </div>
+        <div className="bg-[#155E38] px-3 py-1.5 text-center text-[11px] font-bold text-white">
+          Kirim Laporan (&lt; 60 Detik)
+        </div>
+      </div>
     )
   }
+
   if (index === '02') {
     return (
-      <svg viewBox="0 0 240 180" className="h-full w-full" aria-hidden="true">
-        {/* Left: Hilang */}
-        <rect x="24" y="36" width="68" height="108" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.5" />
-        <rect x="34" y="48" width="48" height="38" fill="#E4F1E8" />
-        <circle cx="58" cy="67" r="10" fill="none" stroke="#155E38" strokeWidth="1.75" />
-        <rect x="34" y="96" width="48" height="6" fill="#CBD5E1" />
-        <rect x="34" y="108" width="34" height="6" fill="#E2E8F0" />
-        {/* Right: Temuan */}
-        <rect x="148" y="36" width="68" height="108" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.5" />
-        <rect x="158" y="48" width="48" height="38" fill="#E4F1E8" />
-        <circle cx="182" cy="67" r="10" fill="#155E38" />
-        <rect x="158" y="96" width="48" height="6" fill="#CBD5E1" />
-        <rect x="158" y="108" width="38" height="6" fill="#E2E8F0" />
-        {/* Match connector */}
-        <line x1="92" y1="90" x2="148" y2="90" stroke="#155E38" strokeWidth="1.5" strokeDasharray="3 3" />
-        <rect x="108" y="78" width="24" height="24" fill="#155E38" />
-        <path d="M115 90L119 94L126 86" fill="none" stroke="#FFFFFF" strokeWidth="2" />
-      </svg>
+      <div className="flex h-full flex-col justify-between bg-white p-4 text-left">
+        <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
+          <span className="text-[11px] font-bold text-[#14261B]">Cocok-AI Multimodal</span>
+          <ScanSearch className="h-3.5 w-3.5 text-[#155E38]" aria-hidden="true" />
+        </div>
+        <div className="my-2 grid grid-cols-2 gap-2">
+          <div className="border border-[#E2E8F0] bg-[#F8FAFC] p-2">
+            <p className="text-[10px] font-semibold text-[#44574B]">Laporan Hilang</p>
+            <p className="mt-1 text-[11px] font-bold text-[#14261B]">Dompet Hitam</p>
+            <p className="mt-0.5 text-[10px] text-[#44574B]">Area Perpustakaan</p>
+          </div>
+          <div className="border border-[#155E38]/40 bg-[#E4F1E8]/50 p-2">
+            <p className="text-[10px] font-semibold text-[#155E38]">Temuan Pos</p>
+            <p className="mt-1 text-[11px] font-bold text-[#14261B]">Dompet Kulit</p>
+            <p className="mt-0.5 text-[10px] text-[#44574B]">Disimpan Satpam</p>
+          </div>
+        </div>
+        <div className="flex items-center justify-between border border-[#155E38] bg-[#E4F1E8] px-2.5 py-1.5 text-[11px]">
+          <span className="font-semibold text-[#0F4A2C]">Kecocokan Visual &amp; Teks</span>
+          <span className="font-bold text-[#155E38]">Kandidat Cocok</span>
+        </div>
+      </div>
     )
   }
+
   if (index === '03') {
     return (
-      <svg viewBox="0 0 240 180" className="h-full w-full" aria-hidden="true">
-        <rect x="28" y="28" width="184" height="124" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.5" />
-        {/* Challenge rows */}
-        <rect x="44" y="48" width="16" height="16" fill="#E4F1E8" stroke="#155E38" strokeWidth="1.5" />
-        <path d="M48 56L51 59L57 53" fill="none" stroke="#155E38" strokeWidth="1.75" />
-        <rect x="68" y="52" width="60" height="8" fill="#14261B" />
-        <rect x="44" y="78" width="16" height="16" fill="#E4F1E8" stroke="#155E38" strokeWidth="1.5" />
-        <path d="M48 86L51 89L57 83" fill="none" stroke="#155E38" strokeWidth="1.75" />
-        <rect x="68" y="82" width="52" height="8" fill="#CBD5E1" />
-        <rect x="44" y="112" width="84" height="20" fill="#155E38" />
-        {/* Divider & QR Ticket */}
-        <line x1="142" y1="36" x2="142" y2="144" stroke="#E2E8F0" strokeWidth="1.5" strokeDasharray="3 3" />
-        <rect x="156" y="48" width="40" height="40" fill="#F8FAFC" stroke="#14261B" strokeWidth="1.5" />
-        <rect x="162" y="54" width="10" height="10" fill="#14261B" />
-        <rect x="180" y="54" width="10" height="10" fill="#155E38" />
-        <rect x="162" y="72" width="10" height="10" fill="#155E38" />
-        <rect x="180" y="72" width="10" height="10" fill="#14261B" />
-        <rect x="156" y="102" width="40" height="10" fill="#E4F1E8" />
-        <rect x="156" y="120" width="28" height="6" fill="#CBD5E1" />
-      </svg>
+      <div className="flex h-full flex-col justify-between bg-white p-4 text-left">
+        <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
+          <span className="text-[11px] font-bold text-[#14261B]">Verifikasi Pos Satpam</span>
+          <ShieldCheck className="h-3.5 w-3.5 text-[#155E38]" aria-hidden="true" />
+        </div>
+        <div className="my-2 space-y-1.5">
+          <div className="flex items-center gap-2 text-[11px] text-[#14261B]">
+            <span className="inline-flex h-4 w-4 items-center justify-center bg-[#155E38] text-white">
+              <Check className="h-2.5 w-2.5" aria-hidden="true" />
+            </span>
+            <span>Jawaban ciri khusus sesuai</span>
+          </div>
+          <div className="flex items-center gap-2 text-[11px] text-[#14261B]">
+            <span className="inline-flex h-4 w-4 items-center justify-center bg-[#155E38] text-white">
+              <Check className="h-2.5 w-2.5" aria-hidden="true" />
+            </span>
+            <span>Identitas pemilik tervalidasi</span>
+          </div>
+        </div>
+        <div className="flex items-center justify-between border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-2">
+          <div>
+            <p className="text-[10px] text-[#44574B]">Tiket Serah Terima</p>
+            <p className="text-[11px] font-bold text-[#14261B]">Scan QR / Kode OTP</p>
+          </div>
+          <QrCode className="h-6 w-6 text-[#14261B]" aria-hidden="true" />
+        </div>
+      </div>
     )
   }
+
   return (
-    <svg viewBox="0 0 240 180" className="h-full w-full" aria-hidden="true">
-      {/* ID / Sensitive card */}
-      <rect x="36" y="34" width="168" height="112" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.5" />
-      <rect x="52" y="52" width="44" height="54" fill="#E4F1E8" />
-      {/* Blurred/redacted blocks */}
-      <rect x="58" y="62" width="32" height="34" fill="#155E38" fillOpacity="0.22" />
-      <rect x="108" y="54" width="76" height="10" fill="#CBD5E1" />
-      <rect x="108" y="72" width="60" height="10" fill="#E2E8F0" />
-      <rect x="108" y="90" width="70" height="10" fill="#E2E8F0" />
-      {/* Shield / Lock badge */}
-      <rect x="152" y="104" width="40" height="34" fill="#14261B" />
-      <path d="M166 118V114C166 110.7 168.7 108 172 108C175.3 108 178 110.7 178 114V118" fill="none" stroke="#FFFFFF" strokeWidth="1.75" />
-      <rect x="163" y="118" width="18" height="13" fill="#155E38" stroke="#FFFFFF" strokeWidth="1.5" />
-    </svg>
+    <div className="flex h-full flex-col justify-between bg-white p-4 text-left">
+      <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
+        <span className="text-[11px] font-bold text-[#14261B]">Kepatuhan Privasi UU PDP</span>
+        <Lock className="h-3.5 w-3.5 text-[#155E38]" aria-hidden="true" />
+      </div>
+      <div className="my-2 flex items-center gap-3 border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
+        <div className="flex h-12 w-14 shrink-0 items-center justify-center bg-[#14261B]/10 text-[10px] font-bold text-[#44574B] backdrop-blur-sm">
+          BLUR
+        </div>
+        <div className="min-w-0">
+          <p className="text-[11px] font-bold text-[#14261B]">Foto Publik Disamarkan</p>
+          <p className="mt-0.5 text-[10px] leading-snug text-[#44574B]">
+            Area kartu identitas &amp; data sensitif diburamkan otomatis.
+          </p>
+        </div>
+      </div>
+      <div className="flex items-center justify-between bg-[#14261B] px-2.5 py-1.5 text-[10px] font-medium text-white">
+        <span>Foto Asli (Bucket Privat)</span>
+        <span className="text-[#E4F1E8]">Khusus Petugas</span>
+      </div>
+    </div>
   )
 }
 
@@ -367,7 +395,7 @@ export const StaffLandingPage: React.FC = () => {
                   </div>
 
                   <div className="lg:col-span-3">
-                    <div className="aspect-[4/3] w-full overflow-hidden rounded-none border border-[#E2E8F0] bg-[#F8FAFC]">
+                    <div className="min-h-[190px] w-full overflow-hidden rounded-none border border-[#E2E8F0] bg-white">
                       <PillarIllustration index={pillar.index} />
                     </div>
                   </div>
