@@ -727,14 +727,21 @@ describe('SukaKetemu API integration tests', () => {
     expect(svgRes.status).toBe(400);
 
     // 3. /reports/:id/matches requires auth and owner/staff
-    const unauthMatchRes = await request(app).get('/sukaketemu/api/reports/rep-1/matches');
+    const foreignReportId = '11111111-1111-4111-8111-111111111111';
+    
+    const unauthMatchRes = await request(app).get(`/sukaketemu/api/reports/${foreignReportId}/matches`);
     expect(unauthMatchRes.status).toBe(401);
 
-    mockPrisma.report.findUnique.mockResolvedValue({ id: 'rep-1', userId: 'other-user' });
+    mockPrisma.report.findUnique.mockResolvedValue({ id: foreignReportId, userId: 'other-user-id' });
     const forbiddenMatchRes = await request(app)
-      .get('/sukaketemu/api/reports/rep-1/matches')
+      .get(`/sukaketemu/api/reports/${foreignReportId}/matches`)
       .set('Cookie', [`skt_sid=${sid}`]);
     expect(forbiddenMatchRes.status).toBe(403);
+
+    const invalidIdMatchRes = await request(app)
+      .get('/sukaketemu/api/reports/rep-1/matches')
+      .set('Cookie', [`skt_sid=${sid}`]);
+    expect(invalidIdMatchRes.status).toBe(400);
 
     // 4. Claim on LOST report rejected with 400
     mockPrisma.report.findUnique.mockResolvedValue({
