@@ -81,13 +81,11 @@ export const StaffLandingPage: React.FC = () => {
           clearProps: 'transform,opacity',
         })
         gsap.from('[data-hero-stagger]', {
-          y: 16,
-          opacity: 0,
-          duration: 0.6,
-          stagger: 0.08,
-          delay: 0.08,
+          y: 12,
+          duration: 0.45,
+          stagger: 0.06,
           ease: 'power3.out',
-          clearProps: 'transform,opacity',
+          clearProps: 'transform',
         })
 
         gsap.utils.toArray<HTMLElement>('[data-reveal-group]').forEach((group) => {
@@ -128,7 +126,7 @@ export const StaffLandingPage: React.FC = () => {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#14261B]/85 via-[#14261B]/30 to-[#14261B]/15"
+          className="absolute inset-0 bg-gradient-to-t from-[#14261B] via-[#14261B]/45 to-[#14261B]/20"
         />
 
         {/* Transparent Overlay Nav */}
@@ -179,11 +177,17 @@ export const StaffLandingPage: React.FC = () => {
           <div className="max-w-2xl">
             <h1
               data-hero-stagger
-              className="text-3xl font-medium leading-[1.15] tracking-[-0.03em] text-white sm:text-5xl"
+              className="text-3xl font-medium leading-[1.1] tracking-[-0.03em] text-white sm:text-5xl lg:text-6xl text-balance"
             >
-              SukaKetemu membantu civitas dan petugas Pos Satpam UIN Sunan Kalijaga mencatat,
-              mencocokkan, dan mengembalikan barang hilang secara terstruktur.
+              Barang hilang di kampus, kembali ke pemiliknya.
             </h1>
+            <p
+              data-hero-stagger
+              className="mt-4 max-w-xl text-sm leading-relaxed text-[#E4F1E8]/90 sm:text-base"
+            >
+              Portal pencatatan, pencocokan, dan serah terima barang temuan untuk petugas Pos
+              Satpam dan Admin UIN Sunan Kalijaga Yogyakarta.
+            </p>
 
             <div data-hero-stagger className="my-7 h-px w-full bg-white/25" />
 

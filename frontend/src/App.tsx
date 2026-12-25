@@ -48,7 +48,18 @@ function DashboardRoute() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  if (isLegacyLapor || status === 'loading') {
+  if (isLegacyLapor) {
+    return <div className="min-h-screen bg-[#F8FAFC]" aria-busy="true" />
+  }
+
+  if (status === 'loading') {
+    if (staffLanding) {
+      return (
+        <Suspense fallback={<div className="min-h-screen bg-[#14261B]" />}>
+          <StaffLandingPage />
+        </Suspense>
+      )
+    }
     return <div className="min-h-screen bg-[#F8FAFC]" aria-busy="true" />
   }
 
