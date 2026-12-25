@@ -6,6 +6,10 @@ import { useGSAP } from '@gsap/react'
 import { ArrowUpRight } from 'lucide-react'
 import { SukaKetemuLogo } from '../components/common/SukaKetemuLogo'
 import { MYSUKA_SSO_START_URL } from '../config/portal'
+import pillarLaporImg from '../assets/pillars/pillar-lapor.webp'
+import pillarCocokAiImg from '../assets/pillars/pillar-cocok-ai.webp'
+import pillarPosSatpamImg from '../assets/pillars/pillar-pos-satpam.webp'
+import pillarPrivasiImg from '../assets/pillars/pillar-privasi.webp'
 
 gsap.registerPlugin(useGSAP, ScrollTrigger)
 
@@ -21,6 +25,8 @@ const PILLARS = [
     mechanism: 'Pelaporan di bawah 60 detik berbasis gedung, ruangan, dan titik QR lokasi',
     description:
       'Catat barang hilang maupun temuan berdasarkan gedung, ruangan, dan titik QR lokasi kampus tanpa formulir berbelit.',
+    image: pillarLaporImg,
+    alt: 'Ilustrasi arsitektural pemindaian plakat titik lokasi di koridor gedung kampus untuk pelaporan cepat',
   },
   {
     id: 'cocok-ai',
@@ -28,6 +34,8 @@ const PILLARS = [
     mechanism: 'Pembandingan visual dan deskripsi teks otomatis',
     description:
       'Mesin pencocokan membandingkan karakteristik visual dan deskripsi laporan kehilangan dengan inventaris temuan pos satpam secara otomatis.',
+    image: pillarCocokAiImg,
+    alt: 'Ilustrasi meja gambar yang menghubungkan barang temuan dengan siluet laporan kehilangan menggunakan garis kalibrasi',
   },
   {
     id: 'pos-satpam',
@@ -35,6 +43,8 @@ const PILLARS = [
     mechanism: 'Validasi ciri khusus sebelum tiket QR atau OTP terbit',
     description:
       'Setiap klaim kepemilikan diverifikasi melalui pertanyaan ciri khusus oleh petugas jaga sebelum tiket QR atau OTP serah terima diterbitkan.',
+    image: pillarPosSatpamImg,
+    alt: 'Ilustrasi paviliun pos satpam kampus tempat serah terima barang terverifikasi antara petugas dan pemilik',
   },
   {
     id: 'privasi-uu-pdp',
@@ -42,6 +52,8 @@ const PILLARS = [
     mechanism: 'Auto-blur katalog publik, foto asli khusus petugas',
     description:
       'Foto barang sensitif seperti kartu identitas atau perangkat pribadi disamarkan otomatis pada katalog publik dengan kontrol akses khusus petugas.',
+    image: pillarPrivasiImg,
+    alt: 'Ilustrasi kaca beralur buram dalam bingkai baja hijau yang menyamarkan kartu identitas sensitif',
   },
 ] as const
 
@@ -278,19 +290,34 @@ export const StaffLandingPage: React.FC = () => {
               {PILLARS.map((pillar) => (
                 <article
                   key={pillar.id}
-                  className="grid grid-cols-1 gap-6 border-t border-[#E2E8F0] py-10 lg:grid-cols-12 lg:items-baseline lg:gap-10"
+                  className="group grid grid-cols-1 gap-8 border-t border-[#E2E8F0] py-12 lg:grid-cols-12 lg:items-center lg:gap-10"
                 >
-                  <div className="lg:col-span-5">
+                  <div className="lg:col-span-4">
                     <h3 className="text-2xl font-medium tracking-[-0.02em] text-[#14261B] sm:text-3xl">
                       {pillar.title}
                     </h3>
-                    <p className="mt-2 text-xs font-semibold text-[#155E38]">{pillar.mechanism}</p>
+                    <p className="mt-2.5 text-xs font-semibold leading-relaxed text-[#155E38]">
+                      {pillar.mechanism}
+                    </p>
                   </div>
 
-                  <div className="lg:col-span-7">
-                    <p className="max-w-2xl text-sm leading-relaxed text-[#44574B] sm:text-base">
+                  <div className="lg:col-span-4">
+                    <p className="text-sm leading-relaxed text-[#44574B] sm:text-base">
                       {pillar.description}
                     </p>
+                  </div>
+
+                  <div className="lg:col-span-4">
+                    <figure className="aspect-[4/3] w-full overflow-hidden rounded-none border border-[#E2E8F0] bg-[#F8FAFC]">
+                      <img
+                        src={pillar.image}
+                        alt={pillar.alt}
+                        width={880}
+                        height={660}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+                      />
+                    </figure>
                   </div>
                 </article>
               ))}
