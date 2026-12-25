@@ -97,31 +97,81 @@ export const StaffLandingPage: React.FC = () => {
         gsap.from('[data-hero-nav]', {
           y: -10,
           opacity: 0,
-          duration: 0.45,
-          ease: 'power2.out',
+          duration: 0.5,
+          ease: 'expo.out',
           clearProps: 'transform,opacity',
         })
         gsap.from('[data-hero-stagger]', {
-          y: 12,
-          duration: 0.45,
-          stagger: 0.06,
-          ease: 'power3.out',
+          y: 14,
+          duration: 0.6,
+          stagger: 0.07,
+          ease: 'expo.out',
           clearProps: 'transform',
+        })
+
+        gsap.utils.toArray<HTMLElement>('[data-section-fade]').forEach((el) => {
+          gsap.from(el, {
+            y: 18,
+            opacity: 0,
+            duration: 0.7,
+            ease: 'expo.out',
+            clearProps: 'transform,opacity',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 86%',
+              once: true,
+            },
+          })
+        })
+
+        gsap.utils.toArray<HTMLElement>('[data-pillar-row]').forEach((row) => {
+          const copy = row.querySelectorAll('[data-pillar-copy]')
+          const media = row.querySelector('[data-pillar-media]')
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: row,
+              start: 'top 85%',
+              once: true,
+            },
+          })
+          if (copy.length) {
+            tl.from(copy, {
+              y: 16,
+              opacity: 0,
+              duration: 0.65,
+              stagger: 0.06,
+              ease: 'expo.out',
+              clearProps: 'transform,opacity',
+            })
+          }
+          if (media) {
+            tl.from(
+              media,
+              {
+                clipPath: 'inset(10% 0% 0% 0%)',
+                opacity: 0,
+                duration: 0.75,
+                ease: 'expo.out',
+                clearProps: 'clipPath,opacity',
+              },
+              0.08
+            )
+          }
         })
 
         gsap.utils.toArray<HTMLElement>('[data-reveal-group]').forEach((group) => {
           const items = group.querySelectorAll('[data-reveal-item]')
           if (!items.length) return
           gsap.from(items, {
-            y: 16,
+            y: 18,
             opacity: 0,
-            duration: 0.55,
-            stagger: 0.08,
-            ease: 'power3.out',
+            duration: 0.6,
+            stagger: 0.09,
+            ease: 'expo.out',
             clearProps: 'transform,opacity',
             scrollTrigger: {
               trigger: group,
-              start: 'top 84%',
+              start: 'top 85%',
               once: true,
             },
           })
@@ -236,7 +286,7 @@ export const StaffLandingPage: React.FC = () => {
         {/* Section 2: Dark Statement Band */}
         <section id="tentang" className="bg-[#14261B] text-white py-20 sm:py-28">
           <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-6 sm:px-10 lg:grid-cols-12 lg:gap-10">
-            <div className="lg:col-span-4">
+            <div data-section-fade className="lg:col-span-4">
               <div className="flex items-center gap-2.5">
                 <span aria-hidden="true" className="inline-block h-2.5 w-2.5 bg-[#C59B27]" />
                 <span className="text-xs font-semibold text-white/75">Tentang Sistem</span>
@@ -244,7 +294,10 @@ export const StaffLandingPage: React.FC = () => {
             </div>
 
             <div className="lg:col-span-8 flex flex-col gap-10">
-              <p className="text-2xl font-normal leading-[1.35] tracking-[-0.02em] text-white sm:text-4xl">
+              <p
+                data-section-fade
+                className="text-2xl font-normal leading-[1.35] tracking-[-0.02em] text-white sm:text-4xl"
+              >
                 Sistem pelaporan barang hilang berbasis lokasi nyata untuk civitas dan petugas di
                 lingkungan UIN Sunan Kalijaga Yogyakarta.
               </p>
@@ -285,7 +338,10 @@ export const StaffLandingPage: React.FC = () => {
         {/* Section 4: 4 Pillars */}
         <section id="pilar" className="bg-[#F8FAFC] py-20 sm:py-28">
           <div className="mx-auto max-w-7xl px-6 sm:px-10">
-            <div className="mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div
+              data-section-fade
+              className="mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end"
+            >
               <h2 className="text-3xl font-medium tracking-[-0.03em] text-[#14261B] sm:text-5xl">
                 Empat Pilar SukaKetemu
               </h2>
@@ -299,9 +355,10 @@ export const StaffLandingPage: React.FC = () => {
               {PILLARS.map((pillar) => (
                 <article
                   key={pillar.id}
+                  data-pillar-row
                   className="group grid grid-cols-1 gap-8 border-t border-[#E2E8F0] py-12 lg:grid-cols-12 lg:items-center lg:gap-10"
                 >
-                  <div className="lg:col-span-4">
+                  <div data-pillar-copy className="lg:col-span-4">
                     <h3 className="text-2xl font-medium tracking-[-0.02em] text-[#14261B] sm:text-3xl">
                       {pillar.title}
                     </h3>
@@ -310,14 +367,17 @@ export const StaffLandingPage: React.FC = () => {
                     </p>
                   </div>
 
-                  <div className="lg:col-span-4">
+                  <div data-pillar-copy className="lg:col-span-4">
                     <p className="text-sm leading-relaxed text-[#44574B] sm:text-base">
                       {pillar.description}
                     </p>
                   </div>
 
                   <div className="lg:col-span-4">
-                    <figure className="aspect-[4/3] w-full overflow-hidden rounded-none border border-[#E2E8F0] bg-[#F8FAFC]">
+                    <figure
+                      data-pillar-media
+                      className="aspect-[4/3] w-full overflow-hidden rounded-none border border-[#E2E8F0] bg-[#F8FAFC]"
+                    >
                       <img
                         src={pillar.image}
                         alt={pillar.alt}
@@ -345,7 +405,7 @@ export const StaffLandingPage: React.FC = () => {
               className="absolute inset-0 h-full w-full object-cover opacity-35"
             />
             <div aria-hidden="true" className="absolute inset-0 bg-[#14261B]/65" />
-            <div className="relative z-10 max-w-3xl">
+            <div data-section-fade className="relative z-10 max-w-3xl">
               <h2 className="text-3xl font-medium tracking-[-0.03em] text-white sm:text-5xl lg:text-6xl">
                 Amanah di setiap temuan.
               </h2>
@@ -353,7 +413,7 @@ export const StaffLandingPage: React.FC = () => {
           </div>
 
           <div className="mx-auto max-w-7xl px-6 py-20 sm:px-10 sm:py-24">
-            <div className="mb-10">
+            <div data-section-fade className="mb-10">
               <h3 className="text-2xl font-medium tracking-[-0.02em] text-[#14261B] sm:text-4xl">
                 Tiga Tahap Penanganan di Pos
               </h3>
@@ -398,8 +458,11 @@ export const StaffLandingPage: React.FC = () => {
       {/* Section 6: Dark Editorial Footer */}
       <footer className="bg-[#14261B] text-white pt-16 pb-10 sm:pt-24 sm:pb-12 overflow-hidden">
         <div className="mx-auto max-w-7xl px-6 sm:px-10">
-          <div className="grid grid-cols-1 gap-12 border-b border-white/15 pb-14 lg:grid-cols-12 lg:gap-10">
-            <div className="lg:col-span-5 flex flex-col justify-between gap-8">
+          <div
+            data-reveal-group
+            className="grid grid-cols-1 gap-12 border-b border-white/15 pb-14 lg:grid-cols-12 lg:gap-10"
+          >
+            <div data-reveal-item className="lg:col-span-5 flex flex-col justify-between gap-8">
               <div>
                 <div className="flex items-center gap-3">
                   <SukaKetemuLogo className="h-8 w-10" decorative />
@@ -422,7 +485,7 @@ export const StaffLandingPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="lg:col-span-3">
+            <div data-reveal-item className="lg:col-span-3">
               <p className="text-xs font-semibold text-[#E4F1E8]/60">Navigasi</p>
               <ul className="mt-4 space-y-3 text-sm text-white/85">
                 <li>
@@ -460,7 +523,7 @@ export const StaffLandingPage: React.FC = () => {
               </ul>
             </div>
 
-            <div className="lg:col-span-4">
+            <div data-reveal-item className="lg:col-span-4">
               <p className="text-xs font-semibold text-[#E4F1E8]/60">Informasi Operasional</p>
               <dl className="mt-4 divide-y divide-white/10 text-sm">
                 <div className="pb-3.5">
@@ -490,7 +553,10 @@ export const StaffLandingPage: React.FC = () => {
           </div>
 
           <div className="border-b border-white/15 py-10 sm:py-12">
-            <p className="text-center text-[clamp(2.75rem,11vw,6rem)] font-medium leading-[0.88] tracking-[-0.04em] text-white/20 select-none">
+            <p
+              data-section-fade
+              className="text-center text-[clamp(2.75rem,11vw,6rem)] font-medium leading-[0.88] tracking-[-0.04em] text-white/20 select-none"
+            >
               SukaKetemu
             </p>
           </div>
