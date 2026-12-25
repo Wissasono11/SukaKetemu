@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
-import { ArrowUpRight, Check, Lock, MapPin, QrCode, ScanSearch, ShieldCheck } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { SukaKetemuLogo } from '../components/common/SukaKetemuLogo'
 import { MYSUKA_SSO_START_URL } from '../config/portal'
 
@@ -16,148 +16,34 @@ const BREAK_BANNER_IMAGE =
 
 const PILLARS = [
   {
-    index: '01',
+    id: 'lapor-cepat',
     title: 'Lapor Cepat',
-    subtitle: 'Pelaporan < 60 Detik',
+    mechanism: 'Pelaporan di bawah 60 detik berbasis gedung, ruangan, dan titik QR lokasi',
     description:
       'Catat barang hilang maupun temuan berdasarkan gedung, ruangan, dan titik QR lokasi kampus tanpa formulir berbelit.',
   },
   {
-    index: '02',
+    id: 'cocok-ai',
     title: 'Cocok-AI Multimodal',
-    subtitle: 'Pencocokan Foto & Deskripsi',
+    mechanism: 'Pembandingan visual dan deskripsi teks otomatis',
     description:
       'Mesin pencocokan membandingkan karakteristik visual dan deskripsi laporan kehilangan dengan inventaris temuan pos satpam secara otomatis.',
   },
   {
-    index: '03',
+    id: 'pos-satpam',
     title: 'Pos Satpam & Serah Terima QR',
-    subtitle: 'Verifikasi Challenge-Response',
+    mechanism: 'Validasi ciri khusus sebelum tiket QR atau OTP terbit',
     description:
       'Setiap klaim kepemilikan diverifikasi melalui pertanyaan ciri khusus oleh petugas jaga sebelum tiket QR atau OTP serah terima diterbitkan.',
   },
   {
-    index: '04',
+    id: 'privasi-uu-pdp',
     title: 'Privasi UU PDP',
-    subtitle: 'Perlindungan Data & Auto-Blur',
+    mechanism: 'Auto-blur katalog publik, foto asli khusus petugas',
     description:
       'Foto barang sensitif seperti kartu identitas atau perangkat pribadi disamarkan otomatis pada katalog publik dengan kontrol akses khusus petugas.',
   },
 ] as const
-
-function PillarIllustration({ index }: { index: (typeof PILLARS)[number]['index'] }) {
-  if (index === '01') {
-    return (
-      <div className="flex h-full flex-col justify-between bg-white p-4 text-left">
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
-          <span className="text-[11px] font-bold text-[#14261B]">Form Lapor Cepat</span>
-          <span className="inline-flex items-center gap-1 bg-[#E4F1E8] px-2 py-0.5 text-[10px] font-semibold text-[#155E38]">
-            <QrCode className="h-3 w-3" aria-hidden="true" />
-            Scan Lokasi
-          </span>
-        </div>
-        <div className="my-2 space-y-2">
-          <div className="flex items-center gap-2 border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5">
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#155E38]" aria-hidden="true" />
-            <span className="text-[11px] font-medium text-[#14261B]">
-              Gedung Kuliah • Ruang 204
-            </span>
-          </div>
-          <div className="flex items-center justify-between border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-[11px] text-[#44574B]">
-            <span>Barang &amp; Foto</span>
-            <span className="font-semibold text-[#155E38]">Siap Kirim</span>
-          </div>
-        </div>
-        <div className="bg-[#155E38] px-3 py-1.5 text-center text-[11px] font-bold text-white">
-          Kirim Laporan (&lt; 60 Detik)
-        </div>
-      </div>
-    )
-  }
-
-  if (index === '02') {
-    return (
-      <div className="flex h-full flex-col justify-between bg-white p-4 text-left">
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
-          <span className="text-[11px] font-bold text-[#14261B]">Cocok-AI Multimodal</span>
-          <ScanSearch className="h-3.5 w-3.5 text-[#155E38]" aria-hidden="true" />
-        </div>
-        <div className="my-2 grid grid-cols-2 gap-2">
-          <div className="border border-[#E2E8F0] bg-[#F8FAFC] p-2">
-            <p className="text-[10px] font-semibold text-[#44574B]">Laporan Hilang</p>
-            <p className="mt-1 text-[11px] font-bold text-[#14261B]">Dompet Hitam</p>
-            <p className="mt-0.5 text-[10px] text-[#44574B]">Area Perpustakaan</p>
-          </div>
-          <div className="border border-[#155E38]/40 bg-[#E4F1E8]/50 p-2">
-            <p className="text-[10px] font-semibold text-[#155E38]">Temuan Pos</p>
-            <p className="mt-1 text-[11px] font-bold text-[#14261B]">Dompet Kulit</p>
-            <p className="mt-0.5 text-[10px] text-[#44574B]">Disimpan Satpam</p>
-          </div>
-        </div>
-        <div className="flex items-center justify-between border border-[#155E38] bg-[#E4F1E8] px-2.5 py-1.5 text-[11px]">
-          <span className="font-semibold text-[#0F4A2C]">Kecocokan Visual &amp; Teks</span>
-          <span className="font-bold text-[#155E38]">Kandidat Cocok</span>
-        </div>
-      </div>
-    )
-  }
-
-  if (index === '03') {
-    return (
-      <div className="flex h-full flex-col justify-between bg-white p-4 text-left">
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
-          <span className="text-[11px] font-bold text-[#14261B]">Verifikasi Pos Satpam</span>
-          <ShieldCheck className="h-3.5 w-3.5 text-[#155E38]" aria-hidden="true" />
-        </div>
-        <div className="my-2 space-y-1.5">
-          <div className="flex items-center gap-2 text-[11px] text-[#14261B]">
-            <span className="inline-flex h-4 w-4 items-center justify-center bg-[#155E38] text-white">
-              <Check className="h-2.5 w-2.5" aria-hidden="true" />
-            </span>
-            <span>Jawaban ciri khusus sesuai</span>
-          </div>
-          <div className="flex items-center gap-2 text-[11px] text-[#14261B]">
-            <span className="inline-flex h-4 w-4 items-center justify-center bg-[#155E38] text-white">
-              <Check className="h-2.5 w-2.5" aria-hidden="true" />
-            </span>
-            <span>Identitas pemilik tervalidasi</span>
-          </div>
-        </div>
-        <div className="flex items-center justify-between border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-2">
-          <div>
-            <p className="text-[10px] text-[#44574B]">Tiket Serah Terima</p>
-            <p className="text-[11px] font-bold text-[#14261B]">Scan QR / Kode OTP</p>
-          </div>
-          <QrCode className="h-6 w-6 text-[#14261B]" aria-hidden="true" />
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="flex h-full flex-col justify-between bg-white p-4 text-left">
-      <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
-        <span className="text-[11px] font-bold text-[#14261B]">Kepatuhan Privasi UU PDP</span>
-        <Lock className="h-3.5 w-3.5 text-[#155E38]" aria-hidden="true" />
-      </div>
-      <div className="my-2 flex items-center gap-3 border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
-        <div className="flex h-12 w-14 shrink-0 items-center justify-center bg-[#14261B]/10 text-[10px] font-bold text-[#44574B] backdrop-blur-sm">
-          BLUR
-        </div>
-        <div className="min-w-0">
-          <p className="text-[11px] font-bold text-[#14261B]">Foto Publik Disamarkan</p>
-          <p className="mt-0.5 text-[10px] leading-snug text-[#44574B]">
-            Area kartu identitas &amp; data sensitif diburamkan otomatis.
-          </p>
-        </div>
-      </div>
-      <div className="flex items-center justify-between bg-[#14261B] px-2.5 py-1.5 text-[10px] font-medium text-white">
-        <span>Foto Asli (Bucket Privat)</span>
-        <span className="text-[#E4F1E8]">Khusus Petugas</span>
-      </div>
-    </div>
-  )
-}
 
 const OPERATIONAL_STEPS = [
   {
@@ -204,30 +90,15 @@ export const StaffLandingPage: React.FC = () => {
           clearProps: 'transform,opacity',
         })
 
-        gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((el) => {
-          gsap.from(el, {
-            y: 20,
-            opacity: 0,
-            duration: 0.6,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: el,
-              start: 'top 86%',
-              once: true,
-            },
-          })
-        })
-
         gsap.utils.toArray<HTMLElement>('[data-reveal-group]').forEach((group) => {
           const items = group.querySelectorAll('[data-reveal-item]')
           if (!items.length) return
           gsap.from(items, {
-            y: 20,
+            y: 16,
             opacity: 0,
             duration: 0.55,
             stagger: 0.08,
-            ease: 'power2.out',
+            ease: 'power3.out',
             clearProps: 'transform,opacity',
             scrollTrigger: {
               trigger: group,
@@ -243,6 +114,7 @@ export const StaffLandingPage: React.FC = () => {
 
   return (
     <div
+      id="top"
       ref={containerRef}
       className="min-h-screen bg-[#F8FAFC] text-[#14261B] font-sans antialiased selection:bg-[#E4F1E8] selection:text-[#0F4A2C]"
     >
@@ -305,15 +177,12 @@ export const StaffLandingPage: React.FC = () => {
         {/* Bottom-left Editorial Intro */}
         <div className="relative z-10 mx-auto w-full max-w-7xl px-6 pb-12 pt-24 sm:px-10 sm:pb-16">
           <div className="max-w-2xl">
-            <p data-hero-stagger className="mb-3 text-xs font-semibold text-[#E4F1E8]">
-              UIN Sunan Kalijaga Yogyakarta
-            </p>
             <h1
               data-hero-stagger
               className="text-3xl font-medium leading-[1.15] tracking-[-0.03em] text-white sm:text-5xl"
             >
-              SukaKetemu membantu civitas dan petugas Pos Satpam mencatat, mencocokkan, dan
-              mengembalikan barang hilang secara terstruktur.
+              SukaKetemu membantu civitas dan petugas Pos Satpam UIN Sunan Kalijaga mencatat,
+              mencocokkan, dan mengembalikan barang hilang secara terstruktur.
             </h1>
 
             <div data-hero-stagger className="my-7 h-px w-full bg-white/25" />
@@ -342,7 +211,7 @@ export const StaffLandingPage: React.FC = () => {
         {/* Section 2: Dark Statement Band */}
         <section id="tentang" className="bg-[#14261B] text-white py-20 sm:py-28">
           <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-6 sm:px-10 lg:grid-cols-12 lg:gap-10">
-            <div data-reveal className="lg:col-span-4">
+            <div className="lg:col-span-4">
               <div className="flex items-center gap-2.5">
                 <span aria-hidden="true" className="inline-block h-2.5 w-2.5 bg-[#C59B27]" />
                 <span className="text-xs font-semibold text-white/75">Tentang Sistem</span>
@@ -350,10 +219,7 @@ export const StaffLandingPage: React.FC = () => {
             </div>
 
             <div className="lg:col-span-8 flex flex-col gap-10">
-              <p
-                data-reveal
-                className="text-2xl font-normal leading-[1.35] tracking-[-0.02em] text-white sm:text-4xl"
-              >
+              <p className="text-2xl font-normal leading-[1.35] tracking-[-0.02em] text-white sm:text-4xl">
                 Sistem pelaporan barang hilang berbasis lokasi nyata untuk civitas dan petugas di
                 lingkungan UIN Sunan Kalijaga Yogyakarta.
               </p>
@@ -394,16 +260,10 @@ export const StaffLandingPage: React.FC = () => {
         {/* Section 4: 4 Pillars */}
         <section id="pilar" className="bg-[#F8FAFC] py-20 sm:py-28">
           <div className="mx-auto max-w-7xl px-6 sm:px-10">
-            <div
-              data-reveal
-              className="mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end"
-            >
-              <div>
-                <p className="text-xs font-semibold text-[#155E38]">Arsitektur Layanan</p>
-                <h2 className="mt-2 text-3xl font-medium tracking-[-0.03em] text-[#14261B] sm:text-5xl">
-                  Empat Pilar SukaKetemu
-                </h2>
-              </div>
+            <div className="mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <h2 className="text-3xl font-medium tracking-[-0.03em] text-[#14261B] sm:text-5xl">
+                Empat Pilar SukaKetemu
+              </h2>
               <p className="max-w-sm text-sm text-[#44574B]">
                 Dirancang untuk mempercepat temu kembali barang sekaligus menjaga ketertiban arsip
                 dan privasi pemilik.
@@ -413,35 +273,20 @@ export const StaffLandingPage: React.FC = () => {
             <div>
               {PILLARS.map((pillar) => (
                 <article
-                  key={pillar.index}
-                  data-reveal
-                  className="grid grid-cols-1 gap-8 border-t border-[#E2E8F0] py-12 lg:grid-cols-12 lg:items-center lg:gap-10"
+                  key={pillar.id}
+                  className="grid grid-cols-1 gap-6 border-t border-[#E2E8F0] py-10 lg:grid-cols-12 lg:items-baseline lg:gap-10"
                 >
-                  <div className="lg:col-span-5 flex items-baseline gap-6">
-                    <span
-                      aria-hidden="true"
-                      className="tabular-nums text-7xl font-light leading-none tracking-tighter text-[#E2E8F0] sm:text-8xl lg:text-[120px]"
-                    >
-                      {pillar.index}
-                    </span>
-                    <div>
-                      <p className="text-xs font-semibold text-[#155E38]">{pillar.subtitle}</p>
-                      <h3 className="mt-1.5 text-2xl font-medium tracking-[-0.02em] text-[#14261B] sm:text-3xl">
-                        {pillar.title}
-                      </h3>
-                    </div>
+                  <div className="lg:col-span-5">
+                    <h3 className="text-2xl font-medium tracking-[-0.02em] text-[#14261B] sm:text-3xl">
+                      {pillar.title}
+                    </h3>
+                    <p className="mt-2 text-xs font-semibold text-[#155E38]">{pillar.mechanism}</p>
                   </div>
 
-                  <div className="lg:col-span-4">
-                    <p className="text-sm leading-relaxed text-[#44574B] sm:text-base">
+                  <div className="lg:col-span-7">
+                    <p className="max-w-2xl text-sm leading-relaxed text-[#44574B] sm:text-base">
                       {pillar.description}
                     </p>
-                  </div>
-
-                  <div className="lg:col-span-3">
-                    <div className="min-h-[190px] w-full overflow-hidden rounded-none border border-[#E2E8F0] bg-white">
-                      <PillarIllustration index={pillar.index} />
-                    </div>
                   </div>
                 </article>
               ))}
@@ -460,8 +305,7 @@ export const StaffLandingPage: React.FC = () => {
               className="absolute inset-0 h-full w-full object-cover opacity-35"
             />
             <div aria-hidden="true" className="absolute inset-0 bg-[#14261B]/65" />
-            <div data-reveal className="relative z-10 max-w-3xl">
-              <p className="mb-3 text-xs font-semibold text-[#E4F1E8]">Prinsip Operasional</p>
+            <div className="relative z-10 max-w-3xl">
               <h2 className="text-3xl font-medium tracking-[-0.03em] text-white sm:text-5xl lg:text-6xl">
                 Amanah di setiap temuan.
               </h2>
@@ -469,9 +313,8 @@ export const StaffLandingPage: React.FC = () => {
           </div>
 
           <div className="mx-auto max-w-7xl px-6 py-20 sm:px-10 sm:py-24">
-            <div data-reveal className="mb-10">
-              <p className="text-xs font-semibold text-[#155E38]">Alur Tugas Petugas</p>
-              <h3 className="mt-2 text-2xl font-medium tracking-[-0.02em] text-[#14261B] sm:text-4xl">
+            <div className="mb-10">
+              <h3 className="text-2xl font-medium tracking-[-0.02em] text-[#14261B] sm:text-4xl">
                 Tiga Tahap Penanganan di Pos
               </h3>
             </div>
@@ -512,10 +355,7 @@ export const StaffLandingPage: React.FC = () => {
                 UIN Sunan Kalijaga Yogyakarta
               </span>
             </div>
-            <p
-              data-reveal
-              className="mt-8 text-center text-[15.5vw] sm:text-[15vw] lg:text-[196px] font-medium leading-[0.86] tracking-[-0.04em] text-white/20 select-none"
-            >
+            <p className="mt-8 text-center text-[clamp(2.75rem,11vw,6rem)] font-medium leading-[0.88] tracking-[-0.04em] text-white/20 select-none">
               SukaKetemu
             </p>
           </div>
