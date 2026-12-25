@@ -10,6 +10,9 @@ import pillarLaporImg from '../assets/pillars/pillar-lapor.webp'
 import pillarCocokAiImg from '../assets/pillars/pillar-cocok-ai.webp'
 import pillarPosSatpamImg from '../assets/pillars/pillar-pos-satpam.webp'
 import pillarPrivasiImg from '../assets/pillars/pillar-privasi.webp'
+import stepTerimaCatatImg from '../assets/steps/step-terima-catat.webp'
+import stepVerifikasiImg from '../assets/steps/step-verifikasi.webp'
+import stepSerahTerimaImg from '../assets/steps/step-serah-terima.webp'
 
 gsap.registerPlugin(useGSAP, ScrollTrigger)
 
@@ -63,18 +66,24 @@ const OPERATIONAL_STEPS = [
     title: 'Terima & Catat',
     description:
       'Petugas Pos Satpam menerima barang temuan dari civitas, mendokumentasikan foto, serta mencatat lokasi gedung dan waktu penyerahan.',
+    image: stepTerimaCatatImg,
+    alt: 'Ilustrasi buku pencatatan arsip, pena, dan label barang kuningan di meja pos',
   },
   {
     step: '02',
     title: 'Verifikasi Klaim',
     description:
       'Saat pemilik mengajukan klaim, petugas memvalidasi kecocokan identitas serta jawaban ciri khusus barang melalui panel operasional.',
+    image: stepVerifikasiImg,
+    alt: 'Ilustrasi kaca pembesar berbingkai kuningan yang memeriksa kecocokan kartu arsip klaim',
   },
   {
     step: '03',
     title: 'Serah Terima QR / OTP',
     description:
       'Petugas memindai tiket QR atau memasukkan kode OTP milik pemilik untuk menutup status barang dan mencatat riwayat serah terima.',
+    image: stepSerahTerimaImg,
+    alt: 'Ilustrasi map serah terima hijau tersegel token geometris kuningan di atas nampan batu',
   },
 ] as const
 
@@ -360,10 +369,20 @@ export const StaffLandingPage: React.FC = () => {
                   data-reveal-item
                   className="py-8 md:px-8 md:first:pl-0 md:last:pr-0"
                 >
+                  <figure className="mb-6 aspect-[16/9] w-full overflow-hidden rounded-none border border-[#E2E8F0] bg-[#F8FAFC]">
+                    <img
+                      src={item.image}
+                      alt={item.alt}
+                      width={640}
+                      height={360}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  </figure>
                   <span className="tabular-nums text-xs font-bold text-[#155E38]">
                     {item.step}
                   </span>
-                  <h4 className="mt-3 text-xl font-medium tracking-[-0.02em] text-[#14261B]">
+                  <h4 className="mt-2.5 text-xl font-medium tracking-[-0.02em] text-[#14261B]">
                     {item.title}
                   </h4>
                   <p className="mt-3 text-sm leading-relaxed text-[#44574B]">
@@ -379,14 +398,99 @@ export const StaffLandingPage: React.FC = () => {
       {/* Section 6: Dark Editorial Footer */}
       <footer className="bg-[#14261B] text-white pt-16 pb-10 sm:pt-24 sm:pb-12 overflow-hidden">
         <div className="mx-auto max-w-7xl px-6 sm:px-10">
-          <div className="border-b border-white/15 pb-10 sm:pb-14">
-            <div className="flex items-center gap-3">
-              <SukaKetemuLogo className="h-8 w-10" decorative />
-              <span className="text-xs font-medium text-white/75">
-                UIN Sunan Kalijaga Yogyakarta
-              </span>
+          <div className="grid grid-cols-1 gap-12 border-b border-white/15 pb-14 lg:grid-cols-12 lg:gap-10">
+            <div className="lg:col-span-5 flex flex-col justify-between gap-8">
+              <div>
+                <div className="flex items-center gap-3">
+                  <SukaKetemuLogo className="h-8 w-10" decorative />
+                  <span className="text-xs font-medium text-white/80">
+                    UIN Sunan Kalijaga Yogyakarta
+                  </span>
+                </div>
+                <p className="mt-5 max-w-sm text-sm leading-relaxed text-[#E4F1E8]/75">
+                  Portal manajemen barang hilang dan temuan terpadu untuk mendukung ketertiban
+                  operasional Pos Satpam dan pelayanan civitas kampus.
+                </p>
+              </div>
+              <div>
+                <Link
+                  to="/staff-login"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-none bg-[#155E38] px-6 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0F4A2C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                >
+                  Masuk Petugas
+                </Link>
+              </div>
             </div>
-            <p className="mt-8 text-center text-[clamp(2.75rem,11vw,6rem)] font-medium leading-[0.88] tracking-[-0.04em] text-white/20 select-none">
+
+            <div className="lg:col-span-3">
+              <p className="text-xs font-semibold text-[#E4F1E8]/60">Navigasi</p>
+              <ul className="mt-4 space-y-3 text-sm text-white/85">
+                <li>
+                  <a
+                    href="#tentang"
+                    className="transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  >
+                    Tentang Sistem
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#pilar"
+                    className="transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  >
+                    Empat Pilar SukaKetemu
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#alur"
+                    className="transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  >
+                    Alur Penanganan Pos
+                  </a>
+                </li>
+                <li>
+                  <Link
+                    to="/staff-login"
+                    className="transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  >
+                    Login Operasional
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div className="lg:col-span-4">
+              <p className="text-xs font-semibold text-[#E4F1E8]/60">Informasi Operasional</p>
+              <dl className="mt-4 divide-y divide-white/10 text-sm">
+                <div className="pb-3.5">
+                  <dt className="text-xs text-[#E4F1E8]/65">Layanan Civitas</dt>
+                  <dd className="mt-1">
+                    <a
+                      href={MYSUKA_SSO_START_URL}
+                      className="inline-flex items-center gap-1.5 font-medium text-white underline underline-offset-4 transition-colors hover:text-[#E4F1E8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    >
+                      <span>Masuk melalui Portal My-SUKA</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  </dd>
+                </div>
+                <div className="py-3.5">
+                  <dt className="text-xs text-[#E4F1E8]/65">Standar Serah Terima</dt>
+                  <dd className="mt-1 text-white/85">Verifikasi ciri khusus, tiket QR &amp; OTP</dd>
+                </div>
+                <div className="pt-3.5">
+                  <dt className="text-xs text-[#E4F1E8]/65">Akun Satpam</dt>
+                  <dd className="mt-1 text-white/85">
+                    Pembuatan dan reset akun dikelola Admin melalui Dashboard Admin.
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+
+          <div className="border-b border-white/15 py-10 sm:py-12">
+            <p className="text-center text-[clamp(2.75rem,11vw,6rem)] font-medium leading-[0.88] tracking-[-0.04em] text-white/20 select-none">
               SukaKetemu
             </p>
           </div>
