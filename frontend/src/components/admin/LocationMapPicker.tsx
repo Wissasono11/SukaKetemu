@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
-const FST_CENTER = { lat: -7.78455, lng: 110.3944 }
+const FST_CENTER = { lat: -7.7847, lng: 110.3943 }
 
 export interface MapCoordinates {
   lat: number
@@ -37,7 +37,7 @@ export const LocationMapPicker: React.FC<LocationMapPickerProps> = ({
 
     const map = L.map(el, {
       center: [FST_CENTER.lat, FST_CENTER.lng],
-      zoom: 18,
+      zoom: 17,
       maxZoom: 19,
       minZoom: 16,
     })

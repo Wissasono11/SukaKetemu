@@ -196,6 +196,13 @@
           "number": 1,
           "rooms": [
             {
+              "name": "Pos Satpam FEBI",
+              "isSecurity": true,
+              "qrCodeToken": "POS-FEBI",
+              "latitude": -7.785192,
+              "longitude": 110.395453
+            },
+            {
               "name": "Ruang S2 Type Memanjang",
               "isSecurity": false,
               "qrCodeToken": "LOC-033"
@@ -497,6 +504,13 @@
           "number": 1,
           "rooms": [
             {
+              "name": "Pos Satpam FDK",
+              "isSecurity": true,
+              "qrCodeToken": "POS-FDK",
+              "latitude": -7.784361,
+              "longitude": 110.395524
+            },
+            {
               "name": "101",
               "isSecurity": false,
               "qrCodeToken": "LOC-087"
@@ -693,6 +707,13 @@
           "number": 1,
           "rooms": [
             {
+              "name": "Pos Satpam FSH",
+              "isSecurity": true,
+              "qrCodeToken": "POS-FSH",
+              "latitude": -7.784923,
+              "longitude": 110.393126
+            },
+            {
               "name": "105",
               "isSecurity": false,
               "qrCodeToken": "LOC-122"
@@ -828,6 +849,13 @@
         {
           "number": 1,
           "rooms": [
+            {
+              "name": "Pos Satpam FADIB",
+              "isSecurity": true,
+              "qrCodeToken": "POS-FADIB",
+              "latitude": -7.78431,
+              "longitude": 110.394588
+            },
             {
               "name": "Ruang Dosen Barat (BSA; SI; R. Rapat Dosen)",
               "isSecurity": false,
@@ -1094,6 +1122,13 @@
         {
           "number": 1,
           "rooms": [
+            {
+              "name": "Pos Satpam FUPI",
+              "isSecurity": true,
+              "qrCodeToken": "POS-FUPI",
+              "latitude": -7.784062,
+              "longitude": 110.395482
+            },
             {
               "name": "Lobby Utara",
               "isSecurity": false,
@@ -1571,6 +1606,13 @@
           "number": 1,
           "rooms": [
             {
+              "name": "Pos Satpam Rektorat Lama",
+              "isSecurity": true,
+              "qrCodeToken": "POS-REKTORAT-LAMA",
+              "latitude": -7.784729,
+              "longitude": 110.395355
+            },
+            {
               "name": "ICT",
               "isSecurity": false,
               "qrCodeToken": "LOC-282"
@@ -1626,6 +1668,13 @@
         {
           "number": 1,
           "rooms": [
+            {
+              "name": "Pos Satpam FITK",
+              "isSecurity": true,
+              "qrCodeToken": "POS-FITK",
+              "latitude": -7.785269,
+              "longitude": 110.393126
+            },
             {
               "name": "104",
               "isSecurity": false,

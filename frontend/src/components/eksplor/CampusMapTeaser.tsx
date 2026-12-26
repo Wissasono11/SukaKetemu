@@ -24,7 +24,7 @@ interface CheckpointLocation {
   itemsCount: number
 }
 
-const FST_CENTER = { lat: -7.78455, lng: 110.39440 }
+const FST_CENTER = { lat: -7.78470, lng: 110.39430 }
 
 function resolveCoordinates(pos: PosSatpamInfo, idx: number): { lat: number; lng: number } {
   if (typeof pos.lat === 'number' && typeof pos.lng === 'number') {
@@ -92,7 +92,7 @@ export const CampusMapTeaser: React.FC<CampusMapTeaserProps> = ({
 
     const map = L.map(mapContainerRef.current, {
       center: [FST_CENTER.lat, FST_CENTER.lng],
-      zoom: 18,
+      zoom: 17,
       zoomControl: false,
       attributionControl: true,
       maxZoom: 19,
