@@ -16,6 +16,29 @@ import app from '../src/app';
 import * as ssoLib from '../src/lib/mysuka-sso';
 import * as storageLib from '../src/lib/storage';
 
+const ERROR_CODES = [400, 404, 409, 410];
+
+function expectOneOfStatus(actual: number, expected: number[]) {
+  expect(expected, `Expected status ${actual} to be one of ${expected.join(', ')}`).toContain(actual);
+}
+
+function makeClaimRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 'claim-1',
+    reportId: 'report-1',
+    claimantId: 'owner-1',
+    status: ClaimStatus.VERIFIED,
+    qrTicketToken: 'SKT-TKT-CLAIM-1',
+    report: {
+      id: 'report-1',
+      userId: 'finder-1',
+      status: ReportStatus.READY_FOR_HANDOVER,
+      custodyStatus: CustodyStatus.DITITIPKAN_POS,
+    },
+    ...overrides,
+  };
+}
+
 describe('SukaKetemu API integration tests', () => {
   beforeEach(() => {
     resetQaMocks();
@@ -215,15 +238,48 @@ describe('SukaKetemu API integration tests', () => {
     expect(redisStore.has('otp:claim:claim-1')).toBe(true);
   });
 
+  it('rejects unauthenticated report creation and validates custodyRoomId on DITITIPKAN_POS', async () => {
+    const roomId = '11111111-1111-4111-8111-111111111111';
+    seedSession('sid-finder', { userId: 'finder-1', mysukaUserId: 'sub-finder' });
+
+    const unauthRes = await request(app).post(`${API_PREFIX}/reports`).send({
+      type: ReportType.FOUND,
+      category: ItemCategory.DOKUMEN_KTM,
+      title: 'KTM Tanpa Sesi',
+      roomId,
+    });
+    expect(unauthRes.status).toBe(401);
+
+    mockPrisma.room.findUnique.mockResolvedValueOnce({ id: roomId, isSecurity: false });
+    const samplePng = await sharp({
+      create: { width: 20, height: 20, channels: 3, background: { r: 10, g: 10, b: 10 } },
+    })
+      .png()
+      .toBuffer();
+
+    const missingCustodyRoomRes = await request(app)
+      .post(`${API_PREFIX}/reports`)
+      .set('Cookie', ['skt_sid=sid-finder'])
+      .field('type', ReportType.FOUND)
+      .field('category', ItemCategory.DOKUMEN_KTM)
+      .field('title', 'KTM Tanpa Pos')
+      .field('roomId', roomId)
+      .field('custodyStatus', CustodyStatus.DITITIPKAN_POS)
+      .attach('image', samplePng, { filename: 'ktm.png', contentType: 'image/png' });
+    expectOneOfStatus(missingCustodyRoomRes.status, [400, 422]);
+  });
+
   it('creates FOUND report with Sharp visual masking and PENDING_VECTOR fallback, and protects private image signed URL', async () => {
     const roomId = '11111111-1111-4111-8111-111111111111';
     const posId = '22222222-2222-4222-8222-222222222222';
     seedSession('sid-finder', { userId: 'finder-1', mysukaUserId: 'sub-finder' });
     seedSession('sid-stranger', { userId: 'stranger-1', mysukaUserId: 'sub-stranger' });
-
-    mockPrisma.room.findUnique
-      .mockResolvedValueOnce({ id: roomId, isSecurity: false })
-      .mockResolvedValueOnce({ id: posId, isSecurity: true });
+    
+    mockPrisma.room.findUnique.mockImplementation(async ({ where }: { where: { id: string } }) => {
+      if (where.id === posId) return { id: posId, isSecurity: true };
+      if (where.id === roomId) return { id: roomId, isSecurity: false };
+      return null;
+    });
     mockPrisma.report.create.mockResolvedValue({
       id: 'rep-found-1',
       type: ReportType.FOUND,
@@ -295,7 +351,39 @@ describe('SukaKetemu API integration tests', () => {
     expect(allowedRes.body.signedUrl).toBe('https://supabase.test/signed/priv.webp');
   });
 
-  it('handles manual claim verification, 6-digit OTP ticket, and handover completion', async () => {
+  it('enforces ownership and VERIFIED status on POST /claims/:id/otp/refresh (TC-RTE-01 & TC-USR-N06)', async () => {
+    seedSession('sid-owner', { userId: 'owner-1', mysukaUserId: 'sub-owner' });
+    seedSession('sid-other', { userId: 'other-1', mysukaUserId: 'sub-other' });
+
+    mockPrisma.claim.findUnique.mockResolvedValueOnce(
+      makeClaimRecord({ status: ClaimStatus.PENDING })
+    );
+    
+    const pendingRes = await request(app)
+      .post(`${API_PREFIX}/claims/claim-1/otp/refresh`)
+      .set('Cookie', ['skt_sid=sid-owner']);
+    expectOneOfStatus(pendingRes.status, [400, 403, 409, 422]);
+
+    mockPrisma.claim.findUnique.mockResolvedValueOnce(makeClaimRecord());
+    const forbiddenRes = await request(app)
+      .post(`${API_PREFIX}/claims/claim-1/otp/refresh`)
+      .set('Cookie', ['skt_sid=sid-other']);
+    expect(forbiddenRes.status).toBe(403);
+
+    redisStore.set('otp:claim:claim-1', {
+      value: { otp: '111111', qrTicketToken: 'SKT-TKT-CLAIM-1' },
+      ttl: 120,
+    });
+    mockPrisma.claim.findUnique.mockResolvedValueOnce(makeClaimRecord());
+    const okRes = await request(app)
+      .post(`${API_PREFIX}/claims/claim-1/otp/refresh`)
+      .set('Cookie', ['skt_sid=sid-owner']);
+    expect(okRes.status).toBe(200);
+    expect(okRes.body.otp).toMatch(/^\d{6}$/);
+    expect(okRes.body.otp).not.toBe('111111');
+  });
+
+  it('handles manual claim verification, 6-digit OTP ticket, replay protection, and handover completion (TC-STF-P05)', async () => {
     seedSession('sid-owner', { userId: 'owner-1', mysukaUserId: 'sub-owner' });
     seedSession('sid-satpam', {
       userId: 'satpam-1',
@@ -336,13 +424,19 @@ describe('SukaKetemu API integration tests', () => {
         custodyStatus: CustodyStatus.DITITIPKAN_POS,
       },
     });
-    mockPrisma.claim.findFirst.mockResolvedValue(null);
-    mockPrisma.claim.update.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
-      id: 'claim-1',
-      reportId: 'report-1',
-      claimantId: 'owner-1',
-      ...data,
-    }));
+    mockPrisma.claim.findMany.mockResolvedValueOnce([]);
+    mockPrisma.claim.updateMany.mockResolvedValueOnce({ count: 0 });
+    mockPrisma.report.update.mockResolvedValueOnce({
+      id: 'report-1',
+      status: ReportStatus.READY_FOR_HANDOVER,
+    });
+
+    let currentClaimState = makeClaimRecord({ status: ClaimStatus.PENDING });
+    mockPrisma.claim.update.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => {
+      currentClaimState = { ...currentClaimState, ...data };
+      return currentClaimState;
+    });
+
     const approveRes = await request(app)
       .patch(`${API_PREFIX}/claims/claim-1/verify`)
       .set('Cookie', ['skt_sid=sid-satpam'])
@@ -351,12 +445,7 @@ describe('SukaKetemu API integration tests', () => {
     const qrTicketToken = approveRes.body.data.qrTicketToken as string;
     expect(qrTicketToken).toMatch(/^SKT-TKT-/);
 
-    mockPrisma.claim.findUnique.mockResolvedValue({
-      id: 'claim-1',
-      claimantId: 'owner-1',
-      status: ClaimStatus.VERIFIED,
-      qrTicketToken,
-    });
+    mockPrisma.claim.findUnique.mockResolvedValue(makeClaimRecord({ qrTicketToken }));
     const ticketRes = await request(app)
       .get(`${API_PREFIX}/claims/claim-1/ticket`)
       .set('Cookie', ['skt_sid=sid-owner']);
@@ -364,31 +453,49 @@ describe('SukaKetemu API integration tests', () => {
     expect(ticketRes.body.otp).toMatch(/^\d{6}$/);
     expect(ticketRes.body.expiresInSeconds).toBe(300);
 
-    mockPrisma.claim.findFirst.mockResolvedValue({
-      id: 'claim-1',
-      reportId: 'report-1',
-      claimantId: 'owner-1',
-      status: ClaimStatus.VERIFIED,
-      qrTicketToken,
-      report: {
-        id: 'report-1',
-        userId: 'finder-1',
-        status: ReportStatus.READY_FOR_HANDOVER,
-        custodyStatus: CustodyStatus.DITITIPKAN_POS,
-      },
-    });
+    // Display-code format (#SK-...) must not silently pass as a valid ticket token
+    mockPrisma.claim.findFirst.mockResolvedValueOnce(null);
+    const displayTokenRes = await request(app)
+      .post(`${API_PREFIX}/claims/handover/verify`)
+      .set('Cookie', ['skt_sid=sid-satpam'])
+      .send({ qrTicketToken: '#SK-4AB9FC5F', otp: ticketRes.body.otp });
+    expectOneOfStatus(displayTokenRes.status, [400, 404]);
+
+    // Wrong OTP must fail with 400
+    mockPrisma.claim.findFirst.mockResolvedValueOnce(makeClaimRecord({ qrTicketToken }));
     const badOtpRes = await request(app)
       .post(`${API_PREFIX}/claims/handover/verify`)
       .set('Cookie', ['skt_sid=sid-satpam'])
       .send({ qrTicketToken, otp: '000000' });
     expect(badOtpRes.status).toBe(400);
 
+    // Valid OTP completes handover and transitions claim/report to COMPLETED
+    mockPrisma.claim.findFirst.mockResolvedValueOnce(makeClaimRecord({ qrTicketToken }));
+    mockPrisma.report.update.mockResolvedValueOnce({
+      id: 'report-1',
+      status: ReportStatus.SELESAI,
+    });
     const goodOtpRes = await request(app)
       .post(`${API_PREFIX}/claims/handover/verify`)
       .set('Cookie', ['skt_sid=sid-satpam'])
       .send({ qrTicketToken, otp: ticketRes.body.otp });
     expect(goodOtpRes.status).toBe(200);
     expect(redisStore.has('otp:claim:claim-1')).toBe(false);
+    expect(mockPrisma.claim.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: ClaimStatus.COMPLETED }),
+      })
+    );
+
+    // Replay with the already-consumed OTP must be rejected
+    mockPrisma.claim.findFirst.mockResolvedValueOnce(
+      makeClaimRecord({ qrTicketToken, status: ClaimStatus.COMPLETED })
+    );
+    const replayRes = await request(app)
+      .post(`${API_PREFIX}/claims/handover/verify`)
+      .set('Cookie', ['skt_sid=sid-satpam'])
+      .send({ qrTicketToken, otp: ticketRes.body.otp });
+    expectOneOfStatus(replayRes.status, ERROR_CODES);
   });
 
   it('returns authenticated user shape on /auth/me, refreshes session, and cancels pending claim', async () => {
