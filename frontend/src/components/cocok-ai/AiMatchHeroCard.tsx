@@ -316,7 +316,7 @@ export const AiMatchHeroCard: React.FC<AiMatchHeroCardProps> = ({
             <span>
               {isPosSatpam ? (
                 <>
-                  Dititipkan di <strong>{item.custodyPos || 'Pos Satpam FST'}</strong>
+                  Dititipkan di <strong>{item.custodyPos || 'Pos Satpam Kampus'}</strong>
                 </>
               ) : (
                 <strong>Masih dibawa penemu di area kampus</strong>

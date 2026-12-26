@@ -148,7 +148,7 @@ export const ScanQrModal: React.FC<ScanQrModalProps> = ({
   const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!manualCode.trim()) {
-      setScanError('Masukkan kode checkpoint pos, misalnya LOC-002 atau QR-FST-01.')
+      setScanError('Masukkan kode checkpoint pos, misalnya LOC-002 atau POS-FEBI.')
       return
     }
     const matched = await parseQrText(manualCode)
@@ -181,7 +181,7 @@ export const ScanQrModal: React.FC<ScanQrModalProps> = ({
             </div>
             <div>
               <h3 className="text-sm font-bold text-[#14261B]">Scan QR Pos Satpam</h3>
-              <p className="text-xs text-[#44574B]">Verifikasi checkpoint resmi FST UIN</p>
+              <p className="text-xs text-[#44574B]">Verifikasi checkpoint resmi UIN Sunan Kalijaga</p>
             </div>
           </div>
           <div className="flex items-center gap-1">
@@ -318,7 +318,7 @@ export const ScanQrModal: React.FC<ScanQrModalProps> = ({
                   type="text"
                   value={manualCode}
                   onChange={(e) => setManualCode(e.target.value)}
-                  placeholder="Contoh: POS-FST-01"
+                  placeholder="Contoh: POS-FEBI atau LOC-002"
                   className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-[#14261B] focus:outline-none focus:border-[#155E38] focus:ring-1 focus:ring-[#155E38]"
                 />
                 <button

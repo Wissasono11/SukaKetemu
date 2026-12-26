@@ -201,7 +201,7 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
                 </span>
                 <p className="text-xs text-[#44574B] leading-relaxed mt-0.5">
                   {isPosSatpam
-                    ? 'Barang sudah dititipkan di Pos Satpam FST. Silakan datangi pos dan tunjukkan kartu identitas untuk pengambilan fisik.'
+                    ? 'Barang sudah dititipkan di Pos Satpam Kampus. Silakan datangi pos dan tunjukkan kartu identitas untuk pengambilan fisik.'
                     : 'Penemu mengamankan barang di area kampus. Ajukan klaim untuk membuat Tiket Interaktif dan atur titik temu.'}
                 </p>
               </div>

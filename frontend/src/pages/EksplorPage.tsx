@@ -84,7 +84,7 @@ export const EksplorPage: React.FC<EksplorPageProps> = ({
           <div className="flex items-center gap-2 lg:hidden">
             <Building2 className="w-4 h-4 text-[#155E38]" />
             <h2 className="text-base font-extrabold text-[#14261B]">
-              Sentra Pos Keamanan FST
+              Sentra Pos Keamanan Kampus
             </h2>
           </div>
 

@@ -80,7 +80,7 @@ export function DesktopSidebar<T extends string = TabId>({
   primaryActionIcon: PrimaryIcon = Plus,
   secondaryAction,
   showStaffShortcut = true,
-  subtitle = 'FST UIN Suka',
+  subtitle = 'UIN Sunan Kalijaga',
 }: DesktopSidebarProps<T>) {
   const items = (navItems ?? DEFAULT_NAV_ITEMS) as SidebarNavItem<T>[]
   const navigate = useNavigate()

@@ -277,7 +277,7 @@ export const BerandaUtama: React.FC<BerandaUtamaProps> = ({ onNavigateToLapor })
       custody: match.custody,
       locationDetail:
         match.custody === 'pos_satpam'
-          ? `${match.custodyPos || 'Pos Satpam FST'} • ${match.foundLocation}`
+          ? `${match.custodyPos || 'Pos Satpam Kampus'} • ${match.foundLocation}`
           : `Dibawa Penemu • ${match.foundLocation}`,
       isPrivacySensitive: match.isPrivacySensitive,
     }

@@ -25,7 +25,7 @@ export const BatchStickerCard: React.FC<{ room: SelectedStickerRoom }> = ({ room
   <div className="break-inside-avoid rounded-xl border border-slate-200 p-4 flex flex-col items-center text-center gap-2.5 bg-white">
     <div className="flex flex-wrap items-center justify-center gap-1.5">
       <span className="text-[11px] font-bold uppercase tracking-wider text-[#155E38]">
-        SukaKetemu FST UIN Suka
+        SukaKetemu UIN Suka
       </span>
       {room.isSecurity && (
         <span className="px-2 py-0.5 rounded-md bg-[#E4F1E8] text-[#0F4A2C] text-[10px] font-bold inline-flex items-center gap-1">
@@ -151,7 +151,7 @@ export const QrStickerPrintModal: React.FC<QrStickerPrintModalProps> = ({
 
             <div className="qr-sticker-print rounded-xl border border-slate-200 p-5 flex flex-col items-center text-center gap-3 bg-white">
               <span className="text-xs font-bold uppercase tracking-wider text-[#155E38]">
-                SukaKetemu FST UIN Suka
+                SukaKetemu UIN Suka
               </span>
               <div ref={qrWrapperRef} className="p-2 bg-white border border-slate-100 rounded-xl">
                 <QRCodeSVG

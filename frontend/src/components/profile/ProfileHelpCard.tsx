@@ -4,11 +4,11 @@ import { Phone } from 'lucide-react'
 export const ProfileHelpCard: React.FC = () => {
   return (
     <aside
-      aria-label="Informasi Penitipan Pos Satpam FST"
+      aria-label="Informasi Penitipan Pos Satpam Kampus"
       className="p-3.5 rounded-xl bg-slate-100/80 border border-slate-200 flex flex-col gap-2 text-left text-xs"
     >
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="font-bold text-[#14261B]">Pos Satpam Utama FST</h3>
+        <h3 className="font-bold text-[#14261B]">Pos Satpam Utama Kampus</h3>
         <span className="text-[11px] font-medium text-[#44574B]">07.00 - 21.00 WIB</span>
       </div>
 

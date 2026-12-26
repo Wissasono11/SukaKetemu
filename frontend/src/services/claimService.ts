@@ -142,7 +142,7 @@ export async function submitClaimChallenge({
       categoryLabel: item.categoryLabel,
       itemImageUrl: item.imageUrl,
       posLocation: isPosSatpam
-        ? item.locationDetail.split('•')[0].trim() || 'Pos Satpam FST'
+        ? item.locationDetail.split('•')[0].trim() || 'Pos Satpam Kampus'
         : 'Masih Dibawa Penemu (Area Kampus)',
       status: 'waiting_review',
       statusLabel: 'Menunggu Verifikasi Petugas',
@@ -168,7 +168,7 @@ export async function submitClaimChallenge({
       categoryLabel: item.categoryLabel,
       itemImageUrl: item.imageUrl,
       posLocation: isPosSatpam
-        ? item.locationDetail.split('•')[0].trim() || 'Pos Satpam FST'
+        ? item.locationDetail.split('•')[0].trim() || 'Pos Satpam Kampus'
         : 'Masih Dibawa Penemu (Area Kampus)',
       status: 'waiting_review',
       statusLabel: 'Menunggu Verifikasi Petugas',
@@ -206,7 +206,7 @@ export async function fetchMyClaimsFromApi(): Promise<ClaimTicket[]> {
 
       const isPos = claim.report?.custodyStatus !== 'DIBAWA_PENEMU'
       const posLocation = isPos
-        ? claim.report?.custodyRoom?.name || 'Pos Satpam FST'
+        ? claim.report?.custodyRoom?.name || 'Pos Satpam Kampus'
         : claim.report?.finderContact
           ? `Dibawa Penemu (${claim.report.finderContact})`
           : 'Masih Dibawa Penemu'

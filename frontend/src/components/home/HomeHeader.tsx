@@ -16,11 +16,11 @@ interface HomeHeaderProps {
 const TAB_HEADER_COPY: Record<TabId, { title: string; subtitle: string }> = {
   beranda: {
     title: 'Beranda Temuan',
-    subtitle: 'Cari barang temuan & laporkan kehilangan di area FST UIN Sunan Kalijaga',
+    subtitle: 'Cari barang temuan & laporkan kehilangan di area UIN Sunan Kalijaga',
   },
   eksplor: {
     title: 'Sentra Pos Keamanan',
-    subtitle: 'Pantau sebaran Pos Satpam FST dan titik penitipan barang kampus',
+    subtitle: 'Pantau sebaran Pos Satpam dan titik penitipan barang kampus',
   },
   'cocok-ai': {
     title: 'Radar Kecocokan AI',

@@ -18,7 +18,7 @@ export const UnauthenticatedPage: React.FC = () => {
             <h1 id="unauthenticated-title" className="text-lg font-bold text-[#14261B]">
               Masuk ke SukaKetemu
             </h1>
-            <p className="text-xs text-[#44574B]">Lost &amp; Found FST UIN Sunan Kalijaga</p>
+            <p className="text-xs text-[#44574B]">Lost &amp; Found UIN Sunan Kalijaga</p>
           </div>
         </div>
 

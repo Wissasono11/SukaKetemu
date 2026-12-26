@@ -58,7 +58,7 @@ export const LaporBarang: React.FC<LaporBarangProps> = ({
   // Step 3 State
   const [custodyStatus, setCustodyStatus] = useState<'satpam' | 'penemu'>('satpam')
   const [posSatpam, setPosSatpam] = useState(
-    initialLocation?.posSatpam || 'Pos Satpam Utama Lobby FST'
+    initialLocation?.posSatpam || 'Pos Satpam Kampus'
   )
   const [secretFeature, setSecretFeature] = useState('')
   const [contactPhone, setContactPhone] = useState('')
@@ -218,7 +218,7 @@ export const LaporBarang: React.FC<LaporBarangProps> = ({
               </h2>
               <p className="text-xs text-[#44574B] leading-relaxed">
                 {isFound
-                  ? 'Foto temuan otomatis dapat disamarkan sesuai UU PDP No. 27/2022. Disarankan menitipkan barang ke Pos Satpam FST terdekat.'
+                  ? 'Foto temuan otomatis dapat disamarkan sesuai UU PDP No. 27/2022. Disarankan menitipkan barang ke Pos Satpam terdekat.'
                   : 'Cantumkan ciri khusus yang hanya Anda ketahui sebagai pemilik asli agar verifikasi klaim di Pos Satpam berjalan akurat.'}
               </p>
               <span className="text-xs font-semibold text-[#155E38]">

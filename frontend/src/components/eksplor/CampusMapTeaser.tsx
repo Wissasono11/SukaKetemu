@@ -244,7 +244,7 @@ export const CampusMapTeaser: React.FC<CampusMapTeaserProps> = ({
           <div className="flex items-center gap-1.5">
             <MapPin className="w-4 h-4 text-[#155E38]" />
             <h3 className="text-xs font-bold text-[#14261B]">
-              Sebaran Pos Pengamanan FST
+              Sebaran Pos Pengamanan Kampus
             </h3>
           </div>
           <span className="text-[11px] text-slate-500 font-medium">
@@ -288,10 +288,10 @@ export const CampusMapTeaser: React.FC<CampusMapTeaserProps> = ({
 
         <button
           type="button"
-          onClick={() => mapInstanceRef.current?.flyTo([FST_CENTER.lat, FST_CENTER.lng], 18, { duration: 0.6 })}
+          onClick={() => mapInstanceRef.current?.flyTo([FST_CENTER.lat, FST_CENTER.lng], 17, { duration: 0.6 })}
           className="absolute top-2.5 right-2.5 z-20 w-11 h-11 rounded-lg bg-white/95 border border-slate-200 text-slate-700 hover:text-[#155E38] flex items-center justify-center shadow-xs active:scale-95 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
-          title="Pusatkan Peta ke FST"
-          aria-label="Pusatkan Peta ke FST"
+          title="Pusatkan Peta Kampus"
+          aria-label="Pusatkan Peta Kampus"
         >
           <RotateCcw className="w-4 h-4" aria-hidden="true" />
         </button>

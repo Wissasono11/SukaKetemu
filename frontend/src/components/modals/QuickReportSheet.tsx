@@ -31,7 +31,7 @@ export const QuickReportSheet: React.FC<QuickReportSheetProps> = ({
         <div className="flex items-center justify-between pb-2 border-b border-slate-100">
           <div className="flex flex-col text-left">
             <h2 className="text-base font-bold text-[#14261B]">Pilih Jenis Laporan</h2>
-            <p className="text-xs text-[#44574B]">Pilih layanan cepat Lost &amp; Found FST</p>
+            <p className="text-xs text-[#44574B]">Pilih layanan cepat Lost &amp; Found UIN Sunan Kalijaga</p>
           </div>
           <button
             type="button"

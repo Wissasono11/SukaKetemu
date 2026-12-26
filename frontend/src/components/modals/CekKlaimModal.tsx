@@ -141,7 +141,7 @@ const CekKlaimModalContent: React.FC<CekKlaimModalProps> = ({
             </div>
             <div className="flex flex-col">
               <h3 className="text-sm font-bold text-[#14261B]">Tiket &amp; Status Klaim</h3>
-              <p className="text-[11px] text-[#44574B]">Verifikasi serah terima civitas FST</p>
+              <p className="text-[11px] text-[#44574B]">Verifikasi serah terima civitas kampus</p>
             </div>
           </div>
 
