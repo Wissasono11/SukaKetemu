@@ -187,6 +187,1623 @@
           ]
         }
       ]
+    },
+    {
+      "code": "FEBI",
+      "name": "FEBI",
+      "floors": [
+        {
+          "number": 1,
+          "rooms": [
+            {
+              "name": "Ruang S2 Type Memanjang",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-033"
+            },
+            {
+              "name": "Ruang S2 Type U",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-034"
+            },
+            {
+              "name": "S3 ES",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-035"
+            },
+            {
+              "name": "S3",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-036"
+            },
+            {
+              "name": "S2 AS",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-037"
+            },
+            {
+              "name": "Dosen Pasca",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-038"
+            },
+            {
+              "name": "Administrasi",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-039"
+            },
+            {
+              "name": "Corner 1",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-040"
+            },
+            {
+              "name": "Corner 2",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-041"
+            },
+            {
+              "name": "Corner 3",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-042"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "rooms": [
+            {
+              "name": "Mushola",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-043"
+            },
+            {
+              "name": "Ruang Dosen",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-044"
+            },
+            {
+              "name": "KM",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-045"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "rooms": [
+            {
+              "name": "R. Muna",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-046"
+            },
+            {
+              "name": "R. S1 1",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-047"
+            },
+            {
+              "name": "R. S1 2",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-048"
+            },
+            {
+              "name": "R. S1 3",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-049"
+            },
+            {
+              "name": "R. S1 4",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-050"
+            },
+            {
+              "name": "R. S1 5",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-051"
+            },
+            {
+              "name": "R. S1 6",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-052"
+            },
+            {
+              "name": "R. S1 7",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-053"
+            },
+            {
+              "name": "R. S1 8",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-054"
+            },
+            {
+              "name": "R. S1 9",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-055"
+            },
+            {
+              "name": "R. S1 10",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-056"
+            },
+            {
+              "name": "R. S1 11",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-057"
+            },
+            {
+              "name": "Muna Kecil",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-058"
+            },
+            {
+              "name": "S3 ES",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-059"
+            },
+            {
+              "name": "S3 MS",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-060"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "rooms": [
+            {
+              "name": "Kelas IUP",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-061"
+            },
+            {
+              "name": "Pusat Studi 1",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-062"
+            },
+            {
+              "name": "Pusat Studi 2",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-063"
+            },
+            {
+              "name": "Pusat Studi 3",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-064"
+            },
+            {
+              "name": "Lab Komputer 1",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-065"
+            },
+            {
+              "name": "Lab Komputer 2",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-066"
+            },
+            {
+              "name": "Lab Bahasa",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-067"
+            },
+            {
+              "name": "Corner",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-068"
+            },
+            {
+              "name": "Ruang S1 1",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-069"
+            },
+            {
+              "name": "Ruang S1 2",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-070"
+            },
+            {
+              "name": "Ruang S1 3",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-071"
+            },
+            {
+              "name": "Ruang S1 4",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-072"
+            },
+            {
+              "name": "Ruang S1 5",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-073"
+            },
+            {
+              "name": "Ruang S1 6",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-074"
+            },
+            {
+              "name": "Ruang S1 7",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-075"
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "rooms": [
+            {
+              "name": "Kemahasiswaan",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-076"
+            },
+            {
+              "name": "Aula Penguji",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-077"
+            },
+            {
+              "name": "S1 1",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-078"
+            },
+            {
+              "name": "S1 2",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-079"
+            },
+            {
+              "name": "S1 3",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-080"
+            },
+            {
+              "name": "S1 4",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-081"
+            },
+            {
+              "name": "S1 5",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-082"
+            },
+            {
+              "name": "S1 6",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-083"
+            },
+            {
+              "name": "S1 7",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-084"
+            },
+            {
+              "name": "S1 8",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-085"
+            },
+            {
+              "name": "S1 9",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-086"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "FDK",
+      "name": "FDK",
+      "floors": [
+        {
+          "number": 1,
+          "rooms": [
+            {
+              "name": "101",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-087"
+            },
+            {
+              "name": "102",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-088"
+            },
+            {
+              "name": "103",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-089"
+            },
+            {
+              "name": "104",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-090"
+            },
+            {
+              "name": "105",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-091"
+            },
+            {
+              "name": "106",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-092"
+            },
+            {
+              "name": "107",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-093"
+            },
+            {
+              "name": "108",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-094"
+            },
+            {
+              "name": "109",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-095"
+            },
+            {
+              "name": "110",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-096"
+            },
+            {
+              "name": "111",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-097"
+            },
+            {
+              "name": "112",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-098"
+            },
+            {
+              "name": "113a",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-099"
+            },
+            {
+              "name": "113b",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-100"
+            },
+            {
+              "name": "Klinik BKI",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-101"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "rooms": [
+            {
+              "name": "301",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-102"
+            },
+            {
+              "name": "302",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-103"
+            },
+            {
+              "name": "303",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-104"
+            },
+            {
+              "name": "304",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-105"
+            },
+            {
+              "name": "305",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-106"
+            },
+            {
+              "name": "306",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-107"
+            },
+            {
+              "name": "307",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-108"
+            },
+            {
+              "name": "308",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-109"
+            },
+            {
+              "name": "309",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-110"
+            },
+            {
+              "name": "310",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-111"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "rooms": [
+            {
+              "name": "401",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-112"
+            },
+            {
+              "name": "402",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-113"
+            },
+            {
+              "name": "403",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-114"
+            },
+            {
+              "name": "404",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-115"
+            },
+            {
+              "name": "405",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-116"
+            },
+            {
+              "name": "406",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-117"
+            },
+            {
+              "name": "407",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-118"
+            },
+            {
+              "name": "408",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-119"
+            },
+            {
+              "name": "409",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-120"
+            },
+            {
+              "name": "410",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-121"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "FSH",
+      "name": "FSH",
+      "floors": [
+        {
+          "number": 1,
+          "rooms": [
+            {
+              "name": "105",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-122"
+            },
+            {
+              "name": "107",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-123"
+            },
+            {
+              "name": "108",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-124"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "rooms": [
+            {
+              "name": "TU",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-125"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "rooms": [
+            {
+              "name": "304",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-126"
+            },
+            {
+              "name": "305",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-127"
+            },
+            {
+              "name": "306",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-128"
+            },
+            {
+              "name": "307",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-129"
+            },
+            {
+              "name": "308",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-130"
+            },
+            {
+              "name": "309",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-131"
+            },
+            {
+              "name": "310",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-132"
+            },
+            {
+              "name": "313",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-133"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "rooms": [
+            {
+              "name": "404",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-134"
+            },
+            {
+              "name": "405",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-135"
+            },
+            {
+              "name": "406",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-136"
+            },
+            {
+              "name": "407",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-137"
+            },
+            {
+              "name": "408",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-138"
+            },
+            {
+              "name": "409",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-139"
+            },
+            {
+              "name": "410",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-140"
+            },
+            {
+              "name": "411",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-141"
+            },
+            {
+              "name": "412",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-142"
+            },
+            {
+              "name": "413",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-143"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "FADIB",
+      "name": "FADIB",
+      "floors": [
+        {
+          "number": 1,
+          "rooms": [
+            {
+              "name": "Ruang Dosen Barat (BSA; SI; R. Rapat Dosen)",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-144"
+            },
+            {
+              "name": "Ruang Dosen Timur (SKI; IP S1; IP D3; R. Rapat Dosen; R. Dharma Wanita)",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-145"
+            },
+            {
+              "name": "R. 104 FA",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-146"
+            },
+            {
+              "name": "R. 105 FA",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-147"
+            },
+            {
+              "name": "R. 106 FA",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-148"
+            },
+            {
+              "name": "R. 107 FA",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-149"
+            },
+            {
+              "name": "Toilet Putra",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-150"
+            },
+            {
+              "name": "Toilet Putri",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-151"
+            },
+            {
+              "name": "Ruang Kontrol",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-152"
+            },
+            {
+              "name": "Mushola",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-153"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "rooms": [
+            {
+              "name": "Ruang Jurusan/Prodi (BSA; SKI; IP D3; IP S1; SI S1)",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-154"
+            },
+            {
+              "name": "Ruang Sekretariat Jurnal Ilmiah",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-155"
+            },
+            {
+              "name": "Ruang Munaqosyah I",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-156"
+            },
+            {
+              "name": "Ruang Munaqosyah II",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-157"
+            },
+            {
+              "name": "Ruang Munaqosyah III",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-158"
+            },
+            {
+              "name": "Ruang Kuliah 209 FA",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-159"
+            },
+            {
+              "name": "Ruang Dekanat (Dekan; WD Akademik; WD Adm. Umum Perencanaan & Keuangan; WD Kemahasiswaan & Kerjasama)",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-160"
+            },
+            {
+              "name": "Ruang Rapat Fakultas",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-161"
+            },
+            {
+              "name": "Ruang Sekretariat/Tata Usaha (Kabag TU; Kasubbag Adm. Umum; Kasubbag Perencanaan Akuntansi & Keuangan; Kasubbag Akademik Kemahasiswaan & Alumni)",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-162"
+            },
+            {
+              "name": "Toilet Putra",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-163"
+            },
+            {
+              "name": "Toilet Putri",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-164"
+            },
+            {
+              "name": "Toilet Dosen/Pegawai",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-165"
+            },
+            {
+              "name": "Ruang Kontrol",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-166"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "rooms": [
+            {
+              "name": "Ruang Laboratorium Komputer I",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-167"
+            },
+            {
+              "name": "Ruang Laboratorium Komputer II",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-168"
+            },
+            {
+              "name": "R. 304 FA",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-169"
+            },
+            {
+              "name": "R. 305 FA",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-170"
+            },
+            {
+              "name": "R. 306 FA",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-171"
+            },
+            {
+              "name": "R. 307 FA",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-172"
+            },
+            {
+              "name": "R. 308 FA",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-173"
+            },
+            {
+              "name": "R. 311 FA",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-174"
+            },
+            {
+              "name": "Ruang Laboratorium Bahasa",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-175"
+            },
+            {
+              "name": "Ruang Laboratorium Sejarah dan Budaya",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-176"
+            },
+            {
+              "name": "Ruang Laboratorium Perpustakaan",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-177"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "rooms": [
+            {
+              "name": "R. 403 FA",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-178"
+            },
+            {
+              "name": "R. 404 FA",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-179"
+            },
+            {
+              "name": "R. 405 FA",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-180"
+            },
+            {
+              "name": "R. 406 FA",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-181"
+            },
+            {
+              "name": "R. 407 FA",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-182"
+            },
+            {
+              "name": "R. 408 FA",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-183"
+            },
+            {
+              "name": "R. 409 FA",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-184"
+            },
+            {
+              "name": "R. 410 FA",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-185"
+            },
+            {
+              "name": "R. 412 FA",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-186"
+            },
+            {
+              "name": "Lembaga Bahasa Asing Fakultas Adab dan Ilmu Budaya (LABFA)",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-187"
+            },
+            {
+              "name": "Studio Musik",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-188"
+            },
+            {
+              "name": "Toilet Putra",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-189"
+            },
+            {
+              "name": "Toilet Putri",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-190"
+            },
+            {
+              "name": "Ruang Kontrol",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-191"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "FUPI",
+      "name": "FUPI",
+      "floors": [
+        {
+          "number": 1,
+          "rooms": [
+            {
+              "name": "Lobby Utara",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-192"
+            },
+            {
+              "name": "R. Transit Dosen",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-193"
+            },
+            {
+              "name": "R. Dosen Barat",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-194"
+            },
+            {
+              "name": "R. Kasek Prodi SAA",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-195"
+            },
+            {
+              "name": "R. Kasek Prodi SA",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-196"
+            },
+            {
+              "name": "Lobby Selatan",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-197"
+            },
+            {
+              "name": "Co-Working",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-198"
+            },
+            {
+              "name": "Toilet Difabel dan Dosen/Tamu",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-199"
+            },
+            {
+              "name": "R. 101",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-200"
+            },
+            {
+              "name": "R. 102",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-201"
+            },
+            {
+              "name": "R. 103",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-202"
+            },
+            {
+              "name": "R. 104",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-203"
+            },
+            {
+              "name": "R. 105",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-204"
+            },
+            {
+              "name": "R. Munaqosyah",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-205"
+            },
+            {
+              "name": "R. Munaqosyah 2",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-206"
+            },
+            {
+              "name": "R. Tunggu Mahasiswa",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-207"
+            },
+            {
+              "name": "Serambi FUPI",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-208"
+            },
+            {
+              "name": "Co-Working Garden",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-209"
+            },
+            {
+              "name": "Taman FUPI",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-210"
+            },
+            {
+              "name": "R. Kasek Prodi IAT",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-211"
+            },
+            {
+              "name": "R. Kasek Prodi ILHA",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-212"
+            },
+            {
+              "name": "R. Dosen Timur",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-213"
+            },
+            {
+              "name": "R. Kasek Prodi AFI",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-214"
+            },
+            {
+              "name": "Panel",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-215"
+            },
+            {
+              "name": "Toilet",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-216"
+            },
+            {
+              "name": "Smoking Area",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-217"
+            },
+            {
+              "name": "Parkiran Motor",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-218"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "rooms": [
+            {
+              "name": "R. Kasek Prodi S2 IAT",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-219"
+            },
+            {
+              "name": "R. Kasek Prodi S3",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-220"
+            },
+            {
+              "name": "R. Kasek Prodi S2 AFI",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-221"
+            },
+            {
+              "name": "R. 206",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-222"
+            },
+            {
+              "name": "Smart Room",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-223"
+            },
+            {
+              "name": "Munaqosyah S2",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-224"
+            },
+            {
+              "name": "Admin Akademik S2/S3",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-225"
+            },
+            {
+              "name": "R. Kasek Prodi S2 AFI",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-226"
+            },
+            {
+              "name": "Literacy Corner",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-227"
+            },
+            {
+              "name": "Mushola",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-228"
+            },
+            {
+              "name": "R. 202",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-229"
+            },
+            {
+              "name": "R. 204",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-230"
+            },
+            {
+              "name": "Mushola Pegawai",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-231"
+            },
+            {
+              "name": "R. Laktasi",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-232"
+            },
+            {
+              "name": "R. Keuangan",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-233"
+            },
+            {
+              "name": "R. Arsip",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-234"
+            },
+            {
+              "name": "R. Promosi Doktor",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-235"
+            },
+            {
+              "name": "Layanan TI",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-236"
+            },
+            {
+              "name": "R. Gudang",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-237"
+            },
+            {
+              "name": "R. Kepala Bagian TU",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-238"
+            },
+            {
+              "name": "R. WD III",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-239"
+            },
+            {
+              "name": "R. WD II",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-240"
+            },
+            {
+              "name": "R. WD I",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-241"
+            },
+            {
+              "name": "R. Tunggu Tamu",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-242"
+            },
+            {
+              "name": "R. Sidang/Rapat",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-243"
+            },
+            {
+              "name": "R. Dekan",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-244"
+            },
+            {
+              "name": "Toilet Dosen/Pegawai",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-245"
+            },
+            {
+              "name": "Panel",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-246"
+            },
+            {
+              "name": "Toilet",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-247"
+            },
+            {
+              "name": "Dapur/Pantry",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-248"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "rooms": [
+            {
+              "name": "R. Kasek Prodi S2 SA",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-249"
+            },
+            {
+              "name": "R. Kasek Prodi S1",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-250"
+            },
+            {
+              "name": "R. Kasek Prodi S2 ILHA",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-251"
+            },
+            {
+              "name": "R. 303",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-252"
+            },
+            {
+              "name": "R. 302",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-253"
+            },
+            {
+              "name": "R. 301",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-254"
+            },
+            {
+              "name": "R. Podcast",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-255"
+            },
+            {
+              "name": "R. 311",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-256"
+            },
+            {
+              "name": "R. 304",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-257"
+            },
+            {
+              "name": "R. 305",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-258"
+            },
+            {
+              "name": "R. 306",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-259"
+            },
+            {
+              "name": "R. 307",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-260"
+            },
+            {
+              "name": "R. 308",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-261"
+            },
+            {
+              "name": "Laboratorium",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-262"
+            },
+            {
+              "name": "Rumah Jurnal",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-263"
+            },
+            {
+              "name": "R. Referensi",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-264"
+            },
+            {
+              "name": "R. 309",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-265"
+            },
+            {
+              "name": "Panel",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-266"
+            },
+            {
+              "name": "Toilet",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-267"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "rooms": [
+            {
+              "name": "Co-Working 1",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-268"
+            },
+            {
+              "name": "R. 402",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-269"
+            },
+            {
+              "name": "R. 401",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-270"
+            },
+            {
+              "name": "R. 403",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-271"
+            },
+            {
+              "name": "Co-Working 2",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-272"
+            },
+            {
+              "name": "R. 404",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-273"
+            },
+            {
+              "name": "R. 405",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-274"
+            },
+            {
+              "name": "R. 406",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-275"
+            },
+            {
+              "name": "R. 407",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-276"
+            },
+            {
+              "name": "R. 408",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-277"
+            },
+            {
+              "name": "R. 409",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-278"
+            },
+            {
+              "name": "R. 410",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-279"
+            },
+            {
+              "name": "Panel",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-280"
+            },
+            {
+              "name": "Toilet",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-281"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "REKTORAT_LAMA",
+      "name": "Rektorat Lama",
+      "floors": [
+        {
+          "number": 1,
+          "rooms": [
+            {
+              "name": "ICT",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-282"
+            },
+            {
+              "name": "PLD",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-283"
+            },
+            {
+              "name": "TR 1",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-284"
+            },
+            {
+              "name": "TR 2",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-285"
+            },
+            {
+              "name": "TR 3",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-286"
+            },
+            {
+              "name": "mushola",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-287"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "rooms": [
+            {
+              "name": "LPPM",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-288"
+            },
+            {
+              "name": "Ruang Rapat",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-289"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "FITK",
+      "name": "FITK",
+      "floors": [
+        {
+          "number": 1,
+          "rooms": [
+            {
+              "name": "104",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-290"
+            },
+            {
+              "name": "105",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-291"
+            },
+            {
+              "name": "106",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-292"
+            },
+            {
+              "name": "107",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-293"
+            },
+            {
+              "name": "108",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-294"
+            },
+            {
+              "name": "109",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-295"
+            },
+            {
+              "name": "110",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-296"
+            },
+            {
+              "name": "111",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-297"
+            },
+            {
+              "name": "112",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-298"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "rooms": [
+            {
+              "name": "Sekretariat FITK",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-299"
+            },
+            {
+              "name": "Ruang Pelayanan Terpadu",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-300"
+            },
+            {
+              "name": "212",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-301"
+            },
+            {
+              "name": "211 A",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-302"
+            },
+            {
+              "name": "211 B",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-303"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "rooms": [
+            {
+              "name": "310",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-304"
+            },
+            {
+              "name": "311",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-305"
+            },
+            {
+              "name": "312",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-306"
+            },
+            {
+              "name": "313",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-307"
+            },
+            {
+              "name": "314",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-308"
+            },
+            {
+              "name": "315",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-309"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "rooms": [
+            {
+              "name": "401",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-310"
+            },
+            {
+              "name": "402",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-311"
+            },
+            {
+              "name": "403",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-312"
+            },
+            {
+              "name": "404",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-313"
+            },
+            {
+              "name": "405",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-314"
+            },
+            {
+              "name": "406",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-315"
+            },
+            {
+              "name": "407",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-316"
+            },
+            {
+              "name": "408",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-317"
+            },
+            {
+              "name": "409",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-318"
+            },
+            {
+              "name": "410",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-319"
+            },
+            {
+              "name": "411",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-320"
+            },
+            {
+              "name": "412",
+              "isSecurity": false,
+              "qrCodeToken": "LOC-321"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
