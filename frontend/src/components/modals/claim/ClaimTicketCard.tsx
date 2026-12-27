@@ -27,6 +27,7 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
   onRequestCancel,
 }) => {
   const { copied: copiedOtp, copy: copyOtp } = useCopyToClipboard()
+  const { copied: copiedToken, copy: copyToken } = useCopyToClipboard()
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null)
   const [secondsLeft, setSecondsLeft] = useState(ticket.otpExpiresInSeconds ?? 285)
   const [isRefreshing, setIsRefreshing] = useState(false)
@@ -42,6 +43,10 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
     `SUKA-TKT:${ticket.ticketNumber}:${currentOtp}`
 
   const isReady = ticket.status === 'ready_for_pickup'
+
+  useEffect(() => {
+    setSecondsLeft(ticket.otpExpiresInSeconds ?? 285)
+  }, [ticket.id, ticket.otpExpiresInSeconds])
 
   useEffect(() => {
     if (!isReady || secondsLeft <= 0) return
@@ -62,6 +67,21 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
       sileo.error({
         title: 'Gagal menyalin kode OTP',
         description: 'Salin angka OTP secara manual dari kartu tiket.',
+      })
+    }
+  }
+
+  const handleCopyToken = async (token: string) => {
+    const ok = await copyToken(token)
+    if (ok) {
+      sileo.success({
+        title: 'Token QR disalin',
+        description: 'Token tiket siap ditempel di form validasi serah terima.',
+      })
+    } else {
+      sileo.error({
+        title: 'Gagal menyalin token QR',
+        description: 'Salin token tiket secara manual dari kartu tiket.',
       })
     }
   }
@@ -158,6 +178,20 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
             <span className="text-[11px] text-slate-600 font-mono mt-1">
               SCANNER RESMI POS SATPAM
             </span>
+            <button
+              type="button"
+              onClick={() => handleCopyToken(currentQrValue)}
+              className="mt-1.5 inline-flex max-w-full items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-mono text-[#14261B] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#155E38]"
+              aria-label={`Salin token tiket QR ${currentQrValue}`}
+              title="Salin token tiket untuk input manual"
+            >
+              <span className="truncate max-w-[210px]">{currentQrValue}</span>
+              {copiedToken ? (
+                <Check className="w-3 h-3 shrink-0 text-[#155E38]" aria-hidden="true" />
+              ) : (
+                <Copy className="w-3 h-3 shrink-0 text-slate-600" aria-hidden="true" />
+              )}
+            </button>
           </div>
 
           {/* Kode OTP 6-Digit Dinamis (TTL 5 Menit via Redis) */}
@@ -288,13 +322,15 @@ export const ClaimTicketCard: React.FC<ClaimTicketCardProps> = ({
           <ChevronRight className="w-4 h-4" />
         </button>
 
-        <button
-          type="button"
-          onClick={() => onRequestCancel(ticket.id)}
-          className="min-h-[44px] py-2 rounded-xl text-[11px] font-semibold text-[#44574B] hover:text-[#B3261E] hover:bg-red-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B3261E]"
-        >
-          Batalkan Pengajuan Klaim Ini
-        </button>
+        {!isReady && (
+          <button
+            type="button"
+            onClick={() => onRequestCancel(ticket.id)}
+            className="min-h-[44px] py-2 rounded-xl text-[11px] font-semibold text-[#44574B] hover:text-[#B3261E] hover:bg-red-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B3261E]"
+          >
+            Batalkan Pengajuan Klaim Ini
+          </button>
+        )}
       </div>
     </div>
   )

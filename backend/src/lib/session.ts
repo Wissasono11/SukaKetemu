@@ -43,10 +43,16 @@ export async function createLocalSession(
 
   await redis.set(REDIS_KEYS.session(sid), session, { ex: ABSOLUTE_LIFETIME_SEC });
 
-  // Indeks sesi berdasarkan sub My-SUKA agar bisa dicabut saat back-channel logout
-  if (params.authSource === 'mysuka' && params.mysukaUserId) {
-    await redis.sadd(REDIS_KEYS.userSessions(params.mysukaUserId), sid);
-    await redis.expire(REDIS_KEYS.userSessions(params.mysukaUserId), ABSOLUTE_LIFETIME_SEC);
+  // Indeks sesi berdasarkan sub My-SUKA atau userId lokal agar bisa dicabut instan
+  const indexKey =
+    params.authSource === 'mysuka' && params.mysukaUserId
+      ? params.mysukaUserId
+      : params.authSource === 'local'
+        ? `local:${params.userId}`
+        : null;
+  if (indexKey) {
+    await redis.sadd(REDIS_KEYS.userSessions(indexKey), sid);
+    await redis.expire(REDIS_KEYS.userSessions(indexKey), ABSOLUTE_LIFETIME_SEC);
   }
 
   const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
@@ -65,8 +71,22 @@ export async function revokeSessionBySid(sid: string) {
   const session = await redis.get<LocalSession>(REDIS_KEYS.session(sid));
   if (session?.mysukaUserId) {
     await redis.srem(REDIS_KEYS.userSessions(session.mysukaUserId), sid);
+  } else if (session?.authSource === 'local') {
+    await redis.srem(REDIS_KEYS.userSessions(`local:${session.userId}`), sid);
   }
   await redis.del(REDIS_KEYS.session(sid));
+}
+
+/**
+ * Mencabut seluruh sesi lokal aktif milik staf (saat dinonaktifkan, ganti role, atau reset password).
+ */
+export async function revokeLocalSessionsByUserId(userId: string) {
+  const indexKey = `local:${userId}`;
+  const sids = await redis.smembers<string[]>(REDIS_KEYS.userSessions(indexKey));
+  if (!sids || sids.length === 0) return;
+
+  await Promise.all(sids.map((sid) => redis.del(REDIS_KEYS.session(sid))));
+  await redis.del(REDIS_KEYS.userSessions(indexKey));
 }
 
 /**

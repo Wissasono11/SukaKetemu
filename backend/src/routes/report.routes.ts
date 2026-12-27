@@ -786,21 +786,19 @@ router.delete('/:id', authenticate, async (req: AuthRequest, res: Response) => {
       });
     }
 
-    const protectedClaim = await prisma.claim.findFirst({
-      where: {
-        reportId: report.id,
-        status: { in: [ClaimStatus.VERIFIED, ClaimStatus.COMPLETED] },
-      },
-      select: { id: true },
-    });
-
-    if (protectedClaim) {
-      return res.status(409).json({
-        message: 'Laporan yang sudah memiliki klaim terverifikasi/selesai tidak dapat dihapus',
-      });
-    }
-
     await prisma.$transaction(async (tx) => {
+      const protectedClaim = await tx.claim.findFirst({
+        where: {
+          reportId: report.id,
+          status: { in: [ClaimStatus.VERIFIED, ClaimStatus.COMPLETED] },
+        },
+        select: { id: true },
+      });
+
+      if (protectedClaim) {
+        throw new Error('PROTECTED_CLAIM');
+      }
+
       await tx.claim.deleteMany({ where: { reportId: report.id } });
       await tx.report.delete({ where: { id: report.id } });
     });
@@ -813,7 +811,12 @@ router.delete('/:id', authenticate, async (req: AuthRequest, res: Response) => {
     return res.status(200).json({
       message: 'Laporan berhasil dihapus',
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === 'PROTECTED_CLAIM') {
+      return res.status(409).json({
+        message: 'Laporan yang sudah memiliki klaim terverifikasi/selesai tidak dapat dihapus',
+      });
+    }
     return res.status(500).json({
       message: 'Gagal menghapus laporan',
     });

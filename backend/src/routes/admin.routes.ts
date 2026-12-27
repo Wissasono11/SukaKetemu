@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { z, ZodError } from 'zod';
 import { AuthSource, Prisma, Role } from '@prisma/client';
 import { prisma } from '../lib/prisma';
+import { revokeLocalSessionsByUserId } from '../lib/session';
 import { authenticate, AuthRequest, authorizeRoles, rateLimit } from '../middlewares/auth.middleware';
 
 const router = Router();
@@ -214,6 +215,10 @@ router.patch('/staff/:id', staffWriteRateLimit, async (req: AuthRequest, res: Re
       data: updateData,
       select: STAFF_SELECT,
     });
+
+    if (parsed.isActive === false || parsed.password !== undefined || parsed.role !== undefined) {
+      await revokeLocalSessionsByUserId(id);
+    }
 
     return res.status(200).json({
       message: 'Akun petugas berhasil diperbarui.',

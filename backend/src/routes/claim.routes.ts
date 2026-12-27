@@ -4,6 +4,7 @@ import {
   ClaimStatus,
   CustodyStatus,
   NotificationType,
+  Prisma,
   ReportStatus,
   ReportType,
   Role,
@@ -575,12 +576,6 @@ router.post(
       if (!claim) {
         return res.status(404).json({ message: 'Klaim tidak ditemukan' });
       }
-      if (claim.claimantId === req.user!.userId) {
-        return res.status(403).json({
-          error: 'access_denied',
-          message: 'Pemohon klaim tidak dapat memverifikasi klaim miliknya sendiri',
-        });
-      }
       if (claim.claimantId !== req.user!.userId) {
         return res.status(403).json({
           error: 'access_denied',
@@ -612,9 +607,9 @@ router.post(
 // 7. POST /claims/handover/verify — Scan QR & verifikasi OTP 6-digit oleh Satpam/Penemu -> SELESAI
 const handoverVerifySchema = z
   .object({
-    qrTicketToken: z.string().min(6).optional(),
-    claimId: z.string().uuid().optional(),
-    otp: z.string().regex(/^\d{6}$/, 'OTP harus 6 digit angka'),
+    qrTicketToken: z.string().trim().min(6).optional(),
+    claimId: z.string().trim().uuid().optional(),
+    otp: z.string().trim().regex(/^\d{6}$/, 'OTP harus 6 digit angka'),
   })
   .refine((data) => Boolean(data.qrTicketToken || data.claimId), {
     message: 'qrTicketToken atau claimId wajib disertakan',
@@ -685,7 +680,7 @@ router.post(
         if (failCount === 1) {
           await redis.expire(failKey, OTP_TTL_SEC);
         }
-        if (failCount >= 5) {
+        if (failCount >= 3) {
           await Promise.all([redis.del(otpKey), redis.del(failKey)]);
           return res.status(400).json({
             message: 'Terlalu banyak percobaan OTP salah. Minta pemohon memperbarui tiket OTP.',
@@ -694,12 +689,10 @@ router.post(
         return res.status(400).json({ message: 'Kode OTP 6-digit salah' });
       }
 
-      // Hapus OTP & counter gagal segera (one-time use) sebelum finalisasi transaksi DB
-      await Promise.all([redis.del(otpKey), redis.del(failKey)]);
-
+      // Kunci transisi status VERIFIED -> COMPLETED secara atomik untuk mencegah race condition
       const completed = await prisma.$transaction(async (db) => {
         const updatedClaim = await db.claim.update({
-          where: { id: claim.id },
+          where: { id: claim.id, status: ClaimStatus.VERIFIED },
           data: {
             status: ClaimStatus.COMPLETED,
             verifiedById: req.user!.userId,
@@ -714,6 +707,9 @@ router.post(
 
         return updatedClaim;
       });
+
+      // Hapus OTP & counter gagal segera setelah transaksi DB sukses (one-time use)
+      await Promise.all([redis.del(otpKey), redis.del(failKey)]);
 
       await createNotificationBestEffort({
         userId: claim.claimantId,
@@ -732,6 +728,11 @@ router.post(
       if (error instanceof ZodError) {
         return res.status(400).json({
           message: error.issues[0]?.message || 'Input verifikasi serah terima tidak valid',
+        });
+      }
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+        return res.status(409).json({
+          message: 'Tiket tidak aktif atau serah terima barang sudah selesai',
         });
       }
       console.error('[claims:handover] Error:', error);

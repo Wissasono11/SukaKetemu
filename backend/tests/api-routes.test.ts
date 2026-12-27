@@ -727,12 +727,13 @@ describe('SukaKetemu API integration tests', () => {
     expect(svgRes.status).toBe(400);
 
     // 3. /reports/:id/matches requires auth and owner/staff
-    const unauthMatchRes = await request(app).get('/sukaketemu/api/reports/rep-1/matches');
+    const matchReportId = '22222222-2222-4222-8222-222222222222';
+    const unauthMatchRes = await request(app).get(`/sukaketemu/api/reports/${matchReportId}/matches`);
     expect(unauthMatchRes.status).toBe(401);
 
-    mockPrisma.report.findUnique.mockResolvedValue({ id: 'rep-1', userId: 'other-user' });
+    mockPrisma.report.findUnique.mockResolvedValue({ id: matchReportId, userId: 'other-user' });
     const forbiddenMatchRes = await request(app)
-      .get('/sukaketemu/api/reports/rep-1/matches')
+      .get(`/sukaketemu/api/reports/${matchReportId}/matches`)
       .set('Cookie', [`skt_sid=${sid}`]);
     expect(forbiddenMatchRes.status).toBe(403);
 
@@ -749,7 +750,7 @@ describe('SukaKetemu API integration tests', () => {
       .send({ challengeAnswer: 'Ciri rahasia minimal 5 char' });
     expect(lostClaimRes.status).toBe(400);
 
-    // 5. 5 failed OTP attempts invalidate OTP ticket
+    // 5. 3 failed OTP attempts invalidate OTP ticket (TC-STF-N06 / TC-NEG-P05)
     redisStore.set('otp:claim:claim-lock-1', {
       value: {
         otp: '123456',
@@ -773,7 +774,7 @@ describe('SukaKetemu API integration tests', () => {
       },
     });
 
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 3; i++) {
       const failRes = await request(app)
         .post('/sukaketemu/api/claims/handover/verify')
         .set('Cookie', [`skt_sid=${sid}`])
@@ -781,6 +782,43 @@ describe('SukaKetemu API integration tests', () => {
       expect(failRes.status).toBe(400);
     }
     expect(redisStore.has('otp:claim:claim-lock-1')).toBe(false);
+
+    // 5b. Owner with VERIFIED claim can refresh expired OTP; non-owner gets 403; PENDING gets 400 (TC-RTE-01 & TC-USR-N06)
+    mockPrisma.claim.findUnique.mockResolvedValueOnce({
+      id: 'claim-refresh-1',
+      reportId: 'rep-1',
+      claimantId: 'user-sec-1',
+      status: ClaimStatus.VERIFIED,
+    });
+    mockPrisma.claim.update.mockResolvedValueOnce({ id: 'claim-refresh-1' });
+    const refreshOkRes = await request(app)
+      .post('/sukaketemu/api/claims/claim-refresh-1/otp/refresh')
+      .set('Cookie', [`skt_sid=${sid}`]);
+    expect(refreshOkRes.status).toBe(200);
+    expect(refreshOkRes.body.otp).toMatch(/^\d{6}$/);
+    expect(refreshOkRes.body.qrTicketToken).toMatch(/^SKT-TKT-/);
+
+    mockPrisma.claim.findUnique.mockResolvedValueOnce({
+      id: 'claim-refresh-2',
+      reportId: 'rep-1',
+      claimantId: 'other-owner',
+      status: ClaimStatus.VERIFIED,
+    });
+    const refreshForbiddenRes = await request(app)
+      .post('/sukaketemu/api/claims/claim-refresh-2/otp/refresh')
+      .set('Cookie', [`skt_sid=${sid}`]);
+    expect(refreshForbiddenRes.status).toBe(403);
+
+    mockPrisma.claim.findUnique.mockResolvedValueOnce({
+      id: 'claim-refresh-3',
+      reportId: 'rep-1',
+      claimantId: 'user-sec-1',
+      status: ClaimStatus.PENDING,
+    });
+    const refreshPendingRes = await request(app)
+      .post('/sukaketemu/api/claims/claim-refresh-3/otp/refresh')
+      .set('Cookie', [`skt_sid=${sid}`]);
+    expect(refreshPendingRes.status).toBe(400);
 
     // 6. Sec-Fetch-Site: same-site without Origin rejected by CSRF check
     const sameSiteCsrfRes = await request(app)
